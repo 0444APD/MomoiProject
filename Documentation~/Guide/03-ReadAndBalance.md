@@ -36,5 +36,5 @@ DB 창 아래에 "검증 통과" 또는 오류 목록이 보인다. 오류가 �
 
 ## 더 보기
 
-- DB 창 전체: 매뉴얼 [21장](../Manual/21-Editor-Database.md)
-- 밸런싱 값·가중치 표: 매뉴얼 [30장](../Manual/30-Balance-Tables.md)
+- DB 창 전체: AI 문서 [DB-Editor](../AI/Modules/DB-Editor.md)
+- 밸런싱 값·가중치 표: AI 문서 [Progress-Balance](../AI/Modules/Progress-Balance.md)

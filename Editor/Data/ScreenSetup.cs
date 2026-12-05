@@ -91,7 +91,7 @@ namespace GBible.EditorTools
         const string ProjectTheme =
 @"/* 프로젝트 테마: 모든 화면에 붙는다(DB › 화면 설정 › 테마 USS). 기본 화면(고르기·설정·슬롯·일시정지·확인·알림)도 이 변수를 쓴다.
    값을 바꾸면 모든 화면의 색·크기가 바뀐다. 클래스(.momoi-panel · .momoi-button · .momoi-title …)를 여기서 덮어써도 된다.
-   디자인 기본(GBible AI/UiGuide.md 3절): 차가운 검정 + 종이 흰색, 매트·플랫(테두리 강조·그림자 없음). 패널 면은 단색 + 아주 옅은 조각(UI 키트 KitPanel).
+   기본 화면의 지금 모양(예시 값 — 프로젝트에서 바꾼다. GBible AI/Modules/UI-Design.md 5절): 차가운 검정 + 종이 흰색, 매트·플랫(테두리 강조·그림자 없음). 패널 면은 단색 + 아주 옅은 조각(UI 키트 KitPanel).
    뒷배경은 DB › 화면의 '뒷배경'(일반 · 블러 = 알림만 · UI 배경). 프로젝트의 색은 아래 변수로만. */
 
 :root {

@@ -1,7 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <!-- 견본 · 뒷배경 1 일반 배경 앞 작은 팝업(DB › 화면: 층 팝업 · 뒷배경 일반 배경). 정보가 적어 화면 일부만 차지하고 뒤의 월드 장면이 그대로 보인다.
          검정 틀(A, 모서리 자름) + 모래색 머리 띠 + 종이 안판(B) · 선 포인트는 이 팝업 하나(뒤 상자). 버튼은 검정 판 위라 모래색 -->
-    <!-- 창은 전체 + 가운데 감싸개(kit-center) 안에(UiGuide 1-6). 이 팝업은 장면을 가리지 않게 오른쪽 위에 두므로 감싸개의 정렬만 바꾼다(sample-pop-anchor) -->
+    <!-- 창은 전체 + 가운데 감싸개(kit-center) 안에(UI-Design). 이 팝업은 장면을 가리지 않게 오른쪽 위에 두므로 감싸개의 정렬만 바꾼다(sample-pop-anchor) -->
     <ui:VisualElement class="kit-center sample-pop-anchor" picking-mode="Ignore">
         <MomoiProject.KitPanel shape="Chamfer" corners="tr bl" pattern="Shards" seed="31" class="sample-pop kit-pn-dark kit-pn-c18">
             <MomoiProject.KitAccent kind="BackBox" side="Left" inset="6" class="kit-accent kit-ac-on-dark" />

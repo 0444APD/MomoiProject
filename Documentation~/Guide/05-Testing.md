@@ -53,6 +53,6 @@ DB › 개발 › 개발 명령의 항목이 버튼이 된다(모니터 › 명�
 
 ## 더 보기
 
-- 멀티: 매뉴얼 [40장](../Manual/40-Multiplayer.md)
-- 테스트 씬·상황·시뮬레이션: 매뉴얼 [38장](../Manual/38-Testing.md)
-- 개발 명령: 매뉴얼 [22장](../Manual/22-Monitor-Debug.md)
+- 멀티: AI 문서 [Multiplayer](../AI/Modules/Multiplayer.md)
+- 테스트 씬·상황·시뮬레이션: AI 문서 [Testing-Assets](../AI/Modules/Testing-Assets.md)
+- 개발 명령: AI 문서 [DB-Editor](../AI/Modules/DB-Editor.md)

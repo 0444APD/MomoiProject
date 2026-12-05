@@ -236,7 +236,7 @@ namespace GBible.EditorTools
                 madeEntries = true;
             }
             if (madeEntries) SessionState.SetBool(RegenerateIdsKey, true);
-            // Undo 방식(DB › 시작 파일 › Bootstrap)은 기본값 그대로 둔다 — AI가 기획대로 넣는다(관례 15절 — 기본값일 때만).
+            // Undo 방식(DB › 시작 파일 › Bootstrap)은 기본값 그대로 둔다 — AI가 기획대로 넣는다(AI/Modules/Core.md 10절 — 기본값일 때만).
 
             // 게임 씬 폴더(Unity 기본 Assets/Scenes)를 개발자 폴더로 옮긴다(개발자가 씬에 레벨을 배치한다).
             ProjectFolders.MoveScenes(done);
@@ -248,7 +248,7 @@ namespace GBible.EditorTools
             }
 
             SyncModuleReferences();
-            // Claude Code: CLAUDE.md(관례·참조 문서 가져오기) · 스킬 /think-momoi · 응답을 끝낼 때 컴파일 검사 훅 · Docs/PlanningSpec.md.
+            // Claude Code: CLAUDE.md(상시 목차 AI/Index.md 가져오기) · 스킬 /think-momoi · 응답을 끝낼 때 컴파일 검사 훅 · Docs/PlanningSpec.md.
             foreach (var file in ClaudeFiles.Sync()) done.Add($"{file} 만듦(Claude Code)");
             Directory.CreateDirectory(Path.GetDirectoryName(MarkerPath));
             File.WriteAllText(MarkerPath, "{\"done\":true}", new UTF8Encoding(false));

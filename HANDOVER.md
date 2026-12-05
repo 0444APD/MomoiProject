@@ -1,560 +1,126 @@
 # Momoi Project 인계 문서
 
-프로젝트 이름은 **Momoi Project**다(2026-10-02 사용자 지정). Unity 프로젝트와 이 저장소의 시스템 전체를 가리킨다. **코드 안의 이름(네임스페이스·어셈블리·클래스)은 `GBible`**, **깃·폴더·화면(메뉴·창·콘솔)에 보이는 이름은 `MomoiProject`**다. 옛 이름은 코드 `GameSystems`, 화면 `Game Systems`(2026-10-02 바꿈: 에셋의 형식 이름·폴더·설정 파일·저장 폴더를 함께 옮겼고, 옛 형식 이름은 `TypeResolver`가, 옛 기능 심볼 `GAME_SYSTEMS_*`는 `GameFeatures`가, 저장하지 않은 DB 변경은 `LegacyNames`가 새 이름으로 잇는다).
+GBible을 이어서 개발하는 사람(또는 AI 협업자)이 처음 여는 입구다. 이름과 정체, 문서가 어디 있는지, 지금 상태, 앞으로의 안건, 미해결 · 보류만 둔다. 규칙과 절차는 각 문서가 가진다 — 라이브러리 세션의 규칙은 `Documentation~/AI/Maintain/LibraryDev.md`, 게임 프로젝트의 규칙은 `Documentation~/AI/Index.md`부터.
 
-이 문서는 이 라이브러리를 이어서 개발하는 사람(또는 AI 협업자)이 처음부터 끝까지 읽고 바로 작업을 이어받을 수 있도록, 기능·철학·규칙·개발 흐름·진행 중인 안건·앞으로의 안건·미해결/보류 사항을 한곳에 모은 것이다. 기준 시점은 2026-09-30, 기준 커밋은 이 문서를 올린 `rebuild` 브랜치의 최신 커밋(= 원격 `master`)이다.
+## 1. 이름과 정체
 
-세부 사용법은 기능별 문서에 있다: `Documentation~/Manual/`(기능별 매뉴얼·코드 예제, 00-Index.md부터), `README.md`(개요·메뉴), `Documentation~/Architecture.md`(설계 결정 기록), `Documentation~/PlayerDataStore.md`(플레이어 데이터 저장소), `Documentation~/Localization.md`(다국어), `Documentation~/Dialogue.md`(다이얼로그), `Documentation~/Audio.md`(오디오). 이 문서와 그 문서들이 어긋나면 **가장 최근 결정**(이 문서의 5·6장, Architecture.md 끝부분)이 우선한다.
+- 프로젝트 이름은 **Momoi Project**. Unity 프로젝트와 이 저장소의 시스템 전체를 가리킨다. **코드 안의 이름(네임스페이스 · 어셈블리 · 클래스)은 `GBible`**, **깃 · 폴더 · 화면(메뉴 · 창 · 콘솔)에 보이는 이름은 `MomoiProject`**. 옛 이름은 코드 `GameSystems`, 화면 `Game Systems`(옛 이름을 잇는 코드는 `LibraryDev.md` 6-2절).
+- 패키지 `com.momoi.gbible`(표시 이름 GBible). 게임 프로젝트의 `Packages/com.momoi.gbible`에 embedded 패키지로 들어간다(서브모듈 또는 clone — 설치 방식은 `AI/Maintain/GBibleUpdate.md` 1절). Unity 6000.6.3f1, PC 전용.
+- **정체**: 로직 · DB 항목 · 화면 · 테스트 도구는 AI(Claude Code)가 문서를 보고 코드로 만들고, GBible은 개발자가 그것을 에디터에서 읽고(모니터링) · 밸런싱 값을 바꾸고 · 테스트하는 도구다. 개발자가 직접 하는 것은 밸런싱 값 · 다이얼로그 그래프 · 레벨 배치 · 에셋 가져오기.
+- **기믹의 범위**: 게임 기믹은 대략 발라트로 · 와일드프로스트 · 매지크래프트 · 세피리아 안에서 논다고 본다. 기믹 · 룰 다양성의 범위일 뿐 장르 · UI · 싱글/멀티는 자유다. 나머지(대화 · 달력 · 현실 시간 · 칸 맵 · 큰 수 …)는 다이얼로그처럼 탈부착되는 부가 기능.
+- 대화에서 쓰는 이름: **미도리** = 지금 방식(위 정체, 2026-10-05 전환), **모모이** = 그 전의 작성 전용 방식(태그 `momoi-final` = c0923a0, 백업 `D:\Unity\Projects\Momoi` — 지운 코드 · 도움말 · 샘플이 거기 남아 있다).
 
-> **2026-10-05 전환 — 미도리(먼저 읽기)**: GBible의 존재 의의가 바뀌었다. **로직·DB 항목·화면·테스트 도구는 AI(Claude Code)가 문서를 보고 코드로 만들고, GBible은 개발자가 그것을 에디터에서 읽고(모니터링) · 밸런싱 값(숫자·고르는 값·참조)을 바꾸고 · 테스트하는 도구다.** 개발자가 직접 하는 것은 밸런싱 값 · 다이얼로그 그래프 · 레벨 배치 · 에셋 가져오기. 대화에서 구버전은 **모모이**(백업 `D:\Unity\Projects\Momoi`, 태그 `momoi-final` = 커밋 c0923a0), 지금 작업은 **미도리**라 부른다(코드·폴더·메뉴 이름은 그대로 Momoi/GBible). 3요소 1번은 "AI가 틀리지 않고 되돌아가지 않으며 예외가 생기지 않는다(첫 단계에서 예외를 막는다)"로 바뀌었다. 코드 안 이름은 AI가 쓰기 편한 쪽으로 짓는다(화면 이름만 사용자 확인).
-> - AI 쪽: `Documentation~/AI/ProjectFlow.md`(진행 매뉴얼 — 단계 0 흡수 ~ 6 출시 준비, 질문 규칙, 예외 잡기 표, 결정 기록 `Docs/Decisions.md`), 명세서(목적·자료 0-1·개발자 몫 12·테스트 상황 13), 관례 15(DB 반영 스크립트 `[DbSeed]`)·18(개발자가 읽고 바꿀 모양)·19(테스트), 스킬·CLAUDE 틀, 참조. 예전 프로그래머 가이드 → `Documentation~/AI/BuildGuide/`(AI용 구현 가이드).
-> - 에디터: 구조 잠금 `EditorPolicy`(Block 조립·로직 항목 추가·삭제·ID 잠금, 값은 열림, `[Database(DeveloperAuthored = true)]` 종류는 추가·삭제, 메뉴 '개발 › 구조 편집 열기'), DB 반영 스크립트 `DbSeeds`(컴파일 뒤 저절로, 적용했을 때만 기록), 에셋 관리 창(`AssetWindow`·`AssetTools`·`AssetRequests`).
-> - 테스트: `TestScene`(test 슬롯·시작 상황·게임 화면 위 패널 F1), `TestScenarios`(상황 저장·불러오기·`Simulate` 자동 시뮬레이션·CSV), `TestSceneSetup.Ensure`, 모니터 명령 탭의 테스트 상황. 매뉴얼 38·39장.
-> - 사람용: `Documentation~/Guide/`(운영 가이드 00~09). Unity 확인: `PendingChecks.md` 단계 7.
-> - **2026-10-06 작성 전용 코드 지움**(사용자 결정): 시작하기·도움말(`Editor/Help`·`HelpWindow`·`HelpCoverageTests`), UI 샘플 창(`ShowcaseWindow`·`GsExperimental.uss`), 확인용 패널·샘플(`Samples/`·`GBIBLE_SAMPLES`·`Tests/PlayMode` 샘플 테스트), DB가 코드에 쓰던 기능(`ClassStaging`·`KeywordCode`·`KeywordMigration`, 클래스 상세의 키워드 그룹 연결·`[Hide]` 토글, 키워드 탭의 만들기·이름 바꾸기·지우기). 키워드 탭·클래스 상세는 읽기 전용(코드가 원본, AI가 쓴다). `ClassCode`는 `TryFindBody`(클래스 찾기)만 남음. `PendingChecks` 단계 3~5는 첫 게임 프로젝트의 테스트 씬에서 확인하는 목록으로 바꿈. 지운 것은 태그 `momoi-final`·모모이 백업에 그대로 있다.
-> - **2026-10-06 질문 규칙**(사용자): 질문 개수 제한은 없다. 막는 것은 같은 것 다시 묻기·제자리걸음·질 낮은 질문(진행 매뉴얼 3-1~3-3). 이름 '예외 사냥' → '예외 잡기'.
-> - **2026-10-06 멀티 착수 → 같은 날 구현(1.11·매뉴얼 40장·PendingChecks 단계 8, 서버 = Unity 서버 빌드로 확정)**(사용자가 추천안 전부 승인): 매칭큐 멀티(= 유형 A, 턴제·자체 .NET 서버) · 사설 호스트 멀티(= 유형 B, 실시간 친구 방·방장 권한·Steam) · 테스트용 멀티(A와 같은 서버 프로그램을 직접 접속). ① 셋 다 GBible 방식 4블록(행동만 올리고 바뀐 곳·이벤트를 내림, 전송만 갈아 끼움 — NGO 등 안 씀) ② 사설 호스트는 내 캐릭터 이동은 각자·판정은 방장 ③ 2~4명, 방장이 나가면 판 끝 ④ 매칭큐는 턴제(+느린 실시간 서버 틱)만 ⑤ 매칭큐는 가짜 매칭·가짜 인증·파일 저장으로 로컬에서 끝까지, AWS·Steam 인증은 같은 창구의 어댑터(계정 준비 뒤), 부분유료화는 나중 ⑥ 순서 공통 → 테스트용 → 매칭큐 → 사설 호스트 ⑦ 멀티에서 플레이어 일반 무르기 없음(Undo는 기믹·개발자 테스트·리플레이), 기믹 '누군가만 되돌리기' = 부분 되감기(그 사람·유닛 데이터만 n턴 전으로, 하나의 행동). 효과 배율은 음수 '필드 바꾸기'에도 곱함(그대로).
-> - **2026-10-06 씬·화면 설정**(사용자 "전부 추천대로"): 게임 씬 = `Assets/Dev/Scenes`(Unity 기본 `Assets/Scenes`는 시작 설정·에디터를 열 때 `ProjectFolders.MoveScenes`가 옮기고 빌드 씬 목록을 GUID로 맞춤), 테스트 씬 = `Assets/MomoiProject/Scenes/Test.unity`. 화면 설정은 개발 그룹 + `Single`(없으면 `ScreenSetup.Ensure(commit: true)`로 Panel Settings·테마까지). 화면 이름 가칭 그대로.
-> - **2026-10-06 폴더 나눔**(사용자 "개발자는 순수 Dev 내부에서만"): 시스템·AI = `Assets/MomoiProject/`(`Code`·`Data`·`UI`·`Generated` — `ProjectFolders`), 개발자 = `Assets/Dev`(Dev 탭 · 에셋 가져오기·넣을 에셋 자리 `Dev/Art` …). 예전 자리는 `EditorDatabase.Upkeep`이 옮긴다. 요소 탭(옛 '선언')의 클래스·이벤트는 Code 안의 것만 한 목록(경로 없음). '진행' 그룹 없앰(도전과제 → 개발). RunState·Profile 줄 대신 플레이어 데이터 탭의 hover 버튼 `cs ↗`. 스프라이트 규격은 DB 탭 없이 파일(Create 메뉴) + 전용 인스펙터(`SpritePresetInspector`), Create로 만든 항목은 파일 이름이 ID. 플레이 경고: 테스트 어셈블리를 훑지 않음(`GameAssemblies.SkipTests`), 빈 asmdef 자리 표시 파일, 테스트 `csc.rsp`로 UAC 경고 끔.
-> - **2026-10-06 DB 사이드바**(사용자): 창이 낮으면 탭 목록만 스크롤 · 'DB' 그룹의 빈 로직 탭 숨김(능력·상태 효과·패시브 등은 GBible에 두고 탭만 프로젝트마다) · **Dev 폴더 탭**(`Assets/Dev` 바로 아래 폴더 = 탭, 안의 모든 에셋, 하위 폴더 = 접는 묶음 — `DevFolders`·`DevFolderPage`) · **저절로 생기는 폴더 이름은 영어**(DB 종류 폴더 = ID 앞부분 PascalCase, 옛 한글 폴더는 `EditorDatabase.Upkeep`이 옮김) · 하나만 두는 설정 `[Database(Single = true)]`(Steam 항목 저절로).
-> - **2026-10-06 멀티 보강**(1.11 보강 문단): 응답 확인·다시 접속·리플레이·이벤트 공개 범위·서버 빌드 화면 끔·부하 시험, 실제 서비스 자리(`GameNet.TokenSource`·`GameNet.Rooms` — 지금 사설, Steam 모듈이 스스로 바꿈). 방장 이어받기 안 함, 부분 유료화는 상품이 생길 때까지 없음.
-> - **2026-10-07 코드 리뷰 수정**: 저장 데이터 손실(읽지 않은 판을 빈 판으로 덮지 않음 · 읽지 못한 저장 파일 사본 · 스냅샷 되감기 뒤 판 저장), 처음 상태로 되돌리기(저장 폴더 전체·프로젝트 폴더 시스템 파일·저장 안 된 씬/DB 먼저 묻기), Mirror 추적 빈틈(새 객체가 가리킨 기존 객체 변경 · 컬렉션 두 곳 공유 경고 · 객체 필드 든 구조체는 예전 방식), 시간 규칙 행동 Undo는 앞 행동과 묶고 시계도 되돌림(`ITimeRuleAction`), 행동 밖 리스트 구조 변경 뒤 Undo 거절, 멀티 같은 계정 이어받기(3초 `TakeoverSilence`)·미리보기 번호 유지(`Mirror.KeepIds`), 화면(언어 바뀌면 기본 화면 다시 만들기 · 슬라이더 `Flush` · 슬롯 `{saved}` · 고르기 창 첫 프레임 · 글꼴 검증). `TestRuns` + `GBIBLE_TEST_FRAMEWORK`(Test Framework 1.1 이상): Test Runner 실행 동안 테스트 어셈블리를 고정(`GameAssemblies.KeepTests`). 매뉴얼·AI 관례에 반영.
-> - **2026-10-07 스프라이트 틀**(사용자 "규격은 추천대로 + 한꺼번에·예외 촬영 유지"): 그룹+크기별 파일 → 틀 파일 하나의 크기 표, 틀 인스펙터에 원본 끌어 놓기(하나 = 맞춤 창, 여럿 = 한꺼번에 굽기), 예전 파일은 열 때 옮김, `GameIds.SpriteSize`.
-> - **2026-10-07 저장·데이터·멀티 다지기**: 한 값 안의 같은 객체 공유·서로 가리킴 허용(저장 `$n`/`$ref`, 다른 키끼리는 안 됨) · 안전한 저장(`SafeFile` — `.tmp`로 바꿔 넣기·`.bak`, 깨지면 `.broken-` 사본을 남기고 `.bak`으로) · 불러오기는 깨진 자리만 기본값 + 다 읽은 뒤 한 번에 · 깊이 제한(데이터 256·JSON 512) · `SaveRun` = `Saving` → 프로필 → 판 · 개발 중 초기화는 맞지 않는 파일만 `.reset-`으로 옆에 · 슬롯 폴더 소문자·장치 이름 금지 · `Permanent` 안의 행동은 그 행동의 일부 · 되감기·스냅샷이 요소 인스턴스를 지킴 · 정수 반올림은 0에서 먼 쪽(`GameNumbers.Round`) · 멀티 받은 데이터 검사·초당 메시지 제한·보낼 수 없는 행동/이벤트는 오류·선택 대기는 답할 사람 키(`$choices:번호`) · 인터페이스·추상 컬렉션 칸 금지 · 키 바꾸기 중 Esc는 화면 뒤로에 안 감(`GameScreens.HoldBack`) · `link.xml`·생성 코드 `[Preserve]`. 매뉴얼(01·02·06·20·31·40장 외)·참조·구현 가이드에 반영.
-> - **2026-10-07 버그 점검 2차**(사용자 "보지 않은 방향 위주로 꼼꼼히"): 새 판이 기본값 객체를 함께 써 지난 판의 강화가 남던 것 · 저장 대체 경로가 `.bak`을 지우던 것 · 슬롯 복사가 옛 `.bak`을 남기던 것 · `Permanent` 안의 변경도 일어나지 않은 일(실패한 행동·미리보기·저장점 뒤 취소)에서는 함께 취소(Undo로는 남음) · 행동 중 저장점이 예전 방식 키의 변경을 잃던 것 · Mirror(실패한 행동을 되돌려도 NetId 유지 · `Nullable` 칸이 프레임마다 바뀜으로 잡히던 것 · 닿지 않게 된 고리 노드 정리) · `BigNumber`는 1e300 아래 double 그대로(쌓이는 오차 없음 · 반올림이 단위를 채우면 다음 단위) · 경로·값 틀 도구(키 형식으로 찾기 · float 비교 · 점 든 키 · 구조체 부모의 비용 경로는 오류) · 긴 판의 메모리(식별 표 청소 · 이력 끈 세션의 난수 사본) · DB(개발자 몫 종류는 구조 편집이 열림 — 다이얼로그 선택지 줄 더하기 · 새 항목 ID 검사에 종류를 넘김) · 모니터의 값 고치기는 행동 하나(`DeveloperEditAction`, 멀티 클라이언트 세션은 막음) · 화면·연출(씬 흐름은 같은 프레임에 넣은 사라지는 연출 뒤 · 30초 나아가지 않는 연출은 넘김(멈춘 동안은 세지 않음) · 버리기는 세대 번호로 안쪽 코루틴까지 멈추고 `finally`를 돌림 · 씬 열기는 버려도 끝까지 · 버린 사라짐(`OnRemove`)은 바로 치움 · 화면 다시 열기(확인 창의 '아니오'가 다시 띄움) · 토글·슬라이더 `@키` · id 없는 항목은 자리 번호 · 배속이면 한 프레임 틱 한도 × 배속(`TickLimit`, 최대 128)) · binding-path의 `:` 든 키(`stat:kills`)도 다시 그림. 새 시험: `Tests/PlayMode`(`GBible.Tests.PlayMode` — 연출 대기열을 플레이 중에 돌림, Test Runner PlayMode) · `TickSpeedTests`(코어). 확인 목록(`PendingChecks.md`)은 항목마다 준비 → 번호 단계 → 정상 → 이상하면.
-> - **2026-10-07 버그 점검 3차**(같은 요청 — 덜 본 영역): 텍스트·CSV(칸 가운데의 `"`가 뒤 줄을 삼키던 CSV 읽기 · 머리줄 아래 `#`로 시작하는 줄이 빠지던 시트 · 번역 검사의 거짓 경고 · 아직 읽지 않은 언어에 Merge하면 표 전체가 가려지던 것 · 값이 object가 아닌 딕셔너리 인자 · 음수 0 · BigNumber 복수형 · pt-PT · 엑셀에 열어 둔 CSV · CSV 정수 범위 · '모든 언어' 가져오기의 이름 줄) · 도전과제(행동 뒤 연출의 미리보기·실패가 방금 행동의 달성을 지우던 것 · 스냅샷 되감기 뒤 결과를 그 순간으로) · Block 재진입(효과·대상·조건·결과 — 끝날 때 바깥 값으로) · 이벤트(Dispose한 받는 쪽 · 행동 뒤 연출과 멀티 전송을 쏜 순서대로 · 기록 글이 던져도 쏘기는 된다) · 멀티(방장 연출의 미리보기·실패한 행동이 방금 행동의 이벤트를 버리던 것 — 행동 번호로 거름) · 패시브·상태 효과 트리거의 조건이 보는 '가진 항목 ID'(`Entry.Item` — `{owner}`·`{level}`·`{stacks}`·확률 `sourceId`) · 판 불러오기는 다 읽은 뒤 난수·시계(실패하면 아무것도 안 바뀜) · 테스트 상황 불러오기 실패 시 프로필 되돌림 · 모니터 시뮬레이션(반영 조건·참거짓 값·다른 도전과제·OR·최저치·배열) · 행동의 HashSet·Queue 참조 필드 · 추상 형식 `[Chosen]` · 겹친 키워드 ID는 그룹 ID 순 · 값 하나인 플레이어 데이터 검사(빈 경로 = 값 전체, 검증도) · 개발 명령 '이번 판 수치 초기화'는 행동 · Steam의 빈 최고·최저 로그는 경고 없이 건너뜀 · 설정 음량 숫자 읽기. 확인 목록에 모니터 '이벤트로 더하기'·DB CSV·'모든 언어' 시트 가져오기 항목(부록 B 버전 2).
-> - **2026-10-07 버그 점검 4차**(사용자 "더이상 버그가 없을까?" — 여섯 갈래 + 남은 의심 고침): Mirror(부모를 가리키는 요소를 뺀 행동의 Undo·실패·미리보기가 리스트를 겹치던 것 · `[Serializable]`이 없는 중간 부모 위 조상의 필드도 생성 코드가 다룸(행동의 `actorId`·`tick`·`utc` 포함 — 그런 형식은 필드 번호가 바뀌므로 서버·클라이언트는 같은 빌드) · 쓸 수 없는 구조체를 품은 구조체는 보내기 전에 거절 · 받은 범위 끝을 넘어 읽지 않음 · 겹친 컬렉션의 미리 잡기 1024 · 짝 잃은 서러게이트 보존 · 컬렉션·Nullable의 -0 · 이 프로그램이 쓴 깊은 기록은 깊이 한도 없음 · `ChangeSet.Detach`·`Clear` · 찾기 회차 번호 long · 컬렉션 클래스를 상속한 형식은 생성 코드로 다루지 않음(`$items` 표시 — 예전 비교 방식, 보낼 때 오류)) · 네트워크(`Validate`가 던지면 거절 · 초당 한도를 넘어 버린 행동도 거절 결과 · 계정 이어받기는 나감 → 들어옴 · 매치가 닫히는 사이 보낸 행동 · 방을 못 열면 로비로 · 다시 연 매치는 첫 턴을 다시 하지 않음(`WasReady`) · WebSocket(받은 만큼만 잡기 · 제어 프레임 125바이트 · 퐁 한도 · 넘쳐 닫으면 끊김 알림 · 연결 알림 뒤에 받기) · 형식 번호표 65536개 한도 · `NetTransformSync`는 보낸 사람이 주인인 물체만(방장·서버가 보낸 것 = 0은 모두) · Steam 보내기 실패를 오류로) · 가중치 표·밸런스(같은 단계 점 둘 = 뒤의 점 · 거듭제곱 단계 ≤ 0 = 0 · NaN 무게는 후보 아님, ∞는 늘 나옴(1e300 상한) · 미리보기가 한 번 알림을 써 버리지 않음 · 줄 조건 검증 · 딕셔너리 노드는 키가 ID · 단계는 보정 포함 능력치 · 확률 공개는 같은 항목을 합침) · 패시브·상태 효과·능력치(주기 중 사라진 가진 쪽 · 빌려 쓰기 안의 빌려 쓰기 · 딕셔너리 레벨 0 미만 · id 없는 가진 쪽 · 다시 걸 때 주기 0 · 같은 순간 끝나는 것을 다시 걸면 남음 · 밀린 주기 중 사라진 가진 쪽 · 숫자 아닌 필드 · 미리보기의 보정 캐시 · 무작위 n개 중복) · 트리거·조건·보상(처음 쓸 때 생기는 키 · 던진 조건이 읽은 키 · 행동 밖 조건 결과의 오류는 기록하고 계속 · 반복 조건 트리거 · 큰 수 읽기 · 값 하나 필드에 표에서 넣기 · HashSet·Queue·Stack에 넣기 · 값 틀의 `--` · 행동 직전 이벤트 고치기 빈 부모 경고 · `{balance:없는 ID}`는 DB 검증 오류 · 정수 칸 넘침은 고칠 것을 알리며 실패) · 숫자 비교 허용 오차 하나(`FieldOps.Near` — 비교·비용·같음) · 선택지 이름은 보일 때 번역(`ChoiceCandidate.DisplayText`) · 인벤토리 음수 칸 · 조사(공백뿐인 이름) · 에디터(스프라이트 틀: 잘못된 값이 예외 촬영을 지우던 것·거짓 '확인 필요'·Ctrl+Z·2048 넘는 크기·축소 품질·다른 틀의 맞춤·예전 규격 옮기기 · GameIds 같은 짧은 이름 · 처음 상태로 되돌리기는 옮기지 못한 파일을 건너뛰고 계속·빈 폴더만 지움 · 처음 상태 기록은 예전 기록을 백업으로 · 시작 설정 다시 적용 · 모니터 달성 단추에 Steam 안내). 3요소: 실행 중 리플렉션 셋을 없앰(행동 참조 컬렉션 · 보상의 컬렉션 넣기 · 서버의 SystemAction 검사). 확인 목록: 가중치 표 줄 조건 · 시작 설정 다시 적용 · 코드 줄이기 High의 보스(중간 부모·Vector3 구조체) · 실시간 위치 세 사람·방장 물체 · Steam 큰 메시지 · 되돌리기의 옮기지 못한 파일(부록 A·B 버전 3).
-> - **2026-10-13 개발자: 이전 프로젝트(보드 런)는 더 신경 쓰지 않는다** — 그 프로젝트의 호환 · 재개 준비를 하지 않는다(옛 키트 · 재질을 그 프로젝트 때문에 남기지 않음). 아래 기록은 이력으로만 둔다.
-> - **2026-10-12 프로젝트 테스트 일시 중단 → 메뉴얼·지바이블 정비로**(사용자 — UI 템플릿부터, 6절 11·12): 2026-10-07부터 UnitySystemProject에서 실제 게임(보드 런 — 턴제 전략 카드 보드 로그라이트)을 문서·스킬대로 만들며 GBible을 검증했다. 단계 0 흡수 · 1 시스템층 · 2 UI·샘플(화면 전부)까지 갔고, 로직 샘플 점검 앞에서 멈췄다. **이어서 할 자리는 프로젝트의 `Docs/Decisions.md` '지금 단계'**(이어서 할 때 1~7 · 둘러보기 `Docs/PlayTour.txt`). 프로젝트 커밋 `a24590d`, 이 저장소 `efae0e1`. 시작 기준 태그 `project-test-start`(0a6f5d3) + 백업 `D:\Unity\Projects\GBibleBackups\20261007-185352-before-project-test\`.
->   테스트 동안 라이브러리에 생긴 것(`git log project-test-start..HEAD` — 정비할 때 볼 것):
->   - **AI가 Unity를 읽고 돌리는 길**: DB 상태 파일 `Logs/MomoiProject/DbStatus.txt`(`DbStatusReport`) · 규칙 테스트 요청 `RunTests.request` → `TestResults.txt`(`TestRequests`) · 플레이 요청 `Play.request` → `PlayResults.txt` + `Captures/*.png`(`PlayRequests` — 열기·누르기·명령·찍기, 창을 띄우지 않음) · 녹화 `record` → mp4 + 칸 모음 그림(`FrameGrabber` + 에디터 `MediaEncoder`) · 컴파일 검사 훅이 고친 패키지 소스와 UXML(XML로 읽히나)도 본다 · 패키지 갱신 `PackageSync`(manifest.json이 lock보다 새로우면 창이 뒤에 있어도 `Client.Resolve` — 몇 초마다 · 요청 처리 전, manifest 하나에 한 번 — 개발자 2026-10-16 "패키지 갱신은 다 되도록").
->   - **DB 반영 스크립트·DB**: 새 항목은 저절로 적용 · '적용 전' 고치기가 컴파일 뒤 사라지던 것 · 기다리는 스크립트도 '돌았음'으로 적던 것 · 비워도 되는 참조 칸(`DataRef Optional`) · 하나만 두는 설정이 반영 스크립트보다 먼저 빈 값으로 생기던 것 · 검증 오류·경고 목록 보기 · 밸런스 값 전용 탭 · 가중치 표 '고정 %' 줄 · 선택 기능을 AI가 켬(`Features.json`) · 규칙에서 DB 항목 읽기(`Game.Entry<T>`·`Entries<T>`).
->   - **선택 요소**: 상태 효과·패시브·능력의 DB 종류를 프로젝트 템플릿으로(`AI/Templates/Elements/`) · '행동 직전 이벤트'로 이름 바꿈.
->   - **화면**: UI 가이드 `AI/UiGuide.md`(문법·레이아웃·디자인 — 차가운 검정 + 종이 흰색, 매트·플랫, 뒤 흐림) · UI 키트 `AI/Templates/UI/`(배치 A~H · 형식 A~D · 카드 칸 · `KitShape`·`KitIcon`) · 재질 결 텍스처와 결 세기 변수 · 화면 움직임 `ScreenMotion`(0.14초 나타남 · 0.1초 사라짐 + 짧은 옮김).
->   - **진행 문서**: 기획은 넘겨짚지 않는다 · 단계 2 = UI·샘플(그 뒤는 요청 작업) · 화면 작업 나눔(개발자 = 기획·씬 구성·넘어갈 메뉴, AI = 이동 흐름·화면·플레이 확인) · 명명 가이드라인 `AI/NamingGuide.md`.
->   - **고친 버그**(라이브러리 수정 커밋): 빈 .meta로 테스트 파일이 무시됨 · Unity 6.6 직렬화 분석기 경고 · 목록 칸의 변경을 못 봄(6.6) · DataRef 형식 후보 · 임시 그림을 진짜로 바꿀 때 옛 크기로 잘림 · 키트 템플릿 UXML 주석의 `--`.
->   - 사용자가 가장 보려던 것(2026-10-11): 질문만으로, 추가 수정 없이 개발자가 원하는 기획에 얼마나 닿는가. 대화 기록은 바탕화면 `BoardRun-ProjectTest-Log.txt`(Stop 훅이 다시 만든다 — 프로젝트 `.claude/tools/export-log.pl`, git 밖).
+## 2. 어디에 무엇이
 
----
-
-## 1. 라이브러리 기능 설명
-
-### 1.1 목적과 구성
-
-Unity(6000.6.3f1, Unity 6.6)용 재사용 게임 시스템 라이브러리. 목표는 **기획자가 에디터에서 모든 설정(명세·이름·연결)을 하고, 프로그래머는 클래스와 로직만 쓰는 것**이다.
-
-저장소 루트는 `Packages/com.momoi.gbible`(embedded 패키지, 2026-10-03 이전에는 `Assets/Code/System`)이며 어셈블리는 다음과 같다.
-
-| 폴더 | 어셈블리 | 내용 |
-|---|---|---|
-| `Runtime/Core` | `GBible.Core` | 게임 로직. **UnityEngine을 쓰지 않는다**(.NET 서버에서도 그대로 컴파일·동작, 경고를 에러로 검사). |
-| `Runtime/Unity` | `GBible.Unity` | 데이터 에셋(`GameData`), 런타임 시작·저장, 게임 시간, 다국어의 Unity 쪽, 오디오 |
-| `Editor` | `GBible.Editor` | 디자인 시스템(UI Toolkit, `Gs*`), DB·상세·모니터·에셋 관리·오디오·내 코드 범위 창, 테스트 씬 도구, DB 반영 스크립트, 검증기, 생성 코드 |
-| `Optional/Dialogue` | `GBible.Dialogue` · `.Editor` · `.Tests` · `.Tests.PlayMode` | **선택 모듈**: 다이얼로그 그래프·연출·UI. 쓰지 않으면 폴더째 지운다. 코어는 이 모듈을 참조하지 않는다. |
-| `Optional/Inventory` · `Optional/Input` · `Optional/Steam` | `GBible.Inventory` · `GBible.Input` · `GBible.Steam` | **선택 모듈**: 인벤토리, 키 바꾸기(Input System 패키지 필요), Steam 연동(Steamworks.NET 패키지 필요). DB의 선택 기능으로 켠다. |
-| `Tests` | `GBible.Tests.Editor` | EditMode 테스트(PlayMode 샘플 테스트는 2026-10-06 지움, 다이얼로그 PlayMode 테스트는 모듈 안) |
-
-프로젝트 루트(`D:/Unity/Projects/UnitySystemProject`)의 `Tools/`에 검증 스크립트가 있다(저장소 밖): `CompileOffline.ps1`(에디터를 연 채로 모든 어셈블리 오프라인 컴파일), `RunCoreTests.ps1`(Unity 없이 코어 테스트 실행, 자체 NUnit 대역 `Tools/CoreTestHarness/Shim.cs`), `VerifyServerCore.ps1`(코어를 서버 조건으로 컴파일), `Verify.ps1`(배치모드로 EditMode·PlayMode 테스트, 에디터가 이 프로젝트를 열고 있으면 못 돌린다).
-
-데이터 에셋은 `Assets/MomoiProjectData/`에 생긴다(DB 종류별 폴더, `Resources/MomoiProject/`의 데이터베이스·설정들, `Texts/`, `DialogueUI/` 등). 생성 코드는 `Assets/MomoiProjectGenerated/`(`GameIds`).
-
-### 1.2 코어 게임 로직 (Runtime/Core)
-
-- **세션(`GameSession`)**: 한 플레이어/한 판의 모든 시스템을 묶는 인스턴스. static 전역 상태 없음(멀티·테스트는 세션을 여러 개). 싱글 게임은 `GBibleRuntime.Session` 하나.
-- **행동(`GameAction`)과 되돌리기**: 모든 플레이어 행동은 `session.Do(행동)`. 행동은 실행 즉시 끝나고(확정 단계 없음), `session.Undo()`로 뒤에서부터 되돌린다. 되돌리기 방식: 행동 단위(기본), 스냅샷(실시간 게임), 없음. 도전과제 달성·보상은 되돌리지 않는다.
-- **플레이어 데이터 저장소(`PlayerDataStore`)**: 모든 플레이어 데이터를 둔다. 세션 구역(판 데이터, 되감김)과 메타 구역(도전과제·누적 수치, 되감기지 않음). 어떤 데이터 클래스·컬렉션(리스트·딕셔너리·집합·큐·스택·nullable·날짜)이든 담는다. 읽기 `Get`, 교체 `Set`, 부분 수정 `Modify`. Modify를 거치지 않은 수정 검사(개발 빌드). 저장 버전과 변환(`SaveMigrations`). 자세히: `Documentation~/PlayerDataStore.md`.
-- **이벤트(`EventBus`)**: `[GameEvent("이름")]`을 붙인 클래스·구조체. 기본 제공 이벤트: `AchievementUnlocked`(도전과제 달성).
-- **수치(로그, `Stats`)**: 이벤트의 필드를 규칙으로 더하기·최대·기록. 범위(이번 판/누적). 에디터 이름은 **로그**(코드 타입은 StatData 유지).
-- **조건·보상 블록(`Blocks`, `Conditions`)**: 조건식은 필드 검사·`&& AND`·`|| OR`·`! NOT`·배열·리스트 항목 검사(any/all/none/count)를 자유롭게 중첩. 조건 블록 "수치 비교"(이름 유지), "플레이어 데이터 검사"(필드 경로). 보상 블록: **플레이어 데이터에 주기**(`PlayerDataReward`, 코어 `PlayerDataRewards.cs`: 필드 형식에 맞게 숫자 증감·값·템플릿·컬렉션 요소 넣기. 옛 '획득'·'값 더하기'·'아이템 지급'을 대신한다), **다이얼로그 재생**(다이얼로그 시스템). 블록은 `[BlockInfo(이름, Category, Description, Sentence)]`로 편집 문장을 정한다. 표시는 기본 자연어, Alt를 누르면 코드식.
-- **도전과제(`Achievements`)**: 조건이 참이 되면 즉시 달성(되돌리기 무시), 보상 지급. `ConditionWatcher`가 의존 키 변경·주기로 평가.
-- **필드 경로·값 필터(`FieldPaths`, `ValueFilters`)**: 깊이와 상관없이 `items[].tags` 같은 경로, 형식별 비교(숫자·글자·목록·참거짓).
-- **통합 기록(`Journal`)**: 모든 변화가 원인과 함께 남는다(모니터가 인과를 거슬러 올라간다).
-- **시뮬레이션(`Simulation`)**, **난수(`Random`, 시드)**, **데이터 모델(`DataModel`)**: 복제·비교·JSON(선언과 실제 형식이 다르면 `$type` 기록 → 다형성 저장 지원), 추적 요소 ID.
-- **식별자 규칙(`IdRules`)**: ID는 **lowerCamelCase**와 점(`playerGold`, `player.inventory`, `item.ironSword`). 대소문자만 다른 ID 금지. `Normalize`로 변환.
-- **다국어(`TextFormat`, `Texts`, `TextCatalog`, `KoreanParticles`, `PluralRules`, `Csv`, `TextSheet`)**: 1.6 참고.
-- **기능 = 필드**: 1.9 참고.
-- **장르 공통 게임 규칙 부품(2026-10-04)**: 능력치·Modifier·행동 직전 이벤트·비용·상태 효과·예약·선택 대기·밸런스 값·곡선·가중치 표·플레이어용 실패·월드 상태·고정 틱·미리보기 실행·저장점 — 5.0의 "코어 1단계" 줄과 매뉴얼 28~33장.
-
-### 1.3 Unity 런타임 (Runtime/Unity)
-
-- **`GameData`**: DB 항목의 바탕(ScriptableObject). **ID로만 식별**(표시 이름 필드 없음, `DisplayName` = ID). 상속하면 코드 추가 없이 DB에 나타난다. `[Database(표시 이름, Group, Order, IdPrefix, Hidden, Page)]`. 참조 필드는 `[DataRef(typeof(X))]`(ID 문자열, 이름을 바꾸면 따라 바뀜).
-- **기본 DB 종류**: 플레이어 데이터(`PlayerDataEntry`, 에디터 명칭 "플레이어 데이터"), 로그(`StatData`), 도전과제(`AchievementData`), 키워드 그룹(`KeywordGroupData`, 키워드 탭 안에 숨김)·키워드(`KeywordData`, 용어 스타일·아이콘 포함), 필드 규칙(`FieldRuleData`), 인스턴스(`InstanceData`, 예전 이름 템플릿·`TemplateData`: 아무 클래스의 미리 채운 인스턴스, `CreateInstance<T>()`로 사본), 프리팹(`PrefabData`: 프리팹 컴포넌트 필드를 탐색기로 편집), 스프라이트 틀(`SpriteFrameData`, DB 탭 없이 파일).
-- **`GameDatabase`**: 모든 GameData 목록(Resources/MomoiProject/GameDatabase). 이름 바꾸기 기록(저장 파일 호환).
-- **`GBibleRuntime`**: 게임 시작 시 세션 자동 생성, 이벤트(Configuring/Started/Stopped), 프로필 저장(`profile.json`, 메타 구역)·판 저장(`run.json`, 세션 구역·난수·시간), 종료 시 자동 저장, `LoadRun`.
-- **`GameTime`**: `Pause/Resume`(이유별로 겹침), `SetSpeed`(배속), `StepFrame`. `Time.timeScale` 기반.
-- **스프라이트 틀(`SpriteFrameData`·`SpriteSpecs`)**: 용도마다 틀 파일 하나의 크기 표(이름·가로·세로). 틀 인스펙터나 틀을 연결한 필드에 원본을 넣으면 맞춤 창(중심·배율 한 번)으로 틀의 모든 크기를 GPU로 한꺼번에 굽는다(여럿을 끌어 놓으면 지금 맞춤으로 모두). 예외 촬영 기록. 크기를 빼면 구운 이미지는 `MomoiProjectBackups/<시각>-sprites/`로. `SpriteSpecs.Get(원본, GameIds.SpriteSize.틀.크기)`.
-- **오디오(`GameAudio`)**: 1.8 참고.
-- **화면·기기 쪽(2026-10-04)**: DB 종류 상태 효과·밸런스 값·가중치 표·설정, 슬롯(`GBibleRuntime.UseSlot`)·설정(`GameSettings`), 연출 대기열·화면 연결(`GameView`·`ViewList`·컴포넌트 '데이터 연결'·'월드 상태 연결'), 씬 흐름(`GameScenes`) — 매뉴얼 29~32장.
-- **다국어 Unity 쪽(`GameLanguage`, `LocalizationSettings`, `TextTable`, `LocalizedText`)**: 1.6 참고.
-
-### 1.4 식별자·키워드·필드 규칙
-
-- 식별 기능은 **플레이어 데이터 · 키워드 · 필드 규칙** 세 가지(필드 규칙은 탭 없이 클래스 상세에서 정한다, 5.0).
-- **키워드**: 등급·부위·속성·태그 같은 "고르는 값"은 모두 키워드(그룹 + 키워드). 코드에는 빈 `string`(하나) 또는 `string` 배열·리스트(여러 개) 필드만 두고, **키워드 연결 창**(`MomoiProject → 키워드 연결`)에서 필드와 그룹을 잇는다(필드 규칙이 자동 생성). 필드 규칙은 "이 필드는 어떤 키워드 그룹/DB 종류/플레이어 데이터에서 고른다, 필수다"(어트리뷰트 불필요, `[DataRef]`와 같은 대우). 필수 값이 비면 DB 검증 오류, 게임 중에는 경고 + 모니터 표시.
-- **생성 코드 `GameIds`**: `GameIds.PlayerData.PlayerGold`(→ `PlayerDataKey<int>`), `GameIds.Keyword.그룹.키워드` 등(`MomoiProject → 식별자 코드 다시 만들기`).
-- ID를 바꾸면 참조·에셋·생성 코드·저장 파일 호환이 함께 처리된다(그래프 노드 안의 참조까지: `EditorDatabase.ForEachReference`가 managed reference 안쪽까지 순회).
-
-### 1.5 에디터 (Editor)
-
-디자인 시스템 `Gs`(UI Toolkit, 어두운 테마, 핫핑크 강조색 `#FD5D83`). 모든 목록은 검색 가능한 드롭다운(`GsDropdown`, 한글 초성 검색). 모든 입력 칸은 `GsField` 디자인(둥근 상자, 위 작은 이름표 + 아래 값, 빈 상태/편집(강조 밑줄)/오류(빨간 이름표·밑줄+메시지)/비활성, 최대 10줄 후 상자 안 스크롤, 편집 중 상자 높이·글꼴 변화 없음, 오브젝트·색 칸은 클릭 즉시 Unity 선택기, 색은 둥근 견본 + 16진수, 바뀐 값은 새 값만 표시). **칸 이름표 = 코드의 변수 이름**(`[FieldLabel]` 글은 툴팁). 용어: "목록" 대신 **배열/리스트**, 클래스 리스트 제목 옆에 형식 표시("SampleFieldNested 리스트").
-
-창과 메뉴(`MomoiProject → …`. DB의 탭 구성은 5.0). **2026-10-16 메뉴 정리(개발자 — "불필요한 건 쳐낸다")**: 맨 위에는 개발자가 쓰는 창만(DB · 모니터 · 에셋 관리 · 오디오 · 다이얼로그 시스템 › 그래프 · 연출 프리셋 · 테스트 씬 열기 · 다국어 › 시트 내보내기 · 가져오기 · 번역 검사), 드물게 쓰는 것은 `개발 ›` 아래(시작 설정 · 출시됨 · DB 반영 스크립트 모두 다시 돌리기 · 새 항목은 바로 적용 · Claude Code 파일 지금 맞추기 · 맞추지 않기 · 처음 상태로 되돌리기 · 지금 상태를 처음 상태로 기록 · 구조 편집 열기 · 창 탭 막대 숨기기). 저절로 되거나 AI가 코드로 하는 일의 메뉴는 지웠다: 식별자 코드 다시 만들기(`GameIdsGenerator.Generate`) · 스프라이트 틀 모두 다시 굽기(틀 인스펙터의 모두 다시 굽기) · 화면 준비(`ScreenSetup.Ensure`) · 다이얼로그 UI 템플릿(`DialogueTemplate.Create` — 프로젝트 Editor asmdef가 켠 기능의 에디터 어셈블리 `GameFeature.EditorAssemblies`를 저절로 참조) · 다국어 설정 열기 · DB 이름 키 채우기(`TextSheetTools.FillCodexNames`) · 지금 씬을 복사해 테스트 씬 만들기 · 테스트 상황 폴더 열기 · 내 코드 범위 창(`ProjectCode.json`만) · DB 탭 전환 시간 재기.
-
-| 메뉴 | 내용 |
+| 찾는 것 | 자리 |
 |---|---|
-| DB | GameData 종류별 탭(시트·카드), 추가·검색·삭제. **모든 변경은 모아 두었다가 탭을 옮길 때만 Unity에 적용**(적용/되돌리기/계속 편집 확인 창, 플레이·창 닫기·종료 때도 묻고 도메인 리로드에도 유지. 예외: 프리팹 컴포넌트 수정·스프라이트 굽기·키워드 연결 창·샘플 메뉴는 즉시). 키워드 탭(그룹·키워드 한 화면, 끌어 놓기로 순서·그룹 이동). |
-| (메뉴 없음) 상세 | DB에서 항목·클래스를 열 때만 뜬다. DB 항목의 상세 속성 창(도킹). 크롬식 탭: 항목이 탭으로 열리고 클래스·배열·리스트에 들어가면 오른쪽에 안쪽 탭. 제목 = ID(눌러서 바로 이름 바꾸기, 참조 따라감). 값은 바로 작업본에 반영. 배치 편집(그리드 12칸 + 블록: 스프라이트 나열·데이터 나열·특정 스프라이트·필드 카드·클래스 카드, 타입별 저장 `ProjectSettings/MomoiProject/Layouts.json`). |
-| (메뉴 없음) 키워드 연결 | 창을 없앴다. DB › 클래스 › 클래스 상세에서 필드마다 연결한다(5.0). |
-| 모니터 | 플레이 중: 통합 기록(인과), 데이터 탭(판 데이터·프로필 데이터·로그·도전과제를 탐색기로, 고치면 Undo 가능), 도전과제 진행도, 이벤트 발생기, 행동 로그, 디버그 명령, 게임 시간 조절. |
-| 다이얼로그 시스템 › 그래프 · 연출 프리셋 | 다이얼로그 시스템(1.7). |
-| 에셋 관리 | 넣을 에셋 · 가져오기 · 바꾸기(매뉴얼 39장). |
-| 오디오 | 1.8. |
-| 테스트 씬 열기 | 매뉴얼 38장. |
-| 다국어 › … | 시트 내보내기·가져오기(CSV), 번역 검사. |
-| 개발 › … | 위 정리 문단. |
-| (프로젝트 창 우클릭) Assets › MomoiProject › 오디오 재생 · 정지 | 1.8. |
+| 라이브러리 세션의 규칙(대화 · Git · 파일 편집 · 검증 · 명명 · 기술 사항 · 설계 원칙 · 코드 규칙) | `Documentation~/AI/Maintain/LibraryDev.md` |
+| AI 문서 전체의 상시 목차(게임 프로젝트 진행 · 모듈 · 틀) | `Documentation~/AI/Index.md` |
+| 기능별 규칙 · API(코어 · 데이터 · 행동 · 화면 · 다이얼로그 · 멀티 …) | `Documentation~/AI/Modules/` |
+| GBible 업데이트 흐름 · 배포 · 메뉴얼을 고치라는 지시 | `Documentation~/AI/Maintain/GBibleUpdate.md`(배포 5절, 문서 고치기 6절) |
+| 버전별 변경 · '다음 배포' | `CHANGELOG.md` |
+| 사람용 가이드(개발자가 읽는 장 + 예시 코드) | `Documentation~/Guide/` |
+| Unity에서 사람이 직접 봐야 하는 확인 목록 | `Documentation~/PendingChecks.md` |
+| 개요 · 메뉴 | `README.md` |
+| 자세한 지난 경위 | git log · `CHANGELOG.md`(이 문서에는 요약만) |
+
+## 3. 지금 상태
+
+- **버전 0.6.0**(2026-12-05). 원격 `https://github.com/0444APD/MomoiProject`, 작업 브랜치 `rebuild`, 배포 브랜치 `master`(브랜치 · 푸시 규칙은 `LibraryDev.md` 2절).
+- **갖춘 것(요약)**: 엔진 독립 코어(행동 처리기 · 플레이어 데이터 저장소 · Undo · 판 저장 · 시드 난수 · 게임 시계 · Journal) · DB(원형 정의, 항목당 에셋, Ctrl+S 일괄 쓰기, 구조 잠금 `EditorPolicy`, AI의 DB 반영 스크립트 `[DbSeed]`) · 조건 · 결과 Block과 패시브 효과 · 상태 효과 · 보정 · 가중치 표 · 밸런싱 값 · 다국어(ICU 문장 틀 · 조사) · 화면(`GameView` 연출 대기열 · `GameScreens` · 데이터 연결) · 씬 흐름 · 세이브 슬롯 · 설정 · 오디오 · 테스트 씬과 테스트 상황 · 모니터 · AI 요청 파일(`RunTests.request` · `Play.request`) · 멀티(매칭큐 · 사설 호스트 · 시험 모드, 가짜 구현까지) · 선택 모듈(다이얼로그 · 인벤토리 · 입력 · Steam) · UI 키트(`Documentation~/AI/Templates/UI/`) · 기본 글꼴 Pretendard. 각각의 규칙은 `AI/Modules/`.
+- **AI 문서 구조**(2026-12 리뉴얼): `Documentation~/AI/` 아래 `Index.md`(상시) · `Start/`(진행 흐름 · 흡수 · 시스템 · 화면 · 명세서) · `Maintain/`(요청 · 변경 · GBible 업데이트 · 라이브러리 개발) · `Modules/`(기능별) · `Templates/`(CLAUDE 칸 · 스킬 · 결정 기록 · 명세서 · 요소 · UI). 옛 문서(ProjectFlow · 관례 · NamingGuide · Manual · BuildGuide · Architecture · Review · ManualMap · DryRuns 등)의 내용은 여기로 옮겼다.
+- **마지막 검증 기록**: 실험실에서 GBible 테스트 · 다이얼로그 테스트 모두 통과(2026-10-16). 검증 절차는 `LibraryDev.md` 4절(Windows PowerShell — macOS에서는 아직 쓸 수 없다).
+- **실험실** `D:\Unity\Projects\UITemplateLab`: 이 저장소의 git 클론을 Packages에 둔 Unity 프로젝트(원격 = GitHub, 다이얼로그 기능 켜 둠). 고치면 이 저장소에 커밋하고 실험실에서 받는다. 실험실 전용 코드(`Lab/FontForge.cs` · `KitGlyph` · `Client/Lab/SlotProfileCheck` · 시드 `LabSlotShareSeeds` — 지금은 끔)는 GBible에 옮기지 않았다.
+
+## 4. 앞으로의 안건
+
+1. **UI 템플릿 다지기**(옛 안건 11): 키트는 실험실 승인본으로 바꿨고(`Kit.uss` · `Code/` · `Samples/` · `Textures/`), 게이지(`KitGauge` · 타격 `Hit`)는 확정(2026-10-16 — 늘임 그라데이션은 넣지 않음). 게임 화면의 디자인 전제(권장 다섯 가지 — 크기 · 위치 · 세부 모양은 지침으로 두지 않는다) · 문법 · 키트 쓰는 법은 `AI/Modules/UI-Design.md`.
+   - 남은 것: 샘플 리소스(배경 · 캐릭터 일러스트 — 개발자가 구한다), 정보 아이콘(개발자가 요청하면 AI가 Astrae Oratio 풍으로).
+   - HUD · 거점 · 이벤트 견본은 만들지 않는다(디자인 규칙 + 키트 부품 조합으로 프로젝트에서 짠다).
+2. **연출 기능을 바로 쓸 수 있게**(옛 안건 12): 핵심은 UI 애니메이션 — UI 쪽 빛 · 펑은 키트로 옮겼다(`KitFx` · `KitSheen` · `KitGlow`, 견본 `Samples/Effects.uxml`).
+   - 남은 것: 셰이더(UI · 인게임) · 스파인(캐릭터 연출 · 모션) · 파티클(스킬 이펙트) · 포스트 프로세싱(색감 · 빛)은 알아 두기만 — 쓸 때 곧바로 쓸 수 있게 준비하는 것이 목표. 패키지 들이기는 내려받기라 먼저 묻는다.
+   - URP 포스트(블룸)는 월드 카메라에만 닿고 UI Toolkit 화면에는 닿지 않는다 — UI의 빛은 필터로. 검 실루엣 `KitGlyph`는 실험실에만.
+3. **멀티 실제 서비스 어댑터**(옛 안건 5 — 계정이 생긴 뒤): FlexMatch(`INetMatchmaker`) · PostgreSQL/Redis(`INetPlayerStore`) · AWS 배포 · Steam 퍼블리셔 키(`SteamWebAuthenticator`) · 부분 유료화(팔 상품이 생기면 — 결제 확인 자리 + `ISteamMicroTxnSandbox`로 시험). 붙일 때 Steamworks · FlexMatch 최신 공식 문서로 다시 확인한다.
+   - 정한 인프라: 매칭 = FlexMatch 단독, 저장 = RDS(PostgreSQL) + Redis, 인증 = Steam 티켓 → Steam Web API → 세션 토큰, 퍼블리셔 키는 서버에만. 출시 때 NAT는 두지 않는다(서버 9대쯤 또는 보안 감사 때 바꾼다 — 코드 변경 없음).
+4. **다이얼로그 시트 규격 확정** — 맨 마지막(개발자). 정하면 `DialogueSheetRows`(다이얼로그 시스템의 `ITextSheetSource`)만 바꾼다.
+
+**닫은 안건**(다시 꺼내지 않는다 — 이유는 `LibraryDev.md` 7-6절):
+
+- 공용 UI 바인딩 바탕(화면 시스템이 맡고 나머지 UI는 프로젝트에서) · 인벤토리 UI · 슬롯 · 2D/3D 공용 유틸 · 카메라 · 조종(프로젝트에서 — `AI/Modules/Core.md`의 화면 쪽 도구).
+- 오디오 확장 · UPM 패키지화(하지 않음).
+- Modifiers(보정) — 끝남.
+- 도움말 · 시작하기 — 지움(2026-10-06, 필요하면 태그 `momoi-final`에서 되살린다).
+- 시뮬레이션에서 나온 기능 Q1~Q14 — 구현 · 결정 끝(Q10 육각 격자는 필요해지면 그때 — 지금은 질문으로만).
+
+## 5. 미해결 · 보류
+
+### 5-1. Unity에서 사람이 확인해야 하는 것
+
+전체 목록 · 순서는 `Documentation~/PendingChecks.md`. 예전부터 남은 큰 것:
+
+- 다이얼로그 화면 실제 모습: 글상자 블러(`backdrop-filter`가 게임 화면까지 흐리게 하는지) · 모션 · 로그 창 · 장소 표시 · 창 모드 스탠딩 · 이미지 창 · 클릭 · 키 입력(UI Toolkit 기본 입력 설정으로 새 Input System 처리 — 문서상 확인만). 기본 글꼴이 없던 때의 한글 글꼴 문제는 기본 글꼴 Pretendard로 바뀌었다 — 실제 화면에서 함께 본다.
+- 그래프 창 마우스 조작(범위 선택 · 그룹 상자 크기), 미리보기 막대(플레이 모드 진입 · 재생 · 시간 이동).
+- 오디오 실제 소리 · 페이드 체감.
+- 스파인 스탠딩: 스파인이 있는 프로젝트에서 한 번도 실행하지 못했다(리플렉션 어댑터).
+- 상세 창에서 인스턴스의 기능 목록('+ 기능') 편집 · `내 코드 범위` 드롭다운 체감 · 창 탭 막대.
+- 다이얼로그 대기열(끼어들기 · 차례 재생)의 플레이 확인 — 실험실에서 아직 보지 못했다.
+- PlayMode 샘플 테스트 3개는 샘플 데이터가 없어 건너뛴다(기록 당시 — 다시 확인).
+
+### 5-2. 개발자 결정이 필요한 것
 
-도움말·시작하기는 2026-10-06에 코드째 지웠다(안내는 운영 가이드 `Guide/`).
-
-확장 입구: 값 칸의 목록을 모듈이 채우는 `IInlineChoiceProvider`, 텍스트 시트에 행을 더하는 `ITextSheetSource`, DB 전용 화면 `CodexPage`, 배치 블록 `GsLayoutBlock`(`[LayoutBlock]`).
-
-### 1.6 다국어 텍스트
-
-- **어디서든 한 줄**: `Texts.Get("키", ("값", 3))`, `Texts.Get("키", new { item = "x", count = 3 })`. 현재 언어 `GameLanguage.Set("en")`(저장), 시작 시 저장된 언어 → 기기 언어 → 원문 언어(ko).
-- **문장 틀 문법**: ICU MessageFormat 주요 부분(`{x}`, `{x, number[, integer|percent|패턴]}`, `{x, date|time}`, `{n, plural, =0 {…} one {# …} other {…}}`, `{x, select, …}`, 따옴표 규칙 `''`·`'{…}'`, `\[[`) + 한국어 조사 `{item:을}`(발음 기준: 숫자 읽기, 영문 약어, 추정, 예외 등록) + 용어 `[[id]]`·`[[id:을]]`·`[[id, count]]`·`[[id:cap]]`(키워드의 용어 스타일·아이콘으로 TMP `<link><style><sprite>` 꾸밈, 조사는 태그 밖). DB ID 값은 `<id>.name` 텍스트로 바뀐다(이름 텍스트에도 값이 넘어가 복수형 처리). `<…>` 태그는 보존.
-- **대체 순서**: 현재 언어 → 설정의 대체 언어 → 기본 언어(pt-BR→pt) → 원문. 없으면 `[키]` + 경고. 가짜 번역 모드.
-- **Unity**: `LocalizationSettings`(Resources/MomoiProject, 언어·대체·표), `TextTable`(언어별), `LocalizedText`(아무 `text` 속성 컴포넌트에 넣기 + 이벤트).
-- **시트(CSV)**: 머리줄 **이름**으로 읽는다(열 순서 무관), `#gbible-text,1` 형식 줄, 빈 칸은 기존 값 유지, 원문 언어 열은 기본으로 가져오지 않음. 문맥 열(읽기 전용, 가져올 때 무시): 다이얼로그 시스템이 `dialogue`·`location`·`speaker`를 더하고 메모 칸에 대사 메모. 번역 검사(문법·누락·원문에 없는 키·값/용어/태그 차이).
-
-### 1.7 다이얼로그 시스템 (Optional/Dialogue) — 선택 기능
-
-자세히: `Documentation~/Dialogue.md`.
-
-- **데이터**: `DialogueData`(다이얼로그 = 노드 그래프, DB에 숨김, 그래프 창에서 편집), `EffectPresetData`(연출 프리셋, 숨김), **`StandingProfileData`**(DB "스탠딩 프로필": 다이얼로그 전용, 게임 캐릭터 데이터와 별개. 스탠딩 목록 ID→스프라이트, 기본 스탠딩, 이름 색, 스탠딩 프리팹(스파인 등), 크기 배율, 로그 얼굴, 추가 글), **`LocationData`**(DB "장소": 배경 이미지 = 장소, 추가 글). 이름은 텍스트 `<id>.name`.
-- **그래프 편집**(`MomoiProject → 다이얼로그 그래프` · `연출 프리셋`): 격자 배경, 우클릭으로 노드 만들기(검색), 점을 끌어 잇기(빈 곳에 놓으면 만들면서 잇기), **빈 곳 끌기 = 범위 선택**, 가운데 버튼·Alt·Space 끌기 = 화면 이동, 휠 확대, Delete, Ctrl+C/V(다이얼로그·프리셋 창 사이도, 못 쓰는 노드는 건너뜀), Ctrl+D(선과 함께 복제), Ctrl+F(노드 찾기), F(전체 보기), 노드 접기, 메모·그룹 상자(제목·색·크기, 머리를 끌면 안의 노드도). 에셋에 바로 저장(Undo). 경고(흐름 끊김, 빈 대사, 문법 오류). GraphView를 쓰지 않은 자체 `GsGraphCanvas`.
-- **선 두 종류**: 흐름(흰 선, 다이얼로그가 어디로)과 신호(분홍 선, 연출이 언제). 모든 효과는 **시작·진행 지점(n%)·완료** 신호를 내고 거기에 다른 효과를 이어 **체인**. 대사 노드의 '대사 시작' 입력에 신호를 이으면 그 신호가 올 때까지 글이 나오지 않음(옛 Prefix 잠금).
-- **흐름 노드**: 시작(시작 ID), **대사**(화자 = 스탠딩 프로필 / 다른 이름(???·병사 A, 번역 키 `<대사키>.speaker`) / 해설, 생각 표시, 화자 스탠딩 ID(드롭다운)·예외 스프라이트, 원문, **목소리**, 선택지(조건·흐리게 보이기), 타이핑 속도, **넘기는 방식**(클릭/시간 진행(클릭 무시)/시간 진행(클릭 가능)) + 머무는 시간, 화자 강조(자동/그대로), 추가 글, 메모, 고정 번역 키 `line.xxxxxxxxxx`), 조건 분기(조건 블록), 값 바꾸기(보상 블록), 신호 보내기(게임 코드로), 다른 다이얼로그로, 끝. 프로젝트 전용 흐름 노드: `CustomFlowNode`.
-- **효과 노드**: 상태 효과(배경 = 장소 선택 + 예외 이미지 + 검은 화면 경유·유지 시간, 배경 어둡게, 레터박스, 카메라 확대·이동, 배경 음악, 스탠딩 등장(자리 프리셋·위치·강조·창 모드) / 퇴장 / 스탠딩 바꾸기 / 이동 / 강조 / 창 바꾸기, 이미지 표시·지우기(자리별 CG)), 큐 효과(흔들기(화면/캐릭터), 번쩍임, 이펙트 생성(프리팹), 효과음, 기다리기, UI 모션), 연출 프리셋. 모든 효과: 시작 전 기다림, 진행 시간, 움직임 곡선, 진행 신호 지점, 다음 대사로 넘어가도 계속, **진행 중 클릭 막기(효과 시간 보장, 기본 켬, 음악·효과음은 끔)**. 프로필 칸을 비우면 현재 화자(프리셋 안에서는 프리셋 노드의 대상). 프로젝트 전용 효과: `EffectNode` 상속 + `[GraphNode]`, 그리기는 `CreatePlayer`, 유지 값은 `StageState.Custom`.
-- **연출 프리셋**: 별도 창에서 '프리셋 시작'부터 효과 노드로 만들고, 다이얼로그 그래프에서는 노드 하나. '신호 내보내기' 노드 이름이 프리셋 노드의 점이 됨. 완료 = 안의 효과가 모두 끝남.
-- **실행기(`DialogueRunner`)**: 흐름 따라가기, 신호 체인 시간 재생. 클릭(`Advance`): 막는 효과 중·쿨다운(0.12초) 중이면 무시, 연출 대기 중이면 막지 않는 효과를 끝 모습으로 보내고 대사 시작, 타이핑 중이면 다 보이기, 다 나왔으면 다음(시간 진행(클릭 무시) 대사는 무시). **상태 효과는 시작하는 순간 논리 상태를 끝 모습으로** → 스킵·넘기기·되감기·저장이 모두 상태로 해결. 넘길 때 이 줄 효과를 끝 모습으로 마무리(계속 효과 제외). 자동 진행(n초 뒤 클릭 판정, 목소리 대기), **스킵 = 다음 선택지 직전까지**, 화자 자동 강조(화자가 나와 있으면 화자만 밝게, 없거나 해설이면 모두 원래대로), 로그 기록, 진행 기록(저장), `StartAt(노드)`·`StartPreset`·`Simulate`(미리보기 시간 이동: 클릭 대사도 자동으로 넘기며 감고 선택지에서 멈춤).
-- **화면(UI Toolkit)**: `DialogueTemplate.Create()`(반영 스크립트에서 — 메뉴 없음)가 `Assets/MomoiProject/Data/DialogueUI/`에 한 벌(프리팹 `DialogueSystem`, UXML·USS·선택지 UXML, 패널 설정·런타임 테마, UI 모션 3개, 흰 스프라이트, 그림 — 글 띠 그라데이션 `DialogueGradient.exr`(16비트 · 디더) · 로그 아이콘)을 만들고 다이얼로그 관리자 기본 프리팹으로 등록. **이것이 GBible 다이얼로그 기본 디자인**(개발자 참고 그림 2026-10-20 → 확정 2026-10-21): 화면 아래 전체 폭 그라데이션 글 띠 · 이름 · 이름 오른쪽 금색 소속(간격 16) · 글 그림자 · 글꼴 SemiBold 권장 · 오른쪽 위 둥근 로그 버튼, 장식 없음(수치는 UiGuide 1-10). 건너뛰기 · 자동 진행 버튼 · 클릭 대기 표시는 기본에서 뺐고 코드(이름 규격)는 그대로다. **Linear 색 공간이면 반투명 값(그라데이션 알파 · USS rgba)을 감마 섞기와 같아 보이게 보정해 굽는다**(`PanelSettings.forceGammaRendering`은 sRGB 대상에서 더 옅어져 쓰지 않음). Unity 화면 출력은 8비트(Linear 값 저장)라 어두운 그라데이션에 3단계 계단이 지는데, 글 띠 알파에 ±1/255 디더를 섞어 없앴다(실험실 2026-10-21 — 줄 평균이 매끄럽게 바뀌는 것으로 확인). `DialogueUI`는 **요소를 이름으로 찾는다**(필수: dialogue-root·name·text·choices, 나머지는 없으면 그 기능만 꺼짐, 인스펙터에 '요소 연결 확인'). 상태 클래스(`dialogue--open`·`--staging`·`--typing`·`--waiting`·`--choosing`·`--narration`·`--thought`·`--speaker-<ID>`·`--has-<키>`·`--log-open`·`--auto`)로 USS 전환, 키프레임·반복·프레임 애니메이션은 **UI 모션 에셋**(`UiMotion`: 곡선, AnimationClip 대신), 모션 칸(순간 × 요소 × 모션). 타이핑은 `<alpha=#00>`으로 남은 글을 숨겨 줄바꿈 안 흔들림. 선택지 템플릿, 용어 툴팁, 클릭·Space·Enter·1~9, 추가 글 `dialogue-extra-<키>`(기본 `location` = 장소 이름), **대사 로그**(위→아래 스크롤, 말하는 이·정사각 얼굴·대사, 내 선택지 오른쪽, 로그 중 다이얼로그 멈춤), 폰트 칸(TTF/SDF). 확장 컴포넌트 `IDialogueUIExtension`. `DialogueStage`(월드: 배경 두 장, 어둡게, 스탠딩, 이미지 창, 이펙트, 카메라 확대·이동·흔들기, 모든 상태 효과를 앞→뒤 모습 차이만 섞는 한 방식), 스탠딩 뷰(`SpriteStandingView` 크로스페이드·창 모드 마스크, `SpineStandingView` 리플렉션 어댑터).
-- **관리자(`Dialogues`)**: `Dialogues.Play("다이얼로그 ID")`. 씬의 `DialoguePlayer` 또는 설정(`Resources/MomoiProject/DialogueSettings`)의 프리팹을 게임 시작 때 만들어 숨겨 두고(씬 유지) 즉시 사용. 보상 블록 "다이얼로그 재생". 신호·시작·끝 이벤트.
-- **저장**: 진행 기록(시작, 분기·선택 순서, 지난 줄 수)이 세션 상태 `dialogue.progress`(JSON)에 → `run.json`. 불러온 뒤 `Dialogues.ResumeSaved()`가 같은 길을 조용히(값 바꾸기·신호 없이) 다시 밟아 화면까지 복원.
-- **미리보기**: 그래프 창 위 막대 — 선택한 노드부터 재생(플레이 모드에서 씬의 재생기 또는 템플릿 프리팹), 일시정지, 시간 막대(처음부터 다시 시작해 그 시점까지 감기 → 트윈 효과는 정확한 진행도, 스파인·파티클은 자기 시간), 다음, 자동, 선택지까지 스킵, 정지. 프리셋 창은 프리셋 재생.
-- **시트**: 텍스트 시트에 다이얼로그 대본이 재생 순서대로(분기·선택지 모두) 나간다: 키, dialogue, location(그때 장소), speaker(이름/(생각)/해설/▶ 선택지), 원문, 번역 칸, 메모. 원문은 그래프가 기준(가져올 때 원문 칸 무시). **시트 규격은 아직 임시**(6장).
-- **오디오 연동**: 배경 음악 → 브금 채널(다이얼로그 끝나면 다이얼로그 전 브금 복원, 브금을 정하지 않은 다이얼로그는 건드리지 않음), 효과음 → 효과음 채널, 대사 목소리 → 목소리 채널.
-
-### 1.8 오디오 (Runtime/Unity/Audio)
-
-자세히: `Documentation~/Audio.md`. 채널 **전체·브금·목소리·효과음·UI**. 브금·목소리는 직렬(한 번에 하나, 바뀌면 교차 페이드: 기본 1초/0.15초, 같은 곡은 이어서), 효과음·UI는 병렬(튼 만큼, 자리 재사용, 최대 32개 넘으면 가장 오래된 것 멈춤, 3D 효과음). 음량 = 전체 × 채널 × 소리, 음소거, PlayerPrefs 저장. 게임 시작 시 오디오 오브젝트 자동 생성·씬 유지(프리팹 불필요), 게임 시간과 무관. 재생 여부는 자체 시계로 판단(오디오 장치 없는 테스트에서도 같게). 코드: `GameAudio.PlayBgm/StopBgm/PlayVoice/StopVoice/PlaySfx/PlaySfxAt/PlayUi/Play(clip, channel)/Stop/StopAll/SetVolume/SetMuted/CurrentBgm/IsVoicePlaying/Playing`, 손잡이 `AudioHandle.Stop(fade)`. 설정(선택) `GameAudioSettings`(기본 음량, 페이드, 최대 수, 믹서 그룹). 에디터: `MomoiProject → 오디오` 창(채널을 골라 미리 듣기, 음량, 지금 나는 소리, 설정 만들기), 오디오 클립 우클릭 재생·정지. 플레이 모드가 아니어도 동작.
-
-### 1.9 기능 = 필드 (아이템 등)
-
-종류별 상속 대신 클래스 하나에 기능마다 nullable `[SerializeReference]` 필드를 하나씩 둔다(`[SerializeReference] public Usable usable;` — null이면 그 기능이 없다). 코드는 `if (item.usable is { } use)`처럼 필드로 묻는다. DB의 인스턴스 편집에서 '+ 기능'으로 붙이고 빼며, 기능 필드 안의 트리거·결과는 DB와 같은 편집기로 그린다. 예전의 목록형 기능 조립(`Features`·`ItemFeature`·`FeatureRule`)은 2026-10-02에 지웠다.
-
-### 1.10 내 코드 범위 (클래스 목록 필터)
-
-클래스를 고르는 모든 목록(플레이어 데이터 값 형식, 템플릿 형식, 필드 규칙, 키워드 연결, 이벤트)은 **프로젝트에서 직접 만든 데이터 클래스만** 보인다(`ProjectCode`). 폴더 지정 없이 자동: Unity·패키지·이 라이브러리(샘플 제외)·Plugins/firstpass·플러그인 asmdef·외부 네임스페이스(DG, Sirenix, Spine, TMPro …) 제외, 컴포넌트·ScriptableObject(DB 종류 제외)·어트리뷰트·예외·정적 클래스·인터페이스 제외. 이벤트는 내 코드 + 라이브러리 기본 이벤트(테스트 제외). 필요할 때만 `ProjectSettings/MomoiProject/ProjectCode.json`에 쓸 폴더·뺄 폴더·뺄 네임스페이스를 더한다(창은 2026-10-16 지움). 현재 프로젝트 결과: `Assembly-CSharp`와 샘플만 내 코드.
-
-### 1.11 멀티플레이어 설계 (2026-10-06 구현 — 매뉴얼 40장)
-
-> **2026-10-06 구현**: 4블록(`Runtime/Core/Net` — `NetServer`·`NetClient`·`NetHub`·메시지 규격·`MemoryNetwork`·`WebSocket*Transport`, 엔진 없음) + Unity 창구(`Runtime/Unity/Net` — `GameNet`·`NetTransformSync`) + Steam(`Optional/Steam/Runtime/SteamNet.cs` — `SteamLobby`·`Steam*Transport`). 코어 데이터 쪽: `PlayerDataStore`의 공개 범위(`SetVisibility`)·받는 쪽 적용(`LoadRemote`·`ApplyRemote`·`SetRemote`·`LoadRemoteTree`)·`KeyDefined`, `SessionRole`(클라이언트는 Undo·조건 판정·시간 규칙 안 함, `Do`는 `RemoteDo`로), `EventBus.PublishRemote`(AfterAction에만), `Mirror.TypeTable`·`MirrorReceiver.UseTypes`(형식 번호표)·`WriteNetValue`(이벤트 안 객체는 번호로)·`MissingAsNull`, `[SystemAction]`, `GameSession.LocalPlayer`, 되감기 `RewindSystem`(`$rewind`). 코어 테스트 `NetTests`·`RewindTests`·`HubTests`(실제 TCP 포함). **결정(2026-10-06, 사용자 "추천대로")**: 서버 = **Unity 서버 빌드**(Dedicated Server — 게임 규칙 코드·DB를 그대로 쓴다). 아래 '설계'의 .NET 전용 서버·정의 JSON 내보내기는 하지 않는다. 매칭큐 서버는 `GameNet.StartMatchServer`·`-momoi-matchserver`, 방 하나 서버는 `-momoi-server`(매뉴얼 40장 1-9). FlexMatch·PostgreSQL 어댑터는 AWS 계정 준비 뒤(창구 `INetMatchmaker`·`INetPlayerStore`).
-
-> **2026-10-06 보강(사용자 "나머진 다 진행해")**: ① 응답 확인 — 서버·로비·클라이언트 모두 15초 무응답이면 끊음(`TimeoutSeconds`), 방장이 닫으면 "방이 닫혔습니다"(`ByeOnClose`, 매칭큐 방은 끔) ② 다시 접속 — `GameNet.AutoReconnect`(1·2·4·8·15·15초, 서버가 끊은 것이 아니고 한 번 들어갔을 때만, 같은 세션에 새 `NetClient` + `ClearOnJoin`) ③ 리플레이 — `NetReplay`·`NetReplayPlayer`·`NetReplica`(받는 쪽 적용 공통), 서버 쪽 `AddRecorder`·혼자 `StartLocalRecording`(세션은 Local 그대로), `GameNet.RecordReplays`·`PlayReplay`·`SaveReplay`, 테스트 패널 '리플레이' ④ 이벤트 공개 범위 — `IOwnedEvent`(주인만)·`[GameEvent(ServerOnly = true)]` ⑤ 서버 빌드에서 화면 안 만듦(`GBibleRuntime.IsHeadless`) ⑥ 부하 시험(무작위 줄·취소·거절·이탈·재접속 + 불변식) ⑦ **실제 서비스 자리**(사용자: 'Steam·AWS와 닿는 부분만 가로채 지금은 사설로') — `GameNet.TokenSource`(입장 표, Steam 모듈이 `SteamTickets.Request`로 채움)·`GameNet.Rooms`(`INetRoomProvider`: `DirectRoomProvider` ↔ `SteamRoomProvider`), 서버 쪽은 기존 `INetAuthenticator`·`INetMatchmaker`·`INetPlayerStore`. 가짜 인증은 입장 표를 보지 않는다(이름 = 계정). 코어 테스트 `NetExtraTests`. **결정**: 방장 이어받기는 하지 않는다(한 번 만든 방은 끝까지 그 방장). 부분 유료화는 팔 상품이 정해진 프로젝트가 생길 때까지 없음.
-
-자세히: `Documentation~/Architecture.md` §8(멀티플레이어), §9A(행동 기록과 되돌리기). **지금까지 구현된 것은 기반뿐이다**: 엔진 무관 코어(서버에서 그대로 컴파일·실행 검증), 인스턴스 기반 세션(static 없음, 플레이어·매치마다 세션), 행동 = 데이터(클라이언트는 행동만 보내고 서버가 실행하는 구조에 맞음), 시드 난수·행동 기록·스냅샷(리플레이·세션 공유), 이벤트의 발생 주체. 네트워크 연결·서버·매칭·인증·결제는 **아직 없다**.
-
-**두 가지 대상 게임 유형**(2026-09-28 결정):
-
-| | 유형 A: 턴제 경쟁 | 유형 B: 실시간 친구 방 |
-|---|---|---|
-| 접속 | 매칭 큐 | 방 생성·초대 |
-| 판정 권한 | 자체 서버(AWS) — 완전 서버 권한 | 방장(호스트) 권한 |
-| 부분유료화 | 있음(Steam 결제) | 없음 |
-| 인증·보안·치팅 방지 | 필수 | 불필요 |
-| 서버 비용 | 있음 | 원칙적으로 없음(Steam 로비·릴레이) |
-
-- **공통 원칙**: 정의(DB 데이터)는 공유 읽기 전용, 진행 상태(달성·수치·진행도)는 플레이어별 컨텍스트. 수치 범위 플레이어/팀/매치/전체. 달성 판정은 서버, 클라이언트는 표시. 네트워크 라이브러리(Netcode for GameObjects·Mirror·Fish-Net·Photon)와 플랫폼 도전과제(Steam·콘솔)는 **어댑터 층**으로만 연결.
-- **유형 A (턴제 경쟁)**: 서버는 Unity 없이 .NET으로 게임 로직 실행(헤드리스 Unity보다 매치 처리량이 훨씬 큼 → 코어가 엔진 무관이어야 하는 이유). 정의 데이터는 SO로 작성하고 **빌드 시 엔진 무관 JSON으로 내보내** 클라이언트·서버가 같은 데이터를 읽는다(내보내기 도구는 아직 없음).
-  - 보안: 클라이언트는 행동만 보낸다, 서버가 검증·실행·결과 전송. 재화·인벤토리·구매 내역은 서버의 플레이어 데이터에만. 숨겨진 정보는 보내지 않음(공개 수준). 경쟁 매치 난수 시드는 서버만 보유(종료 후 리플레이용 공개). 결제 지급은 Steam 서버 확정 후, 주문 ID로 중복 방지.
-  - 안정성: 매칭은 직접 구현하지 않고 **AWS GameLift FlexMatch standalone**(매칭 결과 알림 → .NET 서버가 매치 생성). 보장: 한 유저 한 매치(원자적 전이), 전원 수락 후 확정·이탈 시 취소와 재대기, 대기 시간에 따라 실력 범위 확장·최대 대기 대안, 끊긴 티켓 만료, 전원 접속 후 첫 턴. 모든 행동·결제에 고유 번호(멱등). 턴 확정마다 DB 저장·재접속 이어하기, 결제·지급 대조. 가상 유저 부하 테스트 + 불변식 자동 검사.
-  - 인프라: ASP.NET Core on ECS Fargate(로직은 공유 코어), WebSocket(턴·매칭 알림), ElastiCache Redis(진행 중 매치), RDS PostgreSQL(계정·재화·인벤토리·구매), Steam 인증 티켓 → Steam Web API 검증 → 자체 세션 토큰, Steam 마이크로트랜잭션(퍼블리셔 키 서버 전용). 출시 시 NAT 게이트웨이 없음(게임 서버는 공개 서브넷 + 로드밸런서발만 허용, DB·Redis 비공개 서브넷), 서버가 많아지거나 감사 요구 시 NAT로 전환(코드 변경 없음). 비용 표는 Architecture §8.6.
-- **유형 B (실시간 친구 방)**: Steam 로비(친구 초대), Steam Datagram Relay(NAT 통과, 서버 비용 없음), 방장 권한, 동기화 라이브러리는 **미결**(NGO / Fish-Net / Mirror 중 하나 + Steam 전송 계층), 자체 서버 없음.
-- **되돌리기와 멀티**: 결정론은 난수만 필수(전체 시뮬레이션 결정론은 게임별 선택). 되감기·리플레이는 재계산이 아니라 기록된 상태로. 멀티플레이 되돌리기는 서버만, 허용 조건은 게임별 정책(미결).
-
-### 1.12 의존성 정책
-
-- **Odin Inspector와 DOTween은 가급적 쓰지 않는다**(2026-09-28 결정). 새 기능은 둘 없이: 에디터는 UI Toolkit·`[SerializeReference]` + 자체 타입 선택기, 연출은 자체 트윈(다이얼로그 효과·UI 모션). 옛 시스템의 사용처(TextTable, 드래그 UI, 언어 창, 옛 다이얼로그, 옛 인벤토리 슬롯)는 재구성하면서 걷어낸다. 현재 rebuild 코드는 둘을 쓰지 않는다(프로젝트에 설치는 되어 있음: `Assets/Plugins/Demigiant`, `Assets/Plugins/Sirenix` — '내 코드 범위'에서 자동 제외).
-- 스파인은 직접 참조하지 않는다(리플렉션 어댑터). 런타임은 프로젝트가 들인다 — 순서 · 따로 처리할 것(파일 버전에 맞춘 런타임, Unity 6.3+에서 4.2는 `GetInstanceID`를 고친 embedded 사본, 알파 방식, 확장자)은 매뉴얼 39장 5절(2026-10-13 UI 실험실에서 4.2로 확인 · 조종 뼈 조이스틱식과 '고개는 훨씬 덜 돌린다'는 2026-10-15).
-- 문서는 `Documentation~/`(Unity가 임포트하지 않음), 라이브러리 코드는 전용 네임스페이스(`GBible` …), 샘플은 본체와 분리.
-
----
-
-## 2. 설계·개발 철학과 방향성
-
-**최상위 기준(2026-10-02 사용자 정리, 아래 모든 원칙보다 우선).** 범용 기능을 최대한 구축해 개발자·프로그래머의 작업을 줄이고, 테스팅과 레벨디자인(아이템·유닛 추가 등) 단계의 개발 비용을 줄인다. 단, 요소마다의 고유 로직과 프로젝트마다의 런(게임 플로우 진행) 스크립트는 직접 작성하는 것을 기본으로 한다. 그래서 모든 설계는 다음 3요소를 지킨다. 첫째, **프로그래머의 코딩이 어려워지면 안 된다** — `List` 대신 래핑된 새 타입을 써야 한다거나, 추가 문법을 통해서만 요소를 제어해야 한다거나, 타입마다 예외 처리를 해야 하는 상황은 웬만해선 피하고 다른 방법을 먼저 찾는다(어트리뷰트는 괜찮다). 둘째, **멀티플레이와 연동되고 패킷 송수신 성능이 뛰어나야 한다** — 프레임 지연·렉 없는 쾌적한 멀티. 셋째, **런타임에 리플렉션 같은 무거운 작업으로 성능 문제가 생기면 안 된다** — 게임이 켜질 때 첫 초기화 로딩은 아무리 무거워도 괜찮으니 리플렉션은 그때 몰아넣는다. 니즈를 채우는 유일한 방법이 3요소를 침범할 때만 사용자에게 경고한다.
-
-1. **기획자는 에디터에서, 프로그래머는 코드에서.** 명세·이름·연결·수치·연출은 전부 에디터 설정으로 하고, 코드는 클래스와 로직만 쓴다. 필드 규칙·키워드 연결처럼 "코드에는 빈 필드만, 의미는 에디터에서"가 기본 패턴.
-2. **식별자는 한 곳에서 짓는다.** ID로만 식별, DB에서 짓고 어디서든 고르기, 이름 바꾸기는 모든 참조·저장·생성 코드가 따라감. ID는 구조 의미를 갖지 않는다(번역 키도 고정 무작위 ID).
-3. **안전한 편집 흐름.** DB 변경은 모아 두었다가 저장(Ctrl+S)할 때 한 번에 쓴다(창 닫기·플레이·종료 전에는 묻는다). 무엇이 바뀌는지 보여 주고 고르게 한다.
-4. **코어는 엔진과 독립.** 게임 로직은 Unity 없이 서버에서도 돌고 테스트된다. 결정적(시드 난수, 행동 기록, 상태 기반).
-5. **상태로 푼다.** 되돌리기·스킵·미리보기 시간 이동·저장·불러오기를 "행동 기록 + 상태"로 해결한다(연출도 끝 모습 상태 → 앞뒤 차이로 그리기).
-6. **선택 모듈과 코어의 분리.** 모든 게임에 필요한 것(상태·오디오·다국어 등)은 코어, 선택적인 것(다이얼로그)은 모듈. 코어는 모듈을 모르고, 모듈은 확장 입구(`IInlineChoiceProvider`, `ITextSheetSource` …)로 끼어든다.
-7. **확장을 위한 여지, 추측으로 만들지 않기.** 프로젝트마다 달라지는 부분은 확장 입구(추가 글, UI 확장 컴포넌트, 커스텀 노드·효과, 기능 조립)를 두되, 장르마다 완전히 다른 기능(카메라·조종 컴포넌트)은 실제 프로젝트 사양이 나올 때 뽑아낸다. 잔재 코드는 과감히 지운다.
-8. **UI는 계약(이름) 기반.** 코드는 이름으로만 요소를 찾고(처음 한 번, 이후 참조 캐시), 모양·계층·스프라이트는 프로젝트가 자유롭게 바꾼다. 템플릿은 출발점(복사본을 생성), 상태 클래스 + USS 전환 + UI 모션 에셋, 인스펙터 연결 확인.
-9. **상속보다 조립.** 아이템 등은 기능 클래스 조립(1.9).
-10. **다국어가 기본.** 모든 플레이어용 글은 텍스트 키·문장 틀로, 한국어 조사·복수형까지 문법으로 처리, 번역 시트는 머리줄 이름 기반·문맥 열·원문 보호.
-11. **"내 코드"만 보여 준다.** 기획자가 고르는 목록에는 프로젝트의 데이터 클래스만.
-12. **검증을 자동으로.** 오프라인 컴파일, 코어 테스트, Unity 배치 테스트(EditMode·PlayMode). 기능을 넣으면 테스트를 같이 넣는다.
-13. **멀티플레이어를 처음부터 고려.** 서버 권한(유형 A)과 방장 권한(유형 B) 둘 다 되도록, 로직은 엔진 무관·인스턴스 기반·행동 데이터·결정적 난수로 만든다. 네트워크는 어댑터로만.
-14. **외부 에셋 의존 최소화.** Odin·DOTween 없이, 스파인은 리플렉션.
-15. **표현 방침.** 에디터 글은 한국어, 코드식 표기는 Alt로. 논리 블록 `&& AND`·`|| OR`·`! NOT`, "배열/리스트", "로그"(수치 탭 이름), "비교"(로그 값 조건 블록, 2026-10-02 "수치 비교"에서 바꿈), "플레이어 데이터"(구 상태 키·게임 상태 클래스 — "상태"·State라는 말은 쓰지 않는다).
-
-### 2.1 처음부터 정한 기본 철학 (Architecture.md §0)
-
-1. **일반인도 개발에 참여할 수 있는 UX.** 요소 추가·조건·보상은 전용 에디터에서 메뉴 선택과 숫자 입력만으로 만든다. 사용자는 저장 형식(ScriptableObject·JSON)을 보지 않는다(에셋 생성·이름·폴더 배치는 창이 처리).
-2. **실수는 사람의 주의가 아니라 도구가 막는다.** 타이핑하는 문자열을 최소화(ID는 목록에서 고르기, 키워드 드롭다운)하고, 검증기·계약 테스트가 편집·저장·빌드 시점에 오류를 차단한다.
-3. **정보 전달이 뚜렷해야 한다.** 모든 조건·보상은 사람이 읽는 문장으로 보이고, 모든 상태 변화는 원인과 함께 기록된다.
-4. **독립성.** 어느 프로젝트에 넣어도 동작한다. 의존이 없으면 에러 없이 비활성화되고 설치를 안내한다. 외부 에셋(Odin·DOTween)은 쓰지 않는 방향.
-5. **구축 비용보다 사용 편의.** 프레임워크를 만드는 비용은 감수한다. 판단 기준은 이후의 사용 편의성이다.
-
-### 2.2 세부 원칙 (설계 문서의 각 장에서)
-
-- **정의 데이터와 런타임 상태를 구분한다.** 정의(아이템·도전과제·캐릭터 정의 …)는 DB, 런타임 상태(플레이 중 현재 값)는 모니터. DB 등록은 명시적 참여(opt-in): `GameData`를 상속하면 코드 추가 없이 나타난다(추상·제네릭·`[HideInDatabase]` 제외, TypeCache로 탐색). 항목 안의 일반 클래스는 독립 표가 아니라 항목 내부 필드.
-- **원본은 ScriptableObject, 항목당 에셋 1개.** Force Text 직렬화로 git diff·머지 가능, 동시 작업 충돌 최소화, 에셋 참조(GUID)·Undo·다형성(`[SerializeReference]`) 지원. JSON/CSV는 옵션(시트 편집·서버 밸런싱), 원본은 항상 SO.
-- **관찰성은 공통 계약.** 모든 시스템은 런타임이든 아니든 상태를 확인할 수 있어야 한다: 스냅샷(현재 상태 트리), 변경 기록(대상·이전→새 값·원인), 디버그 명령(값 설정·강제 달성·초기화). 모든 기록은 원인 기록 ID를 가져 인과 사슬을 따라간다(통합 기록 = Journal, 링 버퍼). 모니터는 이 계약으로 자동 구성. 출시 빌드에서는 기록 비용을 없앤다(개발 빌드 전용 검사들).
-- **폴링 없는 평가.** 조건은 "관찰 대상 키 → 그 키를 보는 조건" 역색인으로, 바뀐 키에 연결된 조건만 프레임 끝에 한 번씩 평가. 시간 조건만 `PollInterval`로 주기 평가. 로드 직후 전체 평가(소급 달성).
-- **블록은 적게.** 블록 조합으로 스크립트 언어를 만들지 않는다. 복잡한 조건은 새 블록 클래스로. 블록 계약(기본값 생성, `Describe`, 의존 키 또는 주기 선언, 저장→복원 동일)을 계약 테스트가 강제한다(의존도 주기도 없으면 "조용히 동작하지 않는 조건"이라 실패).
-- **디자인 언어**(에디터와 런타임 UI 공통, 2026-09-28 사용자 지정): 다크 테마(배경 거의 검정, 패널은 한 단계 밝은 회색, 보일 듯 말 듯한 얇은 외곽선, 둥근 모서리). **포인트 컬러는 한 가지 — 핫핑크 `#FD5D83`**(선택·주요 버튼·강조 수치에만, 은은한 발광 허용). 분류용 팔레트는 명도·채도를 맞춘 쨍한 파스텔 약 10색(배지는 옅은 배경 + 진한 글자). 여백 넉넉, 구분은 선보다 여백·명도 차이. 덜 중요한 정보는 작고 옅게.
-- **정보 우선 상호작용.** 처음 보이는 화면은 깔끔한 정보 UI(드롭다운 화살표·입력칸 테두리를 기본 상태에서 드러내지 않음). 마우스를 올리면 은은한 강조, 클릭하면 편집 UI로 전환, 끝나면 다시 정보 표시. 시트·카드는 읽기 전용이고 편집은 상세 창에서만(한 번 클릭으로 값이 바뀌는 위험 제거).
-- **패널 단위 재사용.** 시트·상세·확인 창·드롭다운·입력 칸은 한 번 만들어 모든 창이 같이 쓴다. 모든 선택 목록은 `GsDropdown`(Unity 기본 메뉴·DropdownField 금지, 8개 이상이면 검색, 한글 초성). 모션은 토큰(시간·이징 통일) + USS 트랜지션 + 자체 스프링. UI Toolkit만(IMGUI·Odin 금지).
-- **데이터–화면 연결은 타입별 하드코딩 없이.** 자동 추론 → 배치 편집(타입별 저장)으로 바꾸고, 게임 데이터 클래스에는 데이터 필드 외 코드를 쓰지 않는다. 필드 이름이 바뀌면 검증이 끊긴 연결을 보여 준다.
-- **비프로그래머 목표(보류 중인 수단).** 시작하기(설정 단계 안내)·도움말·`?` 버튼은 이 목표의 수단으로 만들었고 지금은 숨김·보류(가장 마지막). 목표 자체는 유지.
-
-### 2.3 설계 문서에서 나중 결정으로 바뀐 것 (혼동 주의)
-
-- Architecture §3.3 "ID와 표시 이름 분리, ID 변경 불가, 자동 연번" → **ID로만 식별(표시 이름 없음), lowerCamelCase, 이름 바꾸기 가능(참조·저장 호환이 따라감)**. 플레이어에게 보일 이름은 텍스트 시트 `<id>.name`.
-- §6.1B 상세 패널 "위 정사각 이미지, 이전/V/현재 값, 되돌리기·저장 버튼" → **상세 창(크롬식 탭), 이미지 칸 없음, 제목 = ID, 새 값만 표시, 바로 작업본 반영, DB 탭 이동 시 적용/되돌리기**.
-- §6.1D `GameData` 필수 계약의 "표시 이름, 태그" → 둘 다 제거(태그·선택지는 키워드로 통합).
-- §6.1E 시작하기·도움말을 모든 기능에 강제 → **보류**(숨김, 가장 마지막).
-- 탭 이름 "수치" → **로그**, "상태 키" → **플레이어 데이터**, "선택지 목록" → **키워드**.
-- **2026-10-11(프로젝트 테스트 중 사용자 결정)**: ① **선택 요소** — 상태 효과·패시브·능력의 DB 종류(`StatusData`·`PassiveData`·`AbilityData`)는 라이브러리에서 뺐다. 프로젝트가 템플릿(`Documentation~/AI/Templates/Elements/*.cs.txt`)을 `Assets/MomoiProject/Code/Rules/Elements/`에 들이고 칸을 마음대로 더한다(프로젝트 변경). 엔진(Core·기본 Block·Game 함수)은 그대로, 규격 `IStatusData`·`IPassiveData`·`IUsableData`(+ 표시 `IDataKind`)로 등록·`[DataRef(typeof(규격))]`. `[Element]`가 붙은 Block·행동 직전 이벤트·이벤트는 그 요소의 DB 종류가 없으면 고르는 목록에서 빠진다(`DataTypes.Visible`, 계약 검사는 `BlockTypes.AllConcreteTypes`). 템플릿은 `Tests/Editor/Elements`의 사본(네임스페이스만 다름)으로 컴파일·비교한다(`ElementTemplateTests`). 도전과제·로그는 라이브러리에 남기되 `[Database(HideWhenEmpty = true)]`(항목이 없으면 탭이 숨음). ② 용어 **가로채기·의도 → 행동 직전 이벤트**(화면 글·문서 — 트리거 '행동 직전 이벤트 받기', 결과 '행동 직전 이벤트 고치기'). 코드 이름(`Intercept`·`Intent`)은 그대로.
-- **2026-10-11(같은 날, 사용자 결정 L7·요청)**: ③ **DB 반영 스크립트의 새 항목은 저절로 적용**(`CodexStaging.CommitAdded` — 작업본·지우기·다른 새 항목은 그대로 남김, `DbSeeds`가 돌기 전·뒤를 비교). 고치기·지우기만 '적용 전'으로 Ctrl+S를 기다린다. 메뉴 '새 항목은 바로 적용'(`ProjectSettings/MomoiProject/DbSeedOptions.json`). → **2026-10-22 개발자 "AI가 변경하는 모든 요소는 Ctrl+S 없이"**: 반영 스크립트가 바꾼 것(새 항목 · 고치기 · 지우기 · ID 바꾸기)을 모두 바로 적용한다(`CodexStaging.CommitOnly` — 돌기 전 · 뒤 비교). 개발자가 고치다 저장하지 않은 작업본을 반영 스크립트도 고쳤으면(돌기 전 작업본의 `EditorJsonUtility` 모습과 견줌) 그 번의 고치기 · 지우기만 '적용 전'으로 남기고 경고(새 항목은 적용). 메뉴는 '바로 적용'(칸 이름 `autoApplyNew` 그대로). 작업본은 에디터 세션에만 남는다(SessionState — Unity를 끄면 '적용 전'도 사라진다). ④ **DB › 밸런스 값 전용 탭**(`BalancePage`): 표시 이름(`BalanceData.label`)·입력 칸 주석(`hint`), 접고 펼치기, 마우스를 올리면 입력 칸, ✎ 편집 칸(이름·주석·메모·곡선 쓰기), 곡선은 쓰는 값만, 목록만 새 창(`BalanceListWindow`). 항목은 ID로만 식별한다는 원칙(2.3)의 예외 — 밸런스 값만 개발자용 표시 이름을 둔다(사용자 요청). ⑤ 컴파일 검사 훅이 고친 패키지 소스도 컴파일한다(Library의 옛 DLL로 없는 오류를 내던 것).
-
----
-
-## 3. 이 세션을 이어가며 지켜야 할 규칙과 알아둘 것
-
-### 3.1 대화·보고(사용자와의 대화)
-- 사용자에게는 **존댓말**. 사용자가 "정리"를 요청하면 번호·불릿·표·그림 없이 **문단만**.
-- 결과는 사실대로: 테스트 결과(통과/실패/건너뜀 수), 직접 확인 못 한 것(실제 화면·소리·스파인·마우스 조작)은 반드시 밝힌다.
-- 설계 선택이 필요하면 추천을 붙여 묻고, 사용자가 정한 것은 되묻지 않는다.
-- **(2026-10-02 사용자 지시, 위 항목보다 우선)** 작업·테스트의 양은 말하지 않는다. 직접 확인해야 할 것은 답변에서 말하지 않고 `Documentation~/PendingChecks.md`에 쌓았다가, 사용자가 "뭐부터 차례대로 확인하면 돼?"라고 물을 때만 단계별로 알려 준다. 니즈에 대한 방안은 상세히 설명하고, 경고·주의는 2장 최상위 기준의 3요소를 침범할 때만 한다. 해결하다 생긴 새 문제도 3요소를 침범하지 않으면 조용히 해결하고 알리지 않는다. 사용자가 확인·답해야 할 것만 나열한다. 3요소를 거스르지 않는 선에서는 기능을 자유롭게 덧붙여도 된다.
-- 사용자는 기본 문법과 Unity 작동 방식을 아는 정도다. 멀티플레이·고도의 래핑·추상화 구현은 구조·흐름·개념·작동 방식을 설명한다.
-- **새 기능·개념의 이름은 임의로 짓지 말고 사용자에게 확인받는다.**
-
-### 3.2 Git
-- 저장소: `Packages/com.momoi.gbible`(예전 `Assets/Code/System`), 원격 `https://github.com/0444APD/MomoiProject`(2026-10-21 `UnitySystem`에서 이름 바꿈 — 옛 주소는 GitHub가 이어 준다). 작업 브랜치 `rebuild`.
-- **푸시는 사용자가 요청할 때만.** 평소에는 로컬 커밋만. 깃 관계자가 게임 프로젝트 세션에서 대화로 GBible 업데이트를 말한 때는 그 말이 커밋 · 푸시의 요청이다 — 전부 고친 뒤 서브모듈에서 한 번에 커밋 · 푸시한다(진행 매뉴얼 14-3, 개발자 2026-10-26).
-- 커밋 작성자는 **업데이트를 하는 깃 사용자의 이름**(그 PC의 git `user.name` · `user.email` 그대로 — 예: 저장소 주인은 `0444APD`, 관계자는 `hatobato`, 개발자 2026-10-26), 메시지 끝에 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. 여러 줄 메시지는 파일로(`git commit -F`).
-- 브랜치: `master`(원격 = **배포 브랜치** — 다른 프로젝트가 받는 곳. 올릴 때는 `git push origin rebuild:master`, 빨리 감기만), `legacy`(로컬, 옛 시스템 참고용: 타임라인 기반 다이얼로그 등).
-- **다른 프로젝트에 들이기**(2026-10-21 정리): 그 프로젝트 폴더에서 `git clone https://github.com/0444APD/MomoiProject.git Packages/com.momoi.gbible`(게임 저장소가 git이면 `git submodule add`로 같은 자리). embedded 패키지라야 AI가 CLAUDE.md를 따라 `Packages/com.momoi.gbible/Documentation~`를 읽는다 — Package Manager git URL 설치는 쓰지 않는다(README '설치' · 매뉴얼 20장 1절). 실험실(`UITemplateLab`)도 이 방식이다(원격 = GitHub).
-- **배포 순서**(개발자 2026-10-21 — 업데이트 기록 `CHANGELOG.md` 맨 위 '쓰는 법'): ① 바꿀 내용을 `CHANGELOG.md` '다음 배포'에 먼저 적는다(게임 프로젝트의 `Docs/GBibleRequests.md` 요청이면 그 줄을 옮긴다) ② 고친다 · 테스트 · 실험실 확인 ③ '다음 배포'를 실제와 맞추고 버전(`0.가.나` — 프로젝트에서 할 일이 생기면 가) · 날짜를 붙이고 `package.json` `version`도 같게 → 커밋 → (요청이 있을 때) `git push origin rebuild:master` + 태그 `v버전`. 받는 프로젝트의 AI는 세션마다 받기 · 버전 비교를 하고, 다르면 새 항목의 '알아 둘 것' · '프로젝트에서 할 일'을 처리한 뒤 이어 간다(진행 매뉴얼 14절, 결정 기록 'GBible' 절). 게임 프로젝트 세션은 GBible 폴더를 혼자 고치지 않고 요청 파일로 넘긴다(14-2). 깃 관계자가 대화로 업데이트를 말하면 그 세션이 서브모듈에서 이 순서대로 고치고 커밋 · 푸시까지 한다(14-3).
-
-### 3.3 파일 편집 주의 (실제로 사고가 났던 것)
-- **PowerShell 5.1 `Get-Content`는 BOM 없는 UTF-8을 cp949로 읽어 한글을 깨뜨린다.** 편집은 Edit/Write 도구 또는 `[IO.File]::ReadAllText/WriteAllText`만.
-- **문자열 치환은 매치가 정확히 1개인지 확인한다**(여러 곳에 들어가 USS가 깨진 적 있음).
-- sed는 `#` 구분자·`\n` 처리에 주의. PowerShell 5.1 스크립트 파일에 한글이 있으면 BOM 필요.
-- 새 파일에는 `.meta`를 직접 만든다(`fileFormatVersion: 2` + 새 GUID; 폴더는 `folderAsset: yes`; asmdef는 AssemblyDefinitionImporter). Unity가 꺼져 있으면 자동 생성되지 않는다.
-- ScriptableObject·MonoBehaviour 클래스는 **파일 이름과 클래스 이름이 같아야** 한다.
-- 정적 참조로 **파괴된 Unity 오브젝트를 만지지 않는다**(Unity null 비교 사용). 플레이 모드 뒤 에디터 업데이트가 로그를 수 GB로 채운 적 있음.
-- 필드 이름 `position`은 `GraphNode.position`과 겹친다(효과의 화면 위치는 `screenPosition`).
-
-### 3.4 검증 절차
-1. `powershell -File Tools/CompileOffline.ps1` — 모든 어셈블리(모듈 포함) 오프라인 컴파일, 경고 0 유지.
-   - `powershell -File Tools/CompilePlayer.ps1 [-Extra "DEVELOPMENT_BUILD" | "UNITY_SERVER"]` — 런타임 어셈블리만 플레이어 빌드처럼(에디터 심볼·UnityEditor 참조 없이). `#if UNITY_EDITOR` 밖에서 에디터 API를 쓰면 여기서 걸린다(직렬화 칸의 CS0649 경고는 정상). `Tools/CompileMatrix.ps1`은 예전 구조 기준이라 쓰지 않는다.
-2. `powershell -File Tools/RunCoreTests.ps1` — 코어 테스트(새 코어 테스트 파일은 스크립트 목록에 등록; 대역 Shim에 `Assert.IsInstanceOf` 없음).
-3. `powershell -File Tools/Verify.ps1 [-Filter 이름] [-SkipPlayMode]` — Unity 배치 테스트. **사용자 에디터가 이 프로젝트를 열고 있으면 못 돌린다**(에디터 로그: `Logs/Editor.log`). 결과 로그 `Logs/Verify/`.
-4. 기준 결과(2026-09-30): EditMode 231 통과·7 건너뜀, PlayMode 2 통과·3 건너뜀(샘플 데이터가 없어서; `샘플 › 샘플 데이터 만들기` 후 검증됨), 코어 103 통과.
-5. **Unity를 연 채로**(프로젝트 테스트 중 — 2026-10-12): 규칙 테스트는 `Logs/MomoiProject/RunTests.request`(→ `TestResults.txt`), 화면 확인은 `Logs/MomoiProject/Play.request`(→ `PlayResults.txt` + `Captures/*.png` — 플레이에 들어가 열기·누르기·테스트 명령·찍기, 매뉴얼 38장 2-5 · `Editor/Data/PlayRequests.cs`). 둘 다 요청마다 에셋을 새로 읽는다(Unity는 창을 볼 때만 저절로 새로 읽는다). 요청 파일이 남아 있으면 에디터가 모달 창에서 멈춘 것 — 창 목록은 Win32 `EnumWindows`로 읽을 수 있다(2026-10-12: 플레이 요청이 'DB에 저장 안 된 변경' 창을 띄워 멈췄던 일 → 플레이 요청은 그 창을 건너뛰게 고침).
-   - UXML이 XML로 읽히지 않으면(주석 안의 `--`) Unity는 콘솔에 파일 이름 없이 한 번 남기고 예전 가져오기를 쓴다 — 컴파일 검사 훅(`Tools~/compile-check.ps1`)이 UXML도 XML로 읽어 막는다.
-
-### 3.5 명명·표현 규칙
-- ID lowerCamelCase(점 허용), 새 항목 ID 제안은 접두어+번호.
-- 칸 이름표 = 변수 이름, 설명은 `[FieldLabel]`(툴팁). "배열/리스트". 논리 `&& AND`·`|| OR`·`! NOT`. 탭 "로그", 블록 "비교", "플레이어 데이터", "스탠딩 프로필", "장소".
-- 이벤트는 **쏜다**(특정 행동이 발동되었음을 전역에 알림)와 **받는다**(신호를 받고 매개변수를 읽음)로 말한다.
-- 도움말 문체(재개할 때): 프로그래머 매뉴얼보다 약간 친절, 비유 없이 가독성 우선.
-
-### 3.6 알아둘 기술 사항
-- `EditorDatabase.All`(작업본 포함) vs `Committed`(실제 에셋). 생성 코드·런타임 목록은 Committed.
-- 클래스 목록을 새로 만들면 `ProjectCode` 필터를 거칠 것.
-- UI Toolkit: 패널에 붙지 않은 요소는 클릭 이벤트가 전달되지 않고 `ScrollView.ScrollTo`가 예외(패널 확인 필요). `maxVisibleCharacters` 없음(→ 알파 태그 방식). `backdrop-filter`·`filter`·`-unity-material`·텍스트 외곽선/그림자·링크 이벤트·월드 공간 패널 지원(6000.6에서 확인).
-- 다이얼로그 시스템 테스트는 `Optional/Dialogue/Tests`(에디터), `…/Tests/PlayMode`.
-- 화면 쪽 시험: `Tests/Editor/PresentationTests.cs`(EditMode — 대기열은 돌지 않고 넣기·남은 것까지), `Tests/PlayMode`(`GBible.Tests.PlayMode` — 플레이 중 호스트 코루틴으로 대기열을 돌림. `GameView.StallSeconds`를 줄여 멈춘 연출 넘기기를 본다). 둘 다 Unity Test Runner에서만 돈다.
-
----
-
-## 4. 여태까지의 개발 흐름
-
-(커밋 순서. 괄호는 대표 커밋.)
-
-1. **시작과 재구성**: 첫 라이브러리(06544c0)와 설계 문서·의존성 정리(3d7d2f0, `legacy` 브랜치 지점). 이후 엔진 독립 코어로 재구성(0f462cf).
-2. **모니터·상세 패널·디자인 시스템**: 이벤트 기반 값 변경(9ae4ada), 카드·시트 공용 상세 패널과 핫핑크 강조(11259d2), 테마 드롭다운(05b991d), 수치/블록 문장식(dd31834), 도전과제 즉시 달성·Undo 무관(174ef4e), 모니터 행동 도크.
-3. **플레이어 데이터 저장소와 행동**: 모든 데이터 클래스·컬렉션 저장, 저장 버전·변환(70f494e), 규칙·API 통일과 성능(0d10981), 식별자 시스템(0084c3c), 확정 단계 제거·Undo 통일(00e3ef6), 타임라인 인과 묶기, 판 저장·이어하기·게임 시간(7cba950), 개발 저장 초기화(3db9ebd).
-4. **필드 경로·탐색기·DB**: 필드 경로와 형식별 검사(b00217a), 폴더형 탐색기(b7093ef), 그리드 데이터 보기와 배치 블록(7a0b49b), 중첩 값 필터(2898f5a), 모니터 데이터 탭(0b09c44), 템플릿·프리팹 DB(c319d42), 코드식 조건·딕셔너리 편집(a68eb7b), 자연어 기본 + Alt 코드식(667ecb5), 카드 격자(3654368), 전체 시나리오 테스트·장비 샘플(10b2379), 선택지 목록·필드 규칙(164aff0), 스프라이트 규격(7d231d3), 시작하기·도움말(927a074).
-5. **식별자 개편과 DB 편집 흐름**(2026-09-29): 태그+선택지 → 키워드, 상태 키 → 플레이어 데이터(33b5d6c), 키워드 탭 끌어 놓기·탭 이동 시 적용(25e71f8), 입력 칸 디자인·좁은 상세 패널·ID만 식별·그룹 탭(ec27383), 변수 이름 이름표·배열/리스트·논리 이름(4f685da), 칸 크기 고정·선택기 즉시·색 견본(751bd22), 상세 창 탭(e70df2b, f99a67a: 보상 블록 값 더하기·아이템 지급, 도움말 숨김, 잔재 제거).
-6. **다국어**(2026-09-30): ICU 문장 틀·조사·용어·카탈로그·시트(3cff37e). 첫 Unity 6.6 전체 실행에서 나온 실패 수정(18e7bb5).
-7. **다이얼로그**: 런타임(697b3e1), 그래프·프리셋 창(4bc0ce6), UI Toolkit 화면·템플릿(b857cd4), 스탠딩 프로필·확장 지점(28d9449), 선택 모듈 분리·클릭/시간 제어(7ca003b), 미리보기(40b9888, 8bf2018), 장소·화자·자동 강조·시트 대본(8a95ed8), 템플릿 USS 수정(d1cb8a2), 검은 화면 유지·창 모드·이미지 창(fdd8a9f), 관리자·다이얼로그 재생 블록(eb3583f), 저장(25ce492), 로그(e4f2941), 그래프 편집 기능(1040aec), 문서(b5516a6).
-8. **오디오 코어**(19665b3), **내 코드 범위**(01bcb87), **기능 조립·아이템 샘플**(82affe6), 그리고 이 인계 문서.
-9. **메뉴 정리 · 메뉴얼 다듬기**(2026-10-16, 개발자 지시): 메뉴는 1.5. 메뉴얼 전체(AI · Manual · BuildGuide · Guide · 설계 문서 일부)를 다시 읽어 되풀이 · 지난 경위를 쳐내고 모호한 곳을 코드 근거로 보강했다(API 이름은 소스와 대조). 같이 고친 틀의 허점: **`GBibleRuntime.SessionCreated`**(모든 세션 — 화면 · 멀티 서버 · 시험 모드 · 매칭 방 — 에 오는 규칙 등록 자리, Bootstrap 틀 `RegisterRules`; `Started`는 화면 세션에만 와서 서버 세션에서 규칙 등록이 빠졌다) · 키워드 그룹 자리 `Code/Rules/Keywords`(asmdef 없는 `Code/Keywords`는 규칙 어셈블리가 참조하지 못했다) · 플레이 요청 `net test [지연] [봇 수]` · `net off`(AI가 멀티 시험 모드를 켠다) · 키워드 ID 겹침 경고 · 켠 기능의 에디터 어셈블리 참조(`GameFeature.EditorAssemblies`) · 인벤토리 '슬롯' 이름 · 입력 동작 에셋은 `InputSystem.actions`(인스펙터 연결 없이). 기능 장 읽는 법은 '맨 위 요약 · 동작 규칙 · 마지막 주의 + 쓰는 API 절'(01~27장과 28장 이후의 절 짜임이 다르다).
-10. **프리팹 · 칸 맵**(2026-10-16, 개발자): 프리팹은 AI가 개발자가 말로 준 양식대로 반영 스크립트로 만들고 리소스(스프라이트 시트 · 애니메이션 클립)를 적용한다 — 개발자는 프리팹을 만지지 않고 리소스만 폴더에 둔다(관례 6절 · 매뉴얼 39장 3절). 규칙이 지형을 읽는 칸 게임의 맵은 개발자가 만드는 레벨 DB 종류(`DeveloperAuthored`)의 칸에 두고, 타일맵으로 그리게 하려면 AI가 굽기 도구를 만든다(관례 18절 · 36장 3-1 — 개발자 "마음대로").
-11. **기억 없는 세션 시뮬레이션**(2026-10-16, 개발자 지시 — 메뉴얼과 GBible만으로 가상 기획 → 단계 0 → 단계 1 코드를 쓰고 지금 GBible에 대고 컴파일, 허점 보고. 기록 `scratchpad/sim`은 세션 밖이라 남지 않는다): 1차 서바이버 · 2인 온라인 택틱스 · 방치형. 고친 것 — `Game.InstancesOf<T>()` · `DefineInstance` · `TestClock`(현실 시각 옮기기 · 테스트 상황의 realNow) · `GameSceneSetup` · 서버 `Validate`가 진짜 객체를 봄 · 사라진 참조 대상 = `momoi.fail.targetGone` · 다시 뽑기는 모든 선택 + `ChoiceCandidate.detail` · `GameSession.Advance` · 문서(단계 1의 GameIds 두 박자 · 서바이버 적 자리 · 방치형 기본값 · 질문 규칙 · Bootstrap 값은 기본값일 때만 · 07장 정산 · 일일 임무 · Validate 예). 낡은 테스트 3개를 코드에 맞춰 GBible 테스트 698 모두 통과(실험실). 남은 큰 것(개발자에게 물음): 멀티 객체 단위 공개 · 플레이어별 키 틀 · 매칭 계정 값을 규칙이 · 큰 수 비용 · 칸을 겨누는 액티브 효과 · 원본별 보정 대상.
-
-
----
-
-## 5. 지금 진행 중인 안건 (상세)
-
-### 5.0 DB 구조 개편 (2026-09-30, 이 문서의 1.4·1.5·1.7보다 우선)
-
-사용자 지시로 DB와 메뉴의 구조를 바꿨다. 아래가 지금 상태이고, 이 문서의 앞쪽(1.4 식별자·키워드·필드 규칙, 1.5 메뉴 표, 1.7의 메뉴 경로)과 어긋나는 부분은 이 절이 맞다.
-
-**사용자가 정한 것**
-- DB의 선언부는 5개 탭: **키워드 · 클래스 · 로그 · 이벤트 · 플레이어 데이터**. 키워드는 그대로.
-- **클래스 탭**(신규): 임의의 데이터용 클래스를 DB에서 만들고 필드를 자유롭게 더한다. 키워드처럼 그룹을 쓴다. DB에서 만들면 프로젝트에 실제 스크립트가 생기고, 프로그래머가 코드에서 고친 것도 DB에 반영된다(성능 문제가 없으면 채택 → 채택).
-- 선택 기능(다이얼로그 시스템, 앞으로의 인벤토리 시스템)을 켜면 그 기능의 필수 클래스가 기능 이름의 그룹에 자동으로 들어오고, 끄면 회수된다.
-- **필드 규칙 탭 제거.** 두 경로로 관리: ① 키워드 탭의 그룹 카드에 연결된 클래스 필드 나열 → 누르면 그 클래스의 상세로 ② 클래스 상세에서 string 필드마다 키워드 그룹 연결.
-- 스프라이트 규격도 클래스의 한 형태지만 너무 범용적이라 지울 수 없는 클래스로 둔다. 기능의 클래스는 기능이 켜져 있으면 지울 수 없고, 기능을 끄라고 알려 준다.
-- 그룹을 만들 때는 이름만 받는다. **'묶음'이라는 말은 시스템 전체에서 금지**(그룹이면 그룹, 컬렉션이면 그 형식 이름).
-- 스프라이트 규격 만들기: ID + 크기(x·y 2분할, 왼쪽 체크박스로 종횡비 고정).
-- 실전 기능이 아닌 메뉴는 `MomoiProject` 밖 **`Tests`** 메뉴로. `상세`·`키워드 연결` 메뉴는 없앤다(필드·클래스를 열 때만 상세 탭이 뜬다).
-- **'대화' → '다이얼로그 시스템'**(기능 이름). 합친 말은 '다이얼로그 그래프'·'다이얼로그 UI'처럼 쓴다.
-
-**구현**
-- 기능 켜고 끄기: `Editor/Data/GameFeatures.cs`. 상태는 `ProjectSettings/MomoiProject/Features.json`(팀 공유), 스크립팅 심볼(`GBIBLE_DIALOGUE`)은 그 파일에 맞춰 자동으로 넣고 뺀다(고른 플랫폼·지금 빌드 대상·PC·Server(전용 서버), 플랫폼을 바꾸면 그 플랫폼도 — `GameFeatures.Targets`·`GameFeaturesBuildTargetSync`). 다이얼로그 어셈블리 4개의 asmdef에 `defineConstraints`. 새 프로젝트는 꺼진 상태로 시작하고, 이 프로젝트는 켜 두었다(Features.json). 새 선택 기능은 `GameFeatures.All`에 한 항목을 더한다(이름·심볼·어셈블리·꺼졌을 때 보일 탭 이름·데이터 클래스).
-- DB 사이드바: `DatabaseWindow.Tabs()`가 DB 종류 탭 + 독립 탭(`CodexPage.TabLabel`이 있는 화면: 클래스·이벤트) + 꺼진 기능의 흐린 탭을 그룹 순서대로 만든다. 그룹 순서는 `GroupRank`(선언 → 진행 → DB → 이미지 → 데이터 → 선택 기능 → 샘플).
-- 클래스: `ClassCode`(클래스 본문 찾기, 순수 함수 — 코드 쓰기는 2026-10-06 지움), `ClassCatalog`(컴파일된 클래스 + 적용 전 변경 + 그룹 + 기능 클래스를 합친 목록, 파일 찾기, 삭제 검사, 필드 형식 목록), `ClassRegistry`(그룹·폴더·네임스페이스, `ProjectSettings/MomoiProject/Classes.json`), 화면 `ClassesPage`·`EventsPage`·`ClassDetail`·`FeaturePage`.
-  - **원본은 C# 파일 하나뿐**이다(따로 정의 파일을 두지 않는다). DB는 TypeCache·리플렉션으로 읽으므로 코드와 DB가 어긋날 수 없고, 읽는 비용은 DB를 그릴 때뿐이다.
-  - DB가 쓰는 곳은 파일의 필드 구역(`// <fields>` … `// </fields>`) 안 선언 줄뿐이다. 구역 밖에 직접 쓴 필드는 '코드' 표시로 보이고 연결만 정할 수 있다(이름 바꾸기·삭제는 코드에서). 직접 쓴 클래스에 `+ 필드`를 하면 본문 끝에 구역을 만들어 넣는다.
-  - 이름 바꾸기는 `[FormerlySerializedAs]`를 붙여 에셋·저장 값을 잇는다. 삭제는 DB에서 만든 파일(머리의 `// <gbible-class>` 표시)만, 쓰는 곳(다른 클래스의 필드·플레이어 데이터·템플릿·그 종류의 항목)이 없을 때만.
-  - 코드 변경은 DB 탭 이동 때의 적용/되돌리기 창에 함께 나온다(플레이·종료 전 확인에도). 클래스 상세의 '지금 적용'으로 바로 쓸 수도 있다.
-  - 새 클래스의 종류: 데이터 클래스(`[Serializable] class`), DB 종류(`GameData` 상속, 자기 탭이 생김), 이벤트(`[GameEvent]`).
-- 필드 규칙: `FieldRuleData`는 저장 형식으로 그대로 두고 탭만 숨겼다(`Hidden = true`). 키워드 연결·스프라이트 규격 그룹·미리보기 규격·필수는 `KeywordTools`(Connect/Disconnect/SetSpriteGroup/SetPreviewPreset/SetRequired)가 규칙 에셋을 만들고 고친다. 키워드 연결 창(`KeywordWindow`)은 삭제.
-- 상세 창: `DetailWindow.OpenCustom`(직접 그리는 탭). 메뉴 없음.
-- 메뉴: `Tests/UI 샘플`, `Tests/샘플/…`, `MomoiProject/다이얼로그 시스템/그래프 · 연출 프리셋 · UI 템플릿 만들기`.
-
-**질문에 대한 답(사용자에게 전달함)**
-- 스프라이트 베이크는 DB의 규격 탭이 아니라 **규격 그룹을 연결한 스프라이트 필드에 원본을 넣는 순간** 맞춤 창이 열려 이루어진다(DB 상세·탐색기 어디서든). 다시 맞추기는 그 칸이나 규격의 '규격 사용 현황' 블록, 전체 다시 베이크는 `MomoiProject → 스프라이트 규격 다시 베이크`.
-- 선택 기능의 탭은 DB에 모으는 쪽을 추천·구현(데이터가 같은 적용·검증·ID 흐름을 쓴다. 그래프 편집처럼 화면이 큰 것만 별도 창).
-- 기능의 기본 클래스는 숨기지 않고 잠근 채로 보인다(그 클래스의 string·스프라이트 필드에도 연결을 정해야 하고, 데이터 모양을 한곳에서 볼 수 있어야 한다).
-
-**아직 하지 않은 것·사용자 결정이 필요한 것** (2026-10-06 점검: 아래는 모두 닫혔다 — 인벤토리 UI는 프로젝트에서(관례 21절), 기능 클래스에 필드 더하기는 프로젝트 클래스로(매뉴얼 25장), 필드·클래스는 AI가 코드로 쓰므로 DB에서 형식 바꾸기는 필요 없음, 도움말은 지움. 탭 자리·옛 폴더 이름은 할 일이 아니다.)
-- **인벤토리 시스템은 뼈대뿐이다**(아래 "같은 날 이어진 지시"). 슬롯 UI·장비 칸·드래그 규칙 사양이 필요하다.
-- 기능의 클래스에 프로젝트가 필드를 더하는 방법(라이브러리 코드는 프로젝트마다 고칠 수 없다): 기능이 바탕 클래스를 주고 프로젝트에 파생 클래스를 만들어 주는 방식을 추천했으나 미결. 인벤토리의 아이템 클래스에서 먼저 필요해진다.
-- (해결, 2026-10-02) 클래스·이벤트 탭도 끌어 놓기로 클래스·폴더를 옮긴다(아래 "모든 DB 탭 = 클래스 탭 모양").
-- 필드 형식 바꾸기(int → float 등)는 DB에서 못 한다(지우고 다시 더하거나 코드에서).
-- 도전과제·템플릿·프리팹 탭의 자리(지금은 선언부 아래 '진행'·'DB' 그룹 그대로).
-- 도움말·시작하기의 글(숨김 상태)은 옛 구조(키워드 연결 창·필드 규칙 탭)를 설명한다. 다시 켤 때 고쳐 쓴다.
-- 옛 데이터 폴더 이름: 새 항목은 '스프라이트 규격 그룹'·'다이얼로그' 폴더에 생긴다(옛 폴더의 에셋은 그대로 읽힌다).
-
-**같은 날 이어진 지시(위 내용과 어긋나면 이쪽이 맞다)**
-- **그룹 모양**: 카드 + 칩을 버리고, 그룹 제목 줄 아래로 요소가 한 줄씩 나열된다(`GsGroupSection`, 키워드·스프라이트 규격·클래스·이벤트 탭 공용). 제목 왼쪽 화살표로 접고 펼치며, 접은 상태는 에디터를 쓰는 동안 기억한다(SessionState). 키워드·규격 탭은 제목을 끌어 그룹 순서, 줄을 끌어 항목 순서·그룹 이동(접힌 그룹에 놓으면 맨 뒤).
-- **입력 칸 밑줄**: `GsField`의 '편집 중'은 깃발 없이 실제 상태에서만 계산한다(칸 안에 글자 편집기가 떠 있음 · 칸 안 글자 입력에 포커스 · 이 칸이 연 목록이 아직 화면에 있음). 값 칸에 남은 포커스는 세지 않는다. 밑줄 색은 전환 없이 바로 바뀐다. 목록은 `TrackMenu(menu)`로 알린다(옛 MenuOpened/MenuClosed 삭제).
-- **기능 활성화는 탭이 아니라 사이드바의 토글 버튼**이다(기능 그룹의 첫 줄, 오른쪽 끝에 스위치 `GsSwitch`). 누르면 확인 뒤 켜고 끈다. `FeaturePage`는 삭제.
-- **인벤토리 시스템**(`Optional/Inventory`, 심볼 `GBIBLE_INVENTORY`, 기본 꺼짐): 뼈대만 있다. `Inventory`·`InventorySlot`(칸의 리스트, 칸 = 인스턴스 ID + 개수, `Add`·`Remove`·`TryRemove`·`CountOf`·`Has`·`RoomFor`, 플레이어 데이터의 값 형식으로 쓰고 꺼내 그냥 고친다). 아이템은 프로젝트가 코드로 정의한 클래스의 인스턴스(2026-10-02에 `ItemData` DB 종류는 지움). 기능의 데이터 클래스는 `GameFeature.DataClasses`에 이름을 적으면 클래스 탭의 기능 그룹과 값 형식 목록에 나온다. 슬롯 UI·장비 칸·드래그 규칙·아이템 기능 기본 제공분은 아직 없다(사양 필요).
-- **샘플 아이템(`SampleItem`)과 필드 시험(`SampleFieldTestData`, 메뉴, 데이터 에셋)은 삭제했다.** (당시 기능 조립의 예였던 인벤토리 `ItemData`도 2026-10-02에 지웠다. 지금 아이템은 프로젝트 클래스의 인스턴스 `InstanceData`다.) 상세 패널 점검은 테스트 전용 `WideTestData`(`WideDetailTests`)가 맡는다.
-- **조건식 편집기**(`GsExpressionEditor`): 조건(Condition)·값 조건(ValueFilter) 필드는 그룹 블록을 들여 쓰던 옛 모양 대신 **한 줄 식**으로 편집한다. 요소는 셋뿐: 조건 블럭 · 논리 연산자(AND·OR·NOT) · 괄호. 아래의 `+ 블럭` · `+ 논리 연산자` · `+ 괄호`로 더하고, 연산자를 누르면 AND↔OR, NOT을 누르면 떼어진다. 연산자만 먼저 더하면 빈칸('조건 선택')이 생긴다. 항 왼쪽의 손잡이(⠿)를 끌어 순서를 바꾸거나 괄호 안으로 넣고 밖으로 뺀다(괄호로 묶기 = 빈 괄호를 만들고 블럭을 끌어 넣기). 항마다 ⋯ 메뉴(NOT·앞뒤로·괄호로 감싸기/풀기·바꾸기·삭제). AND가 OR보다 먼저 묶인다. 저장 형식(AND·OR·NOT 블럭의 트리)은 그대로이고, 편집기가 트리 ↔ 한 줄 식을 오간다(OR 안의 AND는 괄호 없이 이어 보인다). 보상 리스트는 옛 `BlockEditor` 그대로.
-- **값이 안 바뀌던 문제**: 입력 칸 밑줄을 고친 뒤, 편집을 끝낼 때 칸이 '빈 값인지' 다시 읽으면서(`serializedObject.Update`) 아직 적용하지 않은 새 값을 버리고 있었다(모든 글자·숫자 칸). 값을 먼저 적용한 뒤 칸에 알리도록 순서를 바꾸고, 적용 전 값이 있으면 다시 읽지 않게 했다.
-- 로그의 `multiplier`(배수): 이벤트에서 읽은 값에 곱해 반영하는 수(기본 1). 예: 보스 처치를 2로 세기, 단위 바꾸기, 음수로 빼기.
-- **저장 방식(2026-10-01, 앞의 "탭을 옮길 때 적용"을 대신한다)**: DB의 모든 변경은 모아 두었다가 **Ctrl+S**(DB·상세 창에 포커스가 있을 때) 또는 사이드바의 **저장** 버튼으로 한 번에 저장한다. 탭 이동은 묻지 않는다. 사이드바의 "저장 안 된 변경 n건"을 누르면 목록이 뜨고 거기서 저장·되돌리기. DB 창 닫기·플레이 시작·Unity 종료 때는 저장/취소/되돌리기를 묻는다. Ctrl+S는 확인 창 없이 바로 저장한다(사용자 결정). 창구는 `CodexChanges`(HasChanges·Rows·Save·Discard)이고 그 아래에 `CodexStaging`(DB 항목 + 필드 규칙), `ClassStaging`(클래스 코드), `ClassRegistry`(클래스 그룹, 저장 전에는 SessionState에 보관)가 있다. 전에는 즉시 저장되던 키워드 그룹·스프라이트 규격 그룹·필수 연결(`KeywordTools`의 `staged` 인자, 기본 참)과 클래스 그룹도 같은 묶음이다. 즉시로 남긴 것: 스프라이트 베이크, 프리팹 컴포넌트 수정, 선택 기능 켜고 끄기(그리고 보기 설정·배치 같은 화면 설정).
-- **DB 탭 전환 속도**: 탭을 옮길 때 본문이 순서대로 떠오르는 애니메이션(최대 0.4초 지연 + 0.3초 서서히 나타나기)이 '늦게 뜬다'는 느낌의 주원인이라 DB에서 뺐다(`GsMotion.Appear`는 UI 샘플 창에만 남음). 탭 이동은 이제 검증·사이드바를 다시 하지 않고 선택 표시만 옮긴 뒤 본문만 그린다(`DatabaseWindow.MarkActiveTab`; 데이터가 바뀔 때는 전처럼 전부). 느린 조회는 기억해 둔다: 기능 설치 여부(에셋 검색, 프로젝트 변경 시 다시), 불러온 어셈블리, 등록 안 된 ScriptableObject 목록(다시 컴파일 시 다시), 키워드 탭의 그룹별 연결 필드(그릴 때 한 번). 탭마다 걸린 시간은 `Tests › DB 탭 전환 시간 재기`로 콘솔에 찍힌다.
-- **툴팁**: Unity 기본 툴팁이 긴 글·여러 줄을 잘라서, `Gs.Apply`가 `GsTooltip`을 붙여 창 안의 상자로 띄운다(`TooltipEvent`를 뿌리에서 먼저 받아 기본 툴팁은 비움). 가로 최대 460px에서 줄바꿈, 세로는 글 양만큼, 요소 아래(자리가 없으면 위)에 창 밖으로 나가지 않게. 요소의 `tooltip` 속성을 그대로 쓴다.
-- 로그(StatData)를 고르는 칸의 빈 목록 문구가 옛 이름 "수치"로 나와 "수치가 없다"로 읽혔다 → "DB › 로그 탭에 아직 항목이 없습니다". 블록 이름("수치 비교"·"획득")은 표현 방침대로 두었다.
-- **보상 = 플레이어 데이터에 주기(사용자 확정 규칙, '주는' 구문 공통)**: "로그는 기록이라 보상으로 늘리지 않는다. 보상은 플레이어 데이터 필드의 값을 바꾼다." 화면 규칙: 처음엔 `+ 보상 추가`만 있고, 누르면 플레이어 데이터 안의 필드 하나를 고르는 목록 → 고르면 한 줄(왼쪽 필드, 오른쪽 그 필드 형식에 맞는 값 칸), 그 아래 다시 `+ 보상 추가`. **이미 고른 필드는 목록에 다시 안 나온다(중복 방지).** 값 칸: **숫자는 증감만**(다시 정하기 없음), 글자·참거짓·enum은 값(키워드 연결 글자는 목록), **클래스는 DB › 템플릿의 인스턴스 중 드롭다운으로만 고른다(보상 안에서 새로 만들거나 고치지 않는다 — 위험)**, 컬렉션(리스트·배열·HashSet 등)은 `+`로 요소를 더하고 요소마다 다시 숫자·템플릿 규칙(배열은 늘린 새 배열로 바꾼다). 딕셔너리는 아직 없다(키를 어떻게 정할지 사용자 결정 필요). 클래스 → 템플릿 → 사용처 흐름: 클래스 탭에서 형식(유닛·아이템·스킬·버프)을 만들고, 템플릿 탭에서 인스턴스(아이템 A·B)를 만들고, 인스턴스가 필요한 곳은 템플릿을 고른다. 구현: 코어 `PlayerDataRewards.cs`(`PlayerDataGrants.KindOf`·`Paths`, `PlayerDataReward`: key·path·amount·value(템플릿 ID 포함)·items), 런타임은 `GameSession.Templates`(GBibleRuntime이 TemplateData로 채움)에서 사본을 만든다. 편집 화면 `RewardListEditor`(보상 목록 전체를 그림, `GsPropertyEditor.BlockList`가 Reward 목록이면 이것으로), 플레이어 데이터가 아닌 보상(다이얼로그 재생)은 같은 목록의 '다른 보상'. 검증 `DataValidator.CheckPlayerDataReward`(형식·없는 템플릿·템플릿 형식). 옛 `AddToStatReward`·`AddToStateReward`·`GrantItemReward`는 삭제.
-- **클래스 그룹 = Assets/Code 아래 폴더(사용자 결정, 동기화)**: 클래스·이벤트 탭의 그룹은 `Assets/Code`의 하위 폴더이고 중첩된다("전투/버프"). 클래스의 그룹 = 스크립트 파일이 있는 폴더라서 프로젝트 창에서 옮겨도 그대로 보인다. DB에서 그룹 만들기·지우기(안의 클래스·하위 그룹·파일은 한 단계 위로)·클래스 그룹 바꾸기(파일 이동, GUID 유지)는 `ClassStaging`의 `createGroup`·`deleteGroup`·`moveClass`로 모였다가 저장(Ctrl+S) 때 적용. 새 클래스는 고른 그룹 폴더에 생긴다. `Assets/Code/System`(이 라이브러리)은 그룹이 아니고 최상위 이름 "System"은 쓸 수 없다. Code 밖의 개발자 클래스는 "Code 폴더 밖" 그룹에 보이고 상세에서 그룹을 고르면 옮겨진다. 구현 `ClassFolders`(Groups·Map·GroupOf·PathOf·EnsureFolder·DeleteFolder), `ClassRegistry`에서 그룹·순서·codeFolder 제거(네임스페이스·파일 위치 기억만). 그룹 순서는 이름순.
-- **그룹을 새 창에서 열기**: 클래스·이벤트·키워드·스프라이트 규격 탭의 그룹 제목 ↗ → `CodexGroupWindow`(그 그룹만, 여러 개 가능, Ctrl+S 저장). `CodexPageContext.Group`.
-- **창 탭 막대 숨기기**: MomoiProject 창은 `GsWindows.Get/Open`으로 열고 기본은 유틸리티 창(Unity 탭 막대 없음, 도킹 안 됨, 메인 창 위에 뜸). 메뉴 `MomoiProject/창 탭 막대 숨기기`로 끄면 예전 도킹 탭. 바꾼 뒤엔 열린 창을 닫고 다시 열어야 한다. Unity에서 실제 모양은 아직 확인 안 됨.
-- **플레이어 데이터 클래스와 위빙(사용자 결정 ①, 2026-10-01)**: `[PlayerData]` 클래스의 필드에 `=`를 쓰는 순간 기록된다. 구현: 코어 `PlayerDataTracking.cs`(`PlayerDataAttribute`, 위빙 표시 `PlayerDataWovenAttribute`, `PlayerDataTracker` = 객체→플레이어 데이터 부모 연결(ConditionalWeakTable)·쓰기 알림·`Silent`), `GameCollections.cs`(`GameList<T>`·`GameDictionary<K,V>`: 넣기·빼기·바꾸기 알림, 기록 없는 Raw 조작은 되돌리기용), `PlayerDataStore`(슬롯 `Tracked` = 형식 그래프가 전부 [PlayerData]·Game 컬렉션이고 위빙됐을 때; 쓰기마다 `WriteRecord`를 Transaction에 쌓고 Journal·Changed, Undo는 거꾸로 Raw 복원, Tracked 슬롯은 비교·Shadow 생략(개발 빌드만 누락 검사용 Shadow), Set·불러오기·되감기 후 다시 붙이기). 위빙 `CodeGen/`(`PlayerDataWeaver` = 순수 Cecil: [PlayerData] 클래스에 `__gs_set_필드` 정적 메서드 생성 + 모든 `stfld`를 그 호출로 교체, `PlayerDataILPostProcessor` = Unity 연결, asmdef는 `com.unity.nuget.mono-cecil` 있을 때만(versionDefines)). 코어 테스트는 `Tools/CoreTestHarness/Weave.cs`로 같은 위빙을 거친다(`PlayerDataTests`, 유닛 500개 행동 한 번 0.3ms vs 비교 방식 5ms). 위빙이 없으면 자동으로 예전 비교 방식. 클래스 탭: 새 데이터 클래스는 `[Serializable, PlayerData]`, 리스트 필드는 `GameList`(배열 선택 없음), 예전 클래스는 상세의 '플레이어 데이터 클래스로 바꾸기'(`ClassCode.TryUpgradeToPlayerData`, staged op `upgradePlayerData`). 플레이어 데이터 값 형식이 Tracked가 아니면 검증 경고. `Game.Data().이름`(GameIds 생성기가 `PlayerDataView` 생성). 인벤토리 모듈·샘플 클래스도 플레이어 데이터 클래스로 옮겼다. 사용자의 `Assets/Code/ddd/TestClasss`도 옮김. **Unity 안에서 위빙이 실제로 도는지는 아직 확인 안 됨**.
-- **저장 후 멈춤(2026-10-01)**: 클래스를 만들고 필드 2개를 더한 뒤 저장하자, 컴파일은 성공했지만 새 코드를 불러오기 전에 메인 스레드가 100%로 묶여 "Hold on"이 계속됐다(강제 종료로 복구, 저장한 파일은 정상). 로그에 원인이 남지 않았고 종료 시 가져오기 작업자(import worker)의 OnDemand 요청이 보였다. 추정 원인: 저장 직후 DB·상세 창이 다시 그리면서 `ClassFolders.PathOf`가 `LoadAssetAtPath<MonoScript>`로 막 생긴 스크립트를 불러와, 진행 중인 가져오기를 기다리며 멈춤. 조치: 파일 찾기를 디스크 기준(파일 이름 = 클래스 이름)으로 바꿔 에셋을 불러오지 않게 했고, DB·상세·그룹 창은 `EditorApplication.isUpdating`(가져오기 중)이면 다시 그리기를 미룬다. **재현 확인은 아직**.
-- **게임 코드 방식 = GameApi(사용자 결정: "코딩 난이도는 최종 절충안 수준, 실수 방지는 알아서 최선")**: 100% 노코딩 대신 "동작 Block은 C#, 조립·수치는 에디터". 게임 코드는 객체 필드를 그냥 읽고 고치고, 시스템이 기록한다. 구현: `GameApi`(`session.Game`, 씬은 `GBibleRuntime.Game`, Block 안은 `Game` 속성: `All<T>`·`Find<T>(id)`·`Random`·`Do`·`Use`·`NewId`), `PlayerDataStore.Track`(안에서 Get으로 꺼낸 데이터 값은 직접 고쳐도 끝날 때 Modify와 같이 기록, 예외면 되돌림. 모든 행동 처리가 이 안에서 돈다), `PlayerDataStore.RecordReads` + `ConditionWatcher`(조건이 평가 때 읽은 키를 자동 감시, `SimpleCondition`은 CollectDependencies 불필요, `Condition.AutoDependencies`), `GameAction`(Run을 클래스 안에, 등록 없이 실행 — 2026-10-04 `GameAction<T>`·`SimpleAction`을 하나로 통합, 아래 "행동 통합"), 능력(`Abilities.cs`: `Effect`/`Effect<T>`, `TargetSelector`/`TargetSelector<T>`, `SelfTarget`, `AbilitySystem`(정의를 세션마다 복사), `UseAbility` 행동, `AbilityUsed` 이벤트; DB › 능력 `AbilityData`). 섞어쓰기 원칙: 플레이어 입력은 GameAction(데이터, 서버·리플레이용), 람다 실행은 만들지 않음, 오래 들고 있을 것은 id. "static 없음" 원칙은 코어에서 유지(세션 인스턴스의 `Game`), 클라이언트 편의용 `GBibleRuntime.Game`만 정적. 테스트가 만든 Block은 에디터 메뉴에서 숨김(`BlockTypes`). 사용법·규칙·예제: `Documentation~/Coding.md`, 턴제 예제 테스트 `GameApiTests`. 남은 것: 능력의 사용 조건(Condition은 아직 사용자·대상을 모름), 딕셔너리 보상, 효과 Block에 사용자·대상 컨텍스트가 더 필요한 장르(위치 등)는 프로젝트가 GameApi 확장 메서드로.
-- **클래스 탭 = 개발자가 새로 선언한 클래스만(사용자 결정)**: 시스템이 만든 클래스(스프라이트 규격 등 라이브러리 `GBible*` 어셈블리)와 선택 기능의 클래스(아이템·인벤토리)는 목록에서 뺐다(`ClassCatalog.IsDeveloperClass`). 새 아이템·다이얼로그·스프라이트 규격 등은 각 DB 탭에서 관리하고, 필드의 키워드·스프라이트 규격 연결은 **각 DB 탭 머리의 '필드 연결' 버튼**(연결할 필드가 있는 종류만)으로 클래스 상세와 같은 화면을 연다. 목록에 없는 클래스도 `ClassCatalog.Find`로 상세는 열리고, 라이브러리·기능 클래스는 잠김(삭제 버튼·그룹 표시 없음).
-- **용어: "게임 상태 클래스"·"상태"·State 금지(사용자 지시, 2026-10-02)**: "클래스 타입의 플레이어 데이터" 또는 그냥 "플레이어 데이터"라고 한다. 코드 이름까지 바꿨다: `[GameState]`→`[PlayerData]`(+`PlayerDataWoven`·`PlayerDataTracker`·`PlayerDataWeaver`·`PlayerDataILPostProcessor`), `StateStore`→`PlayerDataStore`, `session.State`→`session.Data`, `StateZone`→`DataZone`, `StateKey<T>`→`PlayerDataKey<T>`, `StateKeys`→`PlayerDataKeys`, `StateChange`→`PlayerDataChange`, `StateKeyData`→`PlayerDataEntry`(파일·meta GUID 유지), `[StateKeyRef]`→`[PlayerDataRef]`, `StateFieldCondition`→`PlayerDataCondition`(블록 "플레이어 데이터 검사"), `ChangeStateReward`→`PlayerDataReward`, `StateGrants`→`PlayerDataGrants`, `StateGrantKind`→`GrantKind`, `StateWriteKind`→`DataWriteKind`, `JournalKind.State`→`JournalKind.Data`(기록 출처 "Data"), 모니터 탭 `Tab.Data`. 파일: `PlayerDataTracking.cs`·`PlayerDataStore.cs`·`PlayerDataRewards.cs`·`PlayerDataEntry.cs`·`PlayerDataTests.cs`·`Documentation~/PlayerDataStore.md`. 저장 파일 JSON의 `"state"` 키는 호환을 위해 그대로 둔다(화면에 안 보임). 다이얼로그의 무대 모습(`StageState`)·시작하기 단계(`SetupState`) 같은 다른 뜻의 이름은 그대로.
-- **로그 조건 블록 이름 "수치 비교" → "비교"**(사용자 결정, D-1). 분류 "로그", 칸 이름 "로그". 모니터 탭 이름도 "로그".
-- **모든 DB 탭 = 클래스 탭 모양(사용자 지시, D-6)**: 공용 목록 `Editor/UI/CodexTree.cs`. 폴더(중첩) 안에 항목, 한 폴더 안에서 **폴더 먼저 → 항목, 각각 이름순**(순서를 따로 두지 않는다). 폴더 줄은 버튼 빼고 어디를 눌러도 접고 펼치고(마우스를 올린 줄만 밝아지고 도구 버튼이 보임), 항목 줄은 누르면 연다. **항목·폴더를 끌어 다른 폴더 위에 놓으면 그 안으로 옮긴다**(놓을 폴더가 분홍으로 밝아짐, 자기 안쪽·지금 폴더에는 안 놓임). 쓰는 곳:
-  - 클래스·이벤트 탭(`ClassesPage`): 폴더 = Assets/Code 아래 실제 폴더(화면 말은 "그룹" → "폴더"). 클래스 끌기 = `moveClass`, 폴더 끌기 = 새 op `moveGroup`(저장 때 `ClassFolders.MoveFolder` = 폴더째 이동). 폴더 변경은 이제 **더한 차례대로** 적용한다: 변경이 적어 둔 경로는 그 변경 때의 모습이고 `ClassFolders.Map(group, from)`이 뒤의 지우기·옮기기만 적용한다. 아직 만들지 않은 클래스를 옮겨도 `moveClass`로 남기고, 만들 때 최종 폴더에 만든다. "Code 폴더 밖" 클래스는 끌어서 Code 안으로 옮긴다.
-  - 키워드·스프라이트 규격 탭(`GroupedCodexPage`): **그룹이 폴더처럼 보이고 그룹 안에 그룹을 둔다**(새 `INestedData`, `KeywordGroupData.parent`·`SpritePresetGroupData.parent` = 상위 그룹 ID, `[DataRef]`라 ID 바꾸기·삭제 막기가 따라온다, 비어 있으면 맨 위). 필드 연결은 그룹마다 따로(하위 그룹 키워드는 포함하지 않음). 그룹 편집(ID·삭제)은 그룹 줄 ⋯ 메뉴. 예전 그룹 카드 + 끌어서 순서 바꾸기는 지우지 않고 숨겼다(`GroupedCodexPage.ManualOrder = true`면 돌아옴, `IOrderedData.Order`도 그대로).
-  - 그 밖의 모든 DB 종류(로그·도전과제·템플릿·능력·플레이어 데이터·프리팹·아이템·개발자가 만든 종류 …, `DataListPage`): 폴더는 **정리용**(게임 동작·디스크와 상관없음). 항목의 폴더는 `GameData.folder`(숨은 칸, `EditorAssignFolder`), 빈 폴더 목록은 `CodexFolders`(`ProjectSettings/MomoiProject/CodexFolders.json`, 탭 = 종류 전체 이름). 폴더 만들기·이름 바꾸기·옮기기·지우기(안쪽은 한 단계 위로). 모두 Ctrl+S 저장 흐름(`CodexChanges`에 `CodexFolders` 추가, 적용 대기 목록에 '폴더'·'상위 그룹' 변경이 보임). 검색 `invalid`도 그대로. 예전 시트·카드 보기·보기 설정은 숨겼다(`DatabaseWindow.LegacyViews = true`면 돌아옴). 부제목은 보기 설정의 부제목 필드를 쓴다.
-  - 다이얼로그 그래프·연출 프리셋 창의 왼쪽 목록(`GraphAssetWindow`)도 같은 목록. 이 창은 에셋에 바로 저장하는 창이라 폴더 변경도 바로 저장한다.
-  - 새 창(↗, `CodexGroupWindow`)은 키 `data:종류 전체 이름`으로 공용 목록도 연다(`CodexPage.Find`).
-- **트리거·결과 = 모든 "조건 → 보상" 기능의 공용 구조(사용자 결정, 2026-10-02, 아래 "결정 대기" 항목을 대신한다)**: 사용자 지시 — "로그든 도전과제든 퀘스트든 아이템이든 일관성 있게, 트리거끼리는 같은 UI와 기능, 결과(보상 로직 선택)도 같은 UI와 기능. 각 기능마다 락이 걸린 것뿐 — 트리거와 결과 셀렉의 범위가 다르거나 고정." "로그는 결과가 고정, 세부 항목만." "도전과제에 이벤트까지 쓰려면 트리거가 AND·OR로 중첩되면 해결."
-  - 코어 `Runtime/Core/Triggers.cs`: `Trigger`(잎: `EventTrigger` 이벤트 + 값 조건(ValueFilter) / `ConditionTrigger` 조건 Block / `UseTrigger`; 논리: `AllTrigger`·`AnyTrigger`·`NotTrigger`), `Outcome`(`RecordOutcome` 로그에 기록 = 트리거 이벤트의 숫자 필드 × 배수, 로그 비우면 자기 자신 / `TargetedOutcome` 대상 Block + 효과 Block / `Reward`가 이제 `Outcome`을 상속 = 코딩한 결과, `PlayerDataReward`는 종류 PlayerData), `TriggerRule`(when + then), `TriggerContext`(순간: Owner·Event·IsUse·User·Picked), 잠금 표시 `[TriggerSlot(TriggerKinds)]`·`[OutcomeSlot(OutcomeKinds, Fixed)]`, 감시 `TriggerSystem`(`session.Triggers`: 이벤트 잎은 이벤트 발생 때, 조건 잎은 `ConditionWatcher`로 값이 바뀔 때 이벤트 없는 순간으로, 사용은 `CanUse`. AND = 같은 순간 모두 참, OR = 먼저 오는 쪽. 조건만으로 된 반복 트리거는 거짓이 된 뒤 다시 발동. `Current`로 지금 순간을 조건·결과 Block에 보여 줌: `SimpleCondition.Context`, `Reward.Context`).
-  - 기능별 잠금: 로그 `StatData.triggers`(List<TriggerRule>, 트리거 이벤트만, 결과 로그에 기록 고정 — 편집 화면은 고정 결과 하나를 자동으로 두고 반영할 값·배수만 보인다), 도전과제 `AchievementData.trigger`·`outcomes`(이벤트·조건 / 전부), 능력 `AbilityData.trigger`(기본 `사용`, AND로 사용 조건 — 거짓이면 `Game.Use`가 실패)·`outcomes`(대상에게 효과·주기·코딩), 아이템 `UsableFeature`(인벤토리 모듈의 '사용' 기능, 능력과 같은 잠금. `IUsableData`로 런타임이 능력처럼 등록 → `Game.Use(아이템 ID, …)`, 개수 줄이기는 인벤토리 쪽).
-  - 실행: `StatSystem`·`AchievementSystem`이 자체 이벤트 구독·조건 감시를 버리고 `TriggerSystem`에 등록한다(로그 = 반복, 도전과제 = 한 번). 예전 짧은 형태(`StatDefinition.Rules`의 `StatRule`, `AchievementDefinition.Condition`·`Rewards`, `AbilityDefinition.Targets`·`Effects`)는 같은 길로 바뀌어 돈다(코드·테스트 호환).
-  - 저장 형식 옮기기: 예전 필드(`StatData.rules`, `AchievementData.condition`·`rewards`, `AbilityData.targets`·`effects`)는 숨겨 두고, DB가 열릴 때(`EditorDatabase.Sync`) `ILegacyData.MigrateLegacy`로 새 칸에 옮겨 에셋을 저장한다(콘솔에 한 줄씩).
-  - 편집 화면(공용): 트리거 칸 = 조건식 편집기(`GsExpressionEditor`에 Trigger 논리 추가, `+ 블럭` 목록은 칸 잠금대로 이벤트 발생·사용·조건 Block(조건 충족으로 감싸 넣고 조건 그대로 그림)). 결과 칸 = `RewardListEditor`(`+ 결과 추가`: 로그에 기록·대상에게 효과·플레이어 데이터 필드·코딩한 결과 중 잠금대로, 고정 칸은 추가·삭제 없음). 결과의 '반영할 값'은 같은 규칙 트리거의 이벤트 필드에서 고른다(`FieldPathContext`가 트리거를 뿌리로).
-  - 검증(공용): `TriggerSlots.Of`가 DB 항목(기능 목록 안쪽까지)의 칸을 모두 찾아 `DataValidator.CheckSlots`가 잠금 밖 종류·고정 칸 개수·관찰 안 하는 조건·플레이어 데이터 검사·주기를 본다. 서로 다른 이벤트 AND는 경고.
-  - 새 기능(퀘스트 등)은 `Trigger` 필드 + `List<Outcome>`(또는 `List<TriggerRule>`)에 두 표시만 붙이면 같은 편집·검증이 붙고, 런타임은 `session.Triggers.Register(id, trigger, repeat, fire: m => session.Triggers.RunOutcomes(outcomes, m, "…"))`.
-  - 테스트: 코어 `TriggerTests`(7개: 로그 규칙, 짧은 형태, AND 순간, OR, 반복 조건 가장자리, 능력 사용 조건, 문장), Unity `TriggerSlotTests`(잠금 검증, 고정 결과, 옮기기, 결과 필드 뿌리, 칸 찾기), 계약 테스트에 트리거·결과 Block 계약.
-- **허점 보완(2026-10-02, 사용자 지시 "나머진 혼자 해결할 수 있으면 해")**:
-  - 트리거 사슬 한도(`TriggerSystem.MaxDepth` 16, 넘으면 경고하고 끊음), 같은 이벤트의 순서(조건 없는 트리거 = 로그 기록 먼저, 조건 있는 것 나중), 로그에 기록의 값 읽기 함수를 이벤트 형식별로 기억(이벤트마다 리플렉션을 다시 하지 않음).
-  - `Game.CanUse(id, user, targets)` / `CanUse(id, user, out reason)`(사용 조건만, 아무것도 안 바꿈).
-  - 모니터 '트리거로 달성'(옛 '이벤트로 달성'): 조건 잎은 부족한 로그를 이벤트로 채우고, 이벤트 잎은 이벤트를 만들어 값 조건(같음·이상·초과·이하·미만·참·거짓·포함, AND·OR)에 맞춰 채운 뒤, 조건 → 이벤트 순으로 한 행동에서 발생시켜 트리거가 스스로 발동한다. 사용·NOT·못 맞추는 값 조건은 이유를 알리고 '강제 달성'(기존)을 쓴다. `EventSimulator.TryPlanForAchievement(…, out events, …)`.
-  - 진행도: 트리거 전체에서(AND = 가장 덜 된 조건, OR = 가장 많이 된 조건). `Trigger.TryGetProgress`.
-  - 검증: NOT 안의 이벤트·사용 경고, 로그에 기록의 '반영할 값'은 짝 트리거(같은 규칙 또는 같은 객체의 트리거 칸)의 이벤트에 있어야 함(모든 기능 공통 `DataValidator.CheckRecord`), 결과 '바꾸기' 목록도 칸 잠금을 따름.
-  - 저장 안 된 작업본도 예전 형식이면 DB 열 때 옮김. 다이얼로그 그래프 창의 폴더 저장은 그 탭만(`CodexFolders.CommitTab`).
-  - **딕셔너리 보상(사용자 지시 "딕셔너리도 지원해")**: `GrantKind.Dictionary`, `PlayerDataReward.keys`(items와 같은 순서). 키 = 글자·숫자·enum·참거짓(키워드 연결 글자는 목록), 값 = 숫자면 증감(없던 키는 0에서), 값·템플릿은 덮어쓰기(내 판단 — 사용자에게 알림). 값이 또 컬렉션이면 줄 수 없음. 편집 화면 `[키] → [값]` 줄 + `+`.
-  - 테스트: 코어 `TriggerTests` 13개(순서·사슬 한도·CanUse·진행도·트리거로 달성·딕셔너리 추가), Unity `TriggerSlotTests`에 뜻이 흐린 트리거·읽을 이벤트 없는 기록.
-- **Unity 에러(2026-10-02)**: 위빙 어셈블리가 `Unity.CompilationPipeline.Common`을 못 찾았다 — Unity는 이름이 `Unity.`로 시작하고 `.CodeGen`으로 끝나는 어셈블리에만 ILPostProcessor 참조를 붙인다. asmdef 이름을 `Unity.GBible.CodeGen`으로 바꿨다(네임스페이스는 그대로 `GBible.CodeGen`). Unity에서 다시 컴파일해 확인 필요.
-- **플레이어 데이터 새 구조 시제품(2026-10-02, 진행 중)**: 사용자 요구 — 로그·통계 수집, 턴제는 행동 단위 되돌리기·실시간은 스냅샷 단위, 플레이어 행동은 서버로, 그리고 2장 최상위 기준의 3요소(래퍼 타입·타입별 예외 없음, 패킷 성능, 런타임 리플렉션 없음). 지금의 위빙(필드 쓰기마다 기록) + `GameList`·`GameDictionary`는 타입마다 예외가 생겨 이를 버리고, **평범한 C# 클래스(List·Dictionary·구조체) + 사본 하나 + 생성 코드 비교**로 바꾸는 방향. 시제품 `Tools/SnapshotBench`(저장소 밖, `powershell -File Tools\SnapshotBench\Run.ps1`): 생성기(`Gen.cs`, 빌드 시점 리플렉션 → C# 코드)가 형식마다 사본 형식(`S_X`, 원본 참조 `origin`으로 같은 객체 판별)·사본 만들기·비교+맞추기(바뀐 곳마다 경로 + 새 값 = 보낼 변경분, 경로 + 옛 값 = 되돌리기)·쓰기·읽기·적용을 만든다. 객체 리스트는 같은 객체를 따라가 배치 구간(옛 번호 구간 / 새 요소)으로 기록해 앞쪽 지우기도 작다. 측정(유닛 1개 = 객체 5개, .NET / Unity 에디터 Mono): 행동 한 번 비교 500유닛 0.02 / 0.06ms, 5000유닛 0.22 / 0.62ms, 2만 유닛 0.9 / 2.5ms(리플렉션 같은 일은 약 35배 느림), 할당 0, 변경분 작은 행동 35B·50유닛 광역기 1.8KB·앞쪽 지우기 100B, 전체 쓰기 2만 유닛 3ms·1.6MB. 받는 쪽 적용·되돌리기·다시 하기가 바이트 단위로 같음을 검증. 남은 설계: 생성 방식(비공개 필드까지 규칙 없이 → ILPostProcessor가 클래스 안에 메서드를 더하는 쪽이 유력), 라이브러리 이전(저장소·트랜잭션·조건 감시를 "행동 끝에 비교 → 바뀐 키의 조건만 평가"로), 이름 확정(2026-10-02): 사본 = **Mirror**, 행동 하나의 변경 기록 = **ChangeSet**, 비교하고 사본을 맞추는 동작 = **Sync**.
-- **Mirror 이전 완료(2026-10-02)**: 위빙(필드 쓰기 기록)·`PlayerDataTracker`·`GameList`·`GameDictionary`를 지우고 Mirror로 바꿨다. 코어 `MirrorBuffer.cs`(`MirrorWriter`·`MirrorReader`, 가변 길이 숫자), `ChangeSet.cs`(`MirrorOp`, 앞으로·뒤로 기록 + `BackwardStarts`, 사람이 읽는 `Changes`(Describe), 요소는 내부 ID로 `items[#12]`, 빠지거나 갈아 끼운 원래 객체 `Originals` — Undo가 그 인스턴스에 값을 다시 채워 돌려준다, 한 행동 안의 같은 키 Sync는 `Append`로 하나로), `Mirror.cs`(`Initialize` = `__gb_register` 모으기, `Supports`·`Make`·`Sync`·`Write`·`Read`·`Clone`·`Apply`·`Undo`·`Collect`·`FindById`, `MirrorType`·`MirrorNode`(숫자는 long 비트, 그 밖은 R), `ValueOps<T>`(값 형식 비교·쓰기·읽기, 기본 제공 + 구조체 등록)), `MirrorCode.cs`(생성 코드가 부르는 도우미: 필드 종류별 Sync·Write·Read·Apply, 객체 리스트 배치 구간 `Layout`, 딕셔너리는 키 순서로 쓰기). 생성기 `CodeGen/MirrorWeaver.cs`([Serializable]·[PlayerData] 클래스·구조체 안에 `__gb_sync`·`__gb_write`·`__gb_read`·`__gb_new`·`__gb_apply`·`__gb_register`, 구조체는 `__gb_eq`·`__gb_write`·`__gb_read`; 부모 클래스 필드가 먼저, 중첩 컬렉션은 MirrorKind.None → 그 데이터는 예전 방식), `CodeGen/MirrorILPostProcessor.cs`(코어 포함 처리). Unity 구조체는 `Runtime/Unity/UnityMirror.cs`. 저장소(`PlayerDataStore`): 데이터 값이 Mirror를 지원하면 `slot.Mirror`, 아니면 예전 `Shadow`+DataModel 비교(경고 한 번). `Sync()`(행동 시작·끝·Track 끝·Modify 끝·`EndFrame`·`Permanent` 앞뒤), `Synced` 이벤트(네트워크용), `Transaction.Mirrored`(ChangeSet 목록), Undo = 뒤로 기록 적용 후 다시 Sync(되돌린 내용이 기록·전파됨), 예외 시 `RevertToMirror`. 행동 밖에서 직접 고친 값은 경고 없이 다음 Sync에 행동 밖 변경으로 기록(행동 Undo에 섞이지 않음). `Game.Find`·`All`은 사본 나무로(리플렉션 없음, 부르기 전에 그 키를 Sync). 저장·불러오기(`Export`·`Import`, JSON 트리)와 `Set`의 값 통째 복사는 아직 DataModel(리플렉션) — 가끔 일어나는 일이라 남겨 둠(다음: 생성 코드로). 테스트: 코어 `MirrorTests`(생성 메서드 전체 JIT, 쓰기·읽기, 값·리스트·객체 교체·배열·딕셔너리의 적용·되돌리기, 원래 인스턴스 복원, 할당 0), `PlayerDataTests`·`DataStoreTests`·`GameApiTests` 기대 갱신. 측정(코어 테스트, 행동 한 번 전체): 유닛 500 약 0.25ms, 장비 500(객체 약 2,000) 약 0.36ms.
-- **패키지로 전환 + 시작 설정(2026-10-03, 사용자 결정)**: 저장소가 `Packages/com.momoi.gbible`(embedded 패키지)로 옮겨졌다(예전 `Assets/Code/System`). `package.json`: ID `com.momoi.gbible`, 표시 이름 `GBible`, 의존 `com.unity.nuget.mono-cecil`(자동 설치). 게임 프로젝트는 같은 폴더를 `manifest.json`의 `file:` 경로로 가리키거나(로컬, 바로 고침) Git 주소+태그(읽기 전용, 버전 고정)로 쓴다. 이 개발 프로젝트 `manifest.json`에 `testables: [com.momoi.gbible]`. 샘플은 그대로 `GBIBLE_SAMPLES`로 켬(`ProjectCode`가 패키지 안 샘플도 내 코드로 봄). 시작 설정(`Editor/Data/StartSetup.cs`·`Editor/Windows/StartSetupWindow.cs`, 메뉴 `MomoiProject › 시작 설정`, 마치지 않은 프로젝트에서 한 번 자동으로 열림, 표시 `ProjectSettings/MomoiProject/StartSetup.json`): 고르는 것 = Product Name·선택 모듈·되돌리기 방식·언어. 자동 = `Assets/Code/Rules·Client·Editor·Tests` + asmdef `MomoiProject.*`(네임스페이스 `MomoiProject`, 프로젝트 이름은 고정 — 사용자 결정), `Client/Bootstrap.cs`, `Rules/PlayerData.cs`(RunState·Profile 뼈대), DB 에셋, 다국어 설정. 모듈을 켜고 끄면 asmdef 참조를 맞춘다(`StartSetup.SyncModuleReferences`, `GameFeatures.Changed`). 검증 도구(`Tools/*.ps1`)는 두 위치 모두 찾는다. 가이드 1장은 새 흐름으로 고쳤다(README 설치 설명은 아직 옛 방식).
-- **용어 "도감" → "DB"(2026-10-03, 사용자 결정)**: 에디터 창(메뉴 `MomoiProject › DB`)·사이드바 그룹·메시지·문서 전체에서 "도감"을 "DB"로 바꿨다(조사도 맞춤: DB는·DB가·DB를·DB와·DB로). "데이터베이스 창"도 "DB 창"으로 통일. 코드 형식 이름(`DatabaseWindow`·`Codex*`)은 그대로.
-- **시작 파일 바로가기 + 세션 옵션 화면(2026-10-03, 사용자 요청)**: DB 사이드바 맨 위 그룹 "시작 파일"(`BootstrapPage.Group`): **Bootstrap** 탭(`Editor/UI/BootstrapPage.cs`) = 세션 옵션 화면(Undo 방식·Undo 보관 수·스냅샷 간격·보관 수·개발 빌드 시드 고정) + cs 열기, **RunState·Profile** = 누르면 cs를 바로 여는 항목(`StartFiles.DataFile`: 플레이어 데이터 `run`·`profile`의 값 형식 → `MomoiProject.RunState` → `Rules/PlayerData.cs` 순). 값은 `GameDatabase`의 직렬화 필드에 바로 저장(작업본 아님). `GBibleRuntime.Start`는 DB를 먼저 읽어 `GameDatabase.ApplyTo(options, isDebugBuild)` → `Configuring` 순이고, 코드가 바꾼 칸은 기록(System)에 "코드(Configuring)가 … 바꿨습니다"로 남긴다. 시작 설정의 Undo 방식은 이제 DB 에셋에 쓰고, 생성 `Bootstrap.cs`의 `Configure`는 빈 함수(주석만).
-- **에디터로 몰아넣기 2차(2026-10-03, 사용자 원칙: "코드로 쓸 필요 없는 건 전부 에디터로")**: Bootstrap 화면에 판 저장(`RunSaveMode` 끌 때/행동마다/안 함)·판 끝 이벤트(형식 이름)·고급(기록 보관 줄 수·누락 검사). 실행은 `Runtime/Unity/RunSaver.cs`(바깥 행동 끝·Undo → 프레임 끝 저장, 판 끝 이벤트 → 그 행동 끝에 판 저장 지우고 프로필 저장, 이후 다른 트랜잭션이 세션 구역을 바꾸면 다시 저장, 그 행동이 중단되면 취소). `GBibleRuntime.AutoSaveRun`은 속성(코드 값 > 설정). 저장 버전은 `GameSession.SaveVersion = max(옵션, Migrations.LatestVersion)`. `SaveMigrations.EveryLoad`(버전 무관, 불러올 때마다) + `SavedIdRenames`: 출시 뒤 DB 항목 ID 이름 변경 이력으로 저장 트리의 `[DataRef]` string·string 리스트를 새 ID로(형식 계획은 시작 때 DataModel 캐시로). 시작 설정이 DB › 플레이어 데이터 `run`·`profile`도 만들고(형식 이름만), 컴파일 뒤 GameIds 재생성(SessionState 표시). 가이드 예시의 RunAutoSave 컴포넌트·RenameInstance 변환은 지움. 가이드 전 장을 짧은 흐름 + Obsidian 접기(`> [!note]- 제목`) 형식으로 다시 씀(사용자 초안 `Guide/01-StartProject 수정본.md`가 기준, untracked).
-- **PC 전용(2026-10-03, 사용자 지정)**: 모바일은 고려하지 않는다. 백그라운드(OnApplicationPause) 저장은 넣었다가 뺐다. Bootstrap 선택 칸 추가(사용자 승인): **Undo 끊는 이벤트**(`Runtime/Unity/UndoBoundary.cs`: 그 이벤트를 쏜 바깥 행동이 Done으로 끝나면 `session.ClearUndo()` — 이제 public, 행동 밖이면 바로, 중단되면 취소), **시작할 때 이어 하기 + 새 판 행동**(`GBibleRuntime.ContinueOrStartRun`: Started 뒤 LoadRun, 없으면 형식 이름으로 만든 행동을 Do — 생성은 시작 때 한 번), **프로필도 행동마다 저장**(RunSaver). 시드 출처 옵션은 하지 않기로(사용자: 나중에 필요할 때).
-- **코드 줄이기 3차(2026-10-03, 사용자 승인)**: `GBibleRuntime.NewRun(session)`(session.NewRun + DeleteRun + 판 끝 상태 해제, 행동 안이면 예외). `Events.SubscribeAfterAction<T>`(행동 중 쏜 이벤트를 모았다가 바깥 행동 Done이면 순서대로, 중단이면 버림, 행동 밖이면 바로 — GameSession이 `Events.InAction`·Executed·TransactionAborted로 연결). `GameView.Redraw(draw, keys)`(Data.Changed·GameLanguage.Changed → 프레임 끝 한 번, GBibleHost.LateUpdate). DB 그룹 "개발": **저장 변환**(`SaveMigrationData`: 버전·종류 필드 옮김/키 이름 바꿈/키 삭제, Configuring 전에 등록) · **개발 명령**(`DebugCommandData`: 결과 Block 조립, DeveloperEditAction으로 실행, [BindTo] 가능). 새 결과 Block **이벤트 쏘기**(`PublishEventOutcome`, `OutcomeKinds.Event`, All에 포함). `DebugCommands.Enabled`(출시 빌드에서 Register 무시, 끄면 비움). 유물 감시는 `RelicRules.Register`(Rules) + Bootstrap.Started 한 줄(원칙: 등록 함수는 Rules, Unity 연결은 Bootstrap). Block 글자·[ShowIf]·최솟값을 DB에서 고치기는 보류(사용자: 냅둬).
-- **행동 통합(2026-10-04, 사용자 결정)**: `GameAction<T>`·`SimpleAction`·`ISelfRunningAction`을 없애고 `GameAction` 하나(`protected virtual void Run()`, `Game` 속성, 기본 `Describe` = Block 이름 + 참조 id들). 대상은 객체로 넣는다: string id가 있는 클래스 형식 필드(와 리스트·배열)는 참조(`ActionReferences`) — 기록·전송은 id, 실행 직전(행동 안, `ActionDispatcher.Prepare`)에 `Game.Find(Type, id)`로 지금 데이터의 객체로 바꿔 넣고 못 찾으면 행동 실패. 형식별 참조 필드 목록은 `GBibleRuntime.Start`에서 `ActionReferences.PrepareAll()`. `Actions.Register` 처리기도 같은 준비를 거친다. 예시 `PlayCard { card, target }`, `RunDirector.TryPlay(DeckCard, Fighter, …)`.
-- **처음 상태로 되돌리기(2026-10-04, 사용자 요청)**: `Editor/Data/ProjectReset.cs`, 메뉴 `MomoiProject › 처음 상태로 되돌리기…`·`지금 상태를 처음 상태로 기록`. 기록 = 프로젝트 루트 `MomoiProjectBaseline/`(Assets·ProjectSettings·Packages 사본, GBible 패키지·ProjectVersion.txt 제외), 깨끗한 프로젝트(Assets/Code·DB 데이터·시작 설정 표시 없음)를 처음 열 때 StartSetup 정적 생성자에서 저절로. 되돌리기 = 기록 대비 치우기/되돌리기/다시 만들기 + 저장 파일·PlayerPrefs, 치운·덮은 것은 `MomoiProjectBackups/<시각>/`로 옮김(영구 삭제 없음), DB 작업본 버림·빈 씬, 끝나면 `EditorApplication.OpenProject`로 다시 열기. 기록이 없으면 시스템이 만든 것만(Code·DB 데이터·생성 코드·ProjectSettings/MomoiProject·GBIBLE_ 심볼·저장). 이 개발 프로젝트에는 기록이 없다.
-- **인스턴스 참조를 클래스로 거르기(2026-10-04, 사용자 승인)**: `[DataRef(typeof(Card))]`처럼 GameData가 아닌 클래스를 적으면 종류는 InstanceData(`EditorDatabase.RefTypeOf`), 고를 수 있는 것은 값이 그 클래스인 인스턴스만(`RefClassOf`·`MatchesRef`·`RefKindLabel`), 다른 클래스를 고르면 검증 오류. ID 바꾸기·저장 ID 이어받기(`SavedIdRenames`는 InstanceData로 취급)는 그대로. `GameIds.Instance`는 바꾸지 않음(평평한 그대로).
-- **코어 1단계: 장르 공통 게임 규칙 부품(2026-10-04, 사용자 승인 로드맵 ①~⑦)**: AI가 새 프로젝트의 시스템 층을 하루 안에 세우도록 장르 공통 부품을 코어에 넣었다(메모리 `ai-driven-philosophy`). 이름은 모두 사용자 승인.
-  - ① 능력치(Attribute)·Modifier(`Attributes.cs`, 같은 칸 합·칸끼리 곱, `$modifiers`/`.meta`), 행동 직전 이벤트(Intercept)·행동 직전 이벤트(Intent)(`Intercepts.cs`, `Game.Intercept`, 트리거 잎 '행동 직전 이벤트 받기'·결과 '행동 직전 이벤트 고치기'), 비용(`Game.Pay`·`CanPay`, `CostIntent`, 결과 '비용 내기'). 매뉴얼 28장.
-  - ② 상태 효과(`Statuses.cs` + DB › 상태 효과 `StatusData`, 효과 '상태 효과 걸기/풀기', `$statuses`)·예약(`Schedules.cs`, `Game.ScheduleAfter`·`ScheduleOn<T>`, 행동을 id만 남겨 저장 `ActionReferences.Detach`). ③ 선택 대기(`Choices.cs`, `Game.Ask`·`Answer`·`[Chosen]`, 결과 '선택 요구', 모니터 › 명령 탭 패널). 매뉴얼 29장.
-  - ④ 밸런스 값·곡선(`Balance.cs` + DB › 밸런스 값, 플레이 중 바로 반영 `BalanceLiveReload`), 가중치 표(`WeightTables.cs` + DB › 가중치 표, `Game.Roll`, 결과 '가중치 표에서 주기'), 플레이어용 실패(`Failures.cs`, `GameFailure`·`Game.Fail`·`FailureKeys`). 매뉴얼 30장.
-  - ⑤ 슬롯(`GBibleRuntime.UseSlot`·`SlotInfoOf`·`Slots`·`DeleteSlot`·`CopySlot`·`SlotSummary`, 폴더 `MomoiProject/slots/<이름>/`), 설정(DB › 설정 `SettingData` + `GameSettings`, 기기마다 `settings.json`), 입력(선택 기능 `GBible.Input`, `GameInput.Rebind`). 매뉴얼 31장.
-  - ⑥ 연출 대기열·화면 연결(`GameView.Present`·`Busy`·`Find`, `ViewList`, 컴포넌트 '데이터 연결' `DataBinding`), 씬 흐름(`GameScenes.Follow`, DB › Bootstrap), 월드 상태(`WorldState.cs`, `Game.World`·`SetWorld`, 컴포넌트 '월드 상태 연결'). 매뉴얼 32장.
-  - ⑦ 고정 틱(`SessionOptions.TickRate`, `session.Ticked`·`TickAlpha`, DB › Bootstrap), 미리보기 실행(`Game.Preview`·`CanDo`, `Journal.Mute`, 미리보기에서는 도전과제 달성 없음), DB CSV(`DataCsv`, DB 목록 'CSV' 버튼). 매뉴얼 33장.
-  - 공통 바탕: 라이브러리 키(`$modifiers`·`$statuses`·`$schedule`·`$choices`·`$world`)는 필요할 때 등록하되 판 불러오기 직후에도 보이게 `PlayerDataStore.IsPending`으로 받는다. 라이브러리 내부 id는 `$` 접두어(`$mod1`·`$status1` …)로 DB id와 겹치지 않는다. 바깥 행동이 끝나기 직전 `ActionDispatcher.Committing`에서 사라진 개체의 상태 효과·이번 판 Modifier를 정리(그 행동 안이라 같이 Undo). `[ShowIf]`는 값 여러 개 + DB 항목 안 묶음 필드에서도. `OutcomeSlot(BindTo = false)` 칸은 [BindTo]가 잠그지 않는다. enum은 `InspectorName`(Core는 `#if UNITY_2020_1_OR_NEWER`)으로 한글.
-  - 테스트: `AttributeInterceptTests`·`StatusScheduleTests`·`ChoiceTests`·`BalanceTableTests`·`WorldStateTests`·`TickPreviewTests`(`Tools/RunCoreTests.ps1` 목록에 있음, 코어 217 통과). Unity 쪽(슬롯·설정·입력·화면)은 `PendingChecks.md` 7절.
-  - Steam 모듈(2026-10-04, 사용자 결정: Steamworks.NET, 범위 = 기본·도전과제·로그 → 통계·리치 프레즌스·Steam Cloud 안내): `Optional/Steam`(`GBible.Steam`, 심볼 `GBIBLE_STEAM` + 패키지가 있으면 `GBIBLE_STEAMWORKS`), DB › Steam `SteamData`, `GameSteam`. 이 개발 프로젝트 `Packages/manifest.json`에 `com.rlabrecque.steamworks.net` 2025.164.1(git URL, 사용자 허락)을 넣었다 — 2026-10-06 Unity가 받아 컴파일했고 `CompileOffline.ps1`로도 통과(그 뒤로는 DLL이 있어 매번 검사된다). `steam_appid.txt`는 Steam 기능이 켜지면 없을 때 만들고(`SteamData.EnsureAppIdFile`), 저장된 DB › Steam 항목의 App ID만 따라 쓴다(필드 목록용 임시 인스턴스는 쓰지 않음). 매뉴얼 34장.
-  - 예시 게임의 시작 체력·시작 골드·보상 골드는 밸런스 값 `startHp`·`startGold`·`winGold`(사용자 결정). 가이드 1장 수정본(사용자 파일, 커밋 안 함)에 Bootstrap의 고정 틱·씬 흐름 줄을 넣었다.
-  - 장르 프리셋은 만들지 않기로(사용자 결정, 2026-10-04): 장르마다 세부가 너무 달라 시작 설정에서 고르는 대신 기획 명세서·질문으로 정한다(Bootstrap 옵션·선택 기능·데이터 뼈대·규칙 함수 뼈대·이벤트·DB 기본 항목). 기능 설명은 참조 문서가 맡는다.
-  - 프로젝트 관례: `Documentation~/AI/ProjectConventions.md`(사용자가 "공백이 없다고 판단되면 넘어가"라고 맡김). 프로젝트 CLAUDE.md가 이것을 불러오게 하는 것은 5번(시작 설정의 CLAUDE.md 생성)에서. DB 항목은 AI가 DB 추가 메뉴(Editor 스크립트, `EditorDatabase.Staging.Add`, 이름은 사용자 결정)·CSV로 만들고 사람이 Ctrl+S(예시 `Tools/GuideExample/Editor/AddBalanceValues.cs`).
-  - 테스트 요소 정리(2026-10-04, 사용자 지시): 이 개발 프로젝트의 Assets/Code·Assets/MomoiProjectData·Assets/MomoiProjectGenerated·테스트 러너 씬·ProjectSettings/MomoiProject·_RemovedAssets·저장 파일·`GBIBLE_` 심볼을 프로젝트 폴더 `MomoiProjectBackups/20261004-1851-test-cleanup/`로 옮김(영구 삭제 아님, README에 되돌리는 법). 다음에 Unity를 열면 깨끗한 처음 상태가 기록되고 시작 설정 창이 뜬다.
-  - 확인 흐름: `Documentation~/PendingChecks.md`를 Unity를 여는 순간부터의 단계별 흐름(단계 0~6)으로 다시 씀. 확인용 패널 = 선택 기능 '확인용 패널·샘플'(GBIBLE_SAMPLES): `Samples/Runtime/CheckPanel.cs`(IMGUI 창, 데이터는 코드로 `checkRun`) + 메뉴 `MomoiProject › DB 추가 › 확인용 항목`(`Samples/Editor/CheckDataMenu.cs`).
-  - 남겨 둔 한계를 고침(사용자: "3요소를 거스르지 않으면 다 바꿔"): CSV 목록 칸(`entries[0].weight`), 상태 효과 트리거를 가진 쪽마다 검사(`TriggerSystem.Register(…, holders)`), 이벤트 예약 실패는 저장점까지만 되돌림(`PlayerDataStore.Mark`·`RollbackTo` — 이벤트를 받는 쪽 전부에 쓰면 받는 쪽마다 Sync가 생겨 성능 원칙과 맞지 않아 예약에만), `Game.Roll(id)` 개수 경고, 능력·사용 기능의 '쓸 수 없을 때 글'(`failText`).
-  - 임시 이름(확인용 패널·샘플, 저장점, 데이터 연결·월드 상태 연결, ViewList, 입력(키 바꾸기), 쓸 수 없을 때 글, 가진 쪽): **확인은 지금 계획이 다 끝난 뒤 한꺼번에**(사용자 지시). 그 전에는 묻지 않고, 새로 생기는 이름도 메모리 `naming-and-terms`의 임시 이름 목록에 쌓는다.
-  - 기획 명세서 완료(2026-10-04): `Documentation~/AI/PlanningSpec.md`(기획자가 채우는 양식, [필수]·[선택]) · `PlanningSpecGuide.md`(AI가 읽는 법: 칸 → GBible 표·비었을 때 추천값·질문 규칙 20개 이하·시스템 목록·효과를 쪼개는 예) · `PlanningSpec-CardDungeon.md`(카드 던전으로 채운 예시, 질문 0개). 관례 16절 1단계가 가리킨다.
-  - 풀·고르기 보강(2026-10-04, 사용자 "알아서 해"): 결과 '가중치 표에서 고르기'(`ChooseFromTableOutcome`, 표에서 뽑아 보이고 고른 원본 ID를 목록에·고른 뒤 결과의 `Picked`로, 이어서 할 행동은 `ChoiceEffectsRun { ids = true }`). 가중치 표 = 풀에서 무게로 뽑기: 줄 종류 '플레이어 데이터 목록'(판에서 만들어진 풀), 표의 뺄 목록(가진 것, 안쪽 표에도), 코드 풀 `Game.Roll(풀, 개수, unique, stream)`(흐름 "pool:"+stream). 진행·해금 풀은 줄의 조건으로(뽑을 때마다 다시 봄 → 업데이트에 저장 변환 없음, 사용자 의견). 풀은 저장하지 않는다. 매뉴얼 30장 3-3·4-4·5-5·5-10, 확인 단계 3에 확인 항목.
-  - 화면(UI Toolkit, 2026-10-04 — 목표에 "UI 드로잉까지 AI가"가 들어 있어 추가): DB › 화면(`ScreenData`: UXML·더할 USS·목록 칸 UXML·층 바탕/창/팝업/알림·아래 입력 막기·뒤로로 닫기·시간 멈춤·열 씬·켜지면 열기) + 화면 코드(`[BindTo]` `GameScreen`, BindTo가 결과가 아닌 클래스도 모은다 — `BoundOutcomes.ClassFor`, `Has`·`Create`는 결과만) + 코드 없는 값 칸(UXML `binding-path` "키:경로@텍스트키", 코어 `ScreenBinding`) + `ElementList`(UI Toolkit판 ViewList, `GameView.FindElement`) + `GameScreens`(Open·Close·Back·Do·Toast·Confirm·Overlay, UIDocument 하나·정렬 100) + 기본 화면(고르기 창 저절로·확인·설정(DB › 설정에서)·슬롯·일시정지·알림, 테마 변수 `--momoi-…`, 기본 USS `Runtime/Unity/Screens/Resources/MomoiProject/Screens.uss`) + DB › 화면 설정(Panel Settings·테마·글꼴·고르기 창·실패 알림·Esc 일시정지) + 메뉴 `MomoiProject › 화면 › 화면 준비`(`ScreenSetup.Ensure`, Assets/UI). 매뉴얼 35장, 확인용 패널 '화면' 탭·DB › 화면 `checkHud`(Samples/Screens UXML). Unity에서 실제 모양은 아직 확인 전(PendingChecks 단계 4 화면 탭).
-  - Claude용 GBible 참조 문서 완료(2026-10-04): `Documentation~/AI/Reference.md`(구조 · 하고 싶은 일 → 쓸 것 · API 요약 · DB 종류 · 기본 Block · 정해진 숫자 · 자주 틀리는 것). 관례·명세서 읽는 법이 가리킨다.
-  - `/think-momoi`·CLAUDE.md·훅 완료(2026-10-04): 시작 설정·에디터 열기가 프로젝트 루트에 `CLAUDE.md`(표시한 칸만, 관례·참조 @가져오기) · `.claude/skills/think-momoi/SKILL.md`(시스템 모드·콘텐츠 모드) · `.claude/hooks/compile-check.ps1` + `.claude/settings.json` Stop 훅(Unity csproj의 참조로 asmdef 폴더를 직접 컴파일, 바뀐 것이 없으면 건너뜀, 오류면 exit 2, 세 번까지) · `Docs/PlanningSpec.md`를 맞춘다(`Editor/Data/ClaudeFiles.cs`, 템플릿 `Documentation~/AI/Templates`, 스크립트 `Tools~/compile-check.ps1`, 메뉴 `MomoiProject › Claude Code 파일 › 지금 맞추기·맞추지 않기`). 이 개발 프로젝트에서 컴파일 검사가 오류를 잡고(exit 2) 고치면 통과하는 것을 확인했다. 매뉴얼 20장 11절.
-  - 6장르 시험 완료(2026-10-04): SRPG·액션 로그라이트·서바이버라이크·수집형 RPG·방치형·농장 생활 시뮬. 질문 3~12개, 문법 밖 12개 → 보강 뒤 0개. 장르별 명세서·질문·쪼개기·빈틈·"보강 뒤" = `Documentation~/AI/DryRuns/`(요약 `00-Summary.md`).
-    - 보강(라이브러리): 시간·저장(`Game.Now`·`Day`·`Week` — 행동에 utc 기록, 판 저장 N초마다·이벤트 때, 판·프로필 저장 어긋남·판 끝+새 판 고침, `Saving`·`RunLoaded`·`Stopping`, `HistoryMark`·`UndoTo`, Undo 기본 200) · 규칙 부품(경로 `name[키]`, 상태 효과 이벤트·길이·줄이기·주기·'상태 효과 검사'·아이콘·숨김·그 이벤트에 건 것 안 세기, 기본 대상 Block 5개, DB › 패시브, 행동 직전 이벤트 고치기 값 틀, 가중치 표 밸런스 무게, GrantIds 딕셔너리, `NewIds`, 행동 안 구독자 실패 → 행동 취소) · 화면(`GameView.Play`, `GameScreen.Tick`, 고르기 창 desc·시간 멈춤) · 수학(`Grid`, `BigNumber`, `BalanceSum`·`BalanceCount`). 매뉴얼 36장 새로.
-    - 문법 정리: '판정 보고 행동'(물리·충돌·미니게임은 화면이 판정, 결과를 행동으로)과 같은 세션 안 되감기(UndoTo)를 문법 안으로(관례 3·13절).
-    - 보류(다음 후보): `00-Summary.md` 끝 목록(달력 선택 기능·DB 격자 맵·일일 임무·인벤토리 고정 칸·ViewList 풀·슬롯을 넘는 저장·dry-run 행동 직전 이벤트·Find 색인 …).
-  - 4게임 기믹 범위(2026-10-05, 사용자): 앞으로의 GBible 싱글·멀티 프로젝트의 기믹은 대략 **발라트로·와일드프로스트·매지크래프트·세피리아** 안에서 논다고 본다. 기믹·룰 다양성의 범위일 뿐 장르·UI·싱글/멀티는 자유(아케이드·비주얼 노벨·보스 러시·탄막 위에 얹힐 수 있음). 나머지(대화·달력·현실 시간·칸 맵·큰 수 …)는 다이얼로그처럼 탈부착되는 부가 기능.
-    - 라이브러리: 패시브 '일치 필드'·'놓인 것마다'(같은 목록끼리 목록 순서로 발동 — `TriggerSystem.Register`의 orderedHolders·orderGroup, 발동 중 빠진 것은 건너뜀)·'레벨 필드'·'가진 동안 능력치 보정'(레벨마다·레벨별 값·보정 받을 대상, 저장하지 않고 `Game.Attribute`가 읽을 때 계산)·결과 '빌려 쓰기'(Blueprint·Brainstorm, 원본 값 읽기·원본 쌓기 안 함·고리 끊기, `IsBorrowed`) · 기본 행동 직전 이벤트 '사용'(`UseIntent` times·막기, `Game.TryUse`)·'상태 효과 걸기'(`StatusIntent` 바꾸기·중첩·길이·막기)·'확률'(`ChanceIntent`, `Game.Chance`, 조건 '확률' — 미리 보기 `IsCheck`에서는 굴리지 않음)·비용 행동 직전 이벤트 `floor`(빚) · 상태 효과 '종류'(버프·디버프, `StatusCount`·`RemoveStatuses`, 풀기·검사 Block에 종류) · `Placement`(목록 + 줄 길이, 방향·자리·무늬 회전) + 대상 '자리로 고르기'(다른 목록 = 맞은편)·조건 '자리 검사' · `Grid.Rotate` · 효과 '필드 바꾸기' · 값 틀 `{level}`·`{level:2/4/7}` · '가중치 표에서 고르기' 후보 수 더하기·`Game.RerollChoice` · 시드 새 판(`NewRun(session, 시드)`·`RandomStreams.SeedOf`) · `[FieldPath(Root)]`(패시브 '가진 쪽 필드'가 트리거의 이벤트를 뿌리로 — 예전 편집기 버그). 테스트 `GimmickPartsTests`.
-    - 문서: `Documentation~/AI/GimmickCatalog.md`(기믹 목록 — 뼈대(조각·자리·순서), 갈래 12개 → GBible 부품, 메인 룰에 미리 둘 자리, 목록 밖). 기획 명세서: 2-3 자리, 4절 메인 룰·메인 룰 구조·기믹 갈래, 6절 부가 기능(흩어진 장르 부품을 한곳에, 이후 절 번호가 하나씩 밀림). 명세서 읽는 법·채운 예시·관례·참조 문서·think-momoi·CLAUDE 틀·매뉴얼(37장 자리 새로)·가이드에 반영. 확인용 패널 '기믹' 탭 + DB 추가 메뉴 항목.
-    - 4게임 시험(2026-10-05): 네 게임의 실제 조각 목록(발라트로 조커 150 · 매지크래프트 257 · 세피리아 276 · 와일드프로스트 메커니즘)과 섞은 장르(탄막 협동 · 비주얼 노벨)로 시험 → `Documentation~/AI/DryRuns/7~12`, 요약 `00-Summary.md` 아래 절. 기믹 쪽 예외 13·우회 6 → 0. 보강: 패시브 `rules`(발동 더)·`matchVia`(원본에서 읽기)·일치 필드 글자 목록·레벨 0 꺼짐·침묵·`modifierWhen`(보정 조건)·보정 줄 `target`·받을 대상 `[]`(모두)·`stacking`(여럿일 때)·`pulse`(주기, 행동 `PassivePulseRun`)·스위치 패시브·빌려 쓰기의 가진 쪽 필드는 빌리는 쪽 기준 · 행동 직전 이벤트 '효과 배율'(`PowerIntent` → `TriggerContext.Power`, 기본 효과 Block이 곱함, 효과 배율 행동 직전 이벤트 자신은 배율을 거치지 않음) · `StatusIntent`의 `maxStacks`·`pulse`·`byId`(`ActiveStatus.by`, 다시 걸면 갱신) · 상태 효과 `silencesPassives` · 대상 '상태 효과로 거르기' · `Game.TryPay`·`CostIntent.forId/userId` · 값 틀 `{user:경로}`·`{event:경로}`·`{data:키.경로}`·`{count:키.경로}`(이벤트 쏘기 값에도) · 조건 '사용자 필드 검사' · `PlayerDataNumberRef`가 보정을 읽음 · 자리: 방향 '같은 열 맨 앞·맨 뒤', 자리 '같은 열 맨 앞·같은 열에 혼자', 기준 '없음', `players[].칸`(기준이 든 목록). 테스트 `GimmickTrialTests`. 문서: 기믹 목록(와일드프로스트 열 우선 보드·조각 데이터의 모양·참은 능력 등)·참조·관례·명세서(4-2 반응 대기열, 6절 대화·슬롯·Steam 줄)·읽는 법(협동 데이터 모양, 7절 판정 보고 = 문법 안)·매뉴얼·가이드. 다이얼로그 모듈 쪽 빈틈(대사 진행이 행동 밖 등)은 보류(00-Summary, 24장 주의). 문서 반영 중 찾아 고친 것: 다이얼로그 — 받은 `DialogueSetAction`이 DB 노드에서 값을 다시 찾음(예전엔 `[NonSerialized]`라 아무것도 안 바뀜)·값 바꾸기의 '다이얼로그 재생'·신호가 연 새 다이얼로그가 곧바로 끝나던 것·스냅샷 `Resume`이 이전 진행 기록을 이어 쓰던 것(테스트는 Unity 안 `DialogueRunnerTests`), 패시브 `rules`에 Block 종류 제한·이벤트 쏘기 검증이 틀 값을 건너뜀·`pulseByLevel`의 0 칸 유지. 상태 효과 — 다시 걸 때 주기가 그때 행동 직전 이벤트의 값으로(행동 직전 이벤트가 빠지면 정의의 주기로)·주기가 없다가 생기면 그때부터 셈, 값 틀 `{count:}`는 빈 칸(null)을 세지 않음.
-  - 다음: 임시 이름을 사용자에게 한꺼번에 확인(memory naming-and-terms의 목록 — 4게임 기믹 작업 이름 포함), 사용자가 Unity에서 PendingChecks를 진행(단계 3 기믹 항목·'4게임 시험 뒤 더한 칸'·단계 4 기믹 탭).
-- **행동 안의 행동(2026-10-03)**: 행동 안에서 `Game.Do`·`Game.Use`(= `session.Do`)를 부르면 예외 대신 바깥 행동의 일부로 그 자리에서 실행된다(`ActionDispatcher.Execute`가 진행 중인 트랜잭션을 보면 처리기만 부르고 기록에 남김, `ActionRecord.Nested`, `PlayerDataStore.ActiveTransactionId`; `GameSession.Do`는 중첩이면 Sync·도전과제 정리를 바깥 행동에 맡김). Undo·변경 묶음은 바깥 행동 하나, 안쪽 실패는 바깥 전체 취소. 카드 사용(비용 + 손패 이동 + 효과)처럼 한 입력이 여러 행동·능력을 묶는 경우를 위한 것.
-- **프로그래머 가이드(2026-10-03)**: `Documentation~/Guide/00-Index.md`부터 — 프로젝트 진행 순서(시작 → 설계 → 루프 → 콘텐츠 추가 → 기획자 분업 → 연출 → 장르 → 디버깅 → 습관 → 저장·출시 → 멀티 대비 → 부록, 부록에 기능 사용 표). 설명 글 + 짧은 코드, 예시 게임 '카드 던전'(턴제 덱빌딩). 글에 붙인 코드가 맞는지 확인하는 예시 코드는 저장소 밖 `Tools/GuideExample/`에 두고 `Tools/CompileGuide.ps1`로 컴파일한다(CompileOffline 결과 참조; `GuideExample/Generated/GameIds.cs`는 DB가 만들었을 GameIds의 손 사본). 기능·동작을 바꾸면 가이드 장과 그 예시 코드도 맞춘다.
-- **매뉴얼 검토에서 나온 수정(2026-10-03)**: 인스턴스 값 안의 블록 필드(사용 기능의 트리거·결과 등)를 DB와 같은 편집기로(`GsDataExplorer.BlockEditor` + `Crumb/Entry.Serialized` — 상세 패널이 SerializedProperty 경로로 `GsPropertyEditor.BuildContent`를 붙임, [BindTo] 잠금 보기도 나옴). `[BindTo]` 능력은 예전 짧은 형식(대상·효과)도 쓰지 않음. 연결 ID가 어느 항목에도 없으면 시작 때 콘솔 경고. 결과 요약(DB 상세)이 연결된 코드 이름을 보임. cs 열기는 파일 이름이 달라도 모든 스크립트에서 찾음. '로그에 기록'이 로그가 아닌 곳에서 빈 로그 칸이면 예외 대신 경고. 옛 이벤트 이름(GameSystems.…)도 실행 중 발동(`EventTrigger.ResolvedType`). 빈 NOT 필터 = 거짓(다른 NOT과 같게). 모니터: "이벤트 호출" 버튼, "받는 곳 n", 데이터 고치기 = `DeveloperEditAction`(Undo 가능). 다이얼로그 '값 바꾸기' 노드 = `DialogueSetAction`(행동 하나, 이미 행동 안이면 그 자리), `Dialogues.ResumeSaved`도 `Started`를 쏨. `selectordinal`은 순서 수 규칙(`PluralRules.Ordinal`: 영어·프랑스어). 데이터: `[field: SerializeField]` 자동 속성도 저장(DataModel), id가 속성이어도 `Find<T>`, 되감기 스냅샷은 에셋 참조를 그대로(`Export(keepReferences)`), 단순 값 키도 Undo 덮어쓰기 경고, `int?` 같은 Nullable 필드를 Mirror가 직접 다룸(`MirrorCode.RegisterNullable<T>` — 생성기가 등록), `[Serializable]` 없는 부모의 필드는 생성기가 컴파일 경고, `Game.Find(string)`은 사본 나무에서. 문서: CodingSyntax·PlayerDataStore·Audio·Dialogue의 낡은 설명, SetupSteps 키워드 단계, `StatData` 만들기 메뉴 이름("로그").
-- **알려진 남은 것(2026-10-03)**: 인스턴스 ID를 바꾸면 저장 파일 안 값(인벤토리 칸 등)의 옛 ID는 옮기지 않는다(로그·도전과제·플레이어 데이터 키만 이어받음). 플레이어 데이터 값 자체가 컬렉션(`List<T>`)이면 예전 방식. Undo는 모든 난수 흐름을 행동 직전으로 되돌린다(행동 밖에서 뽑은 것 포함 — 덮어쓰기 경고 A와 같은 성격). 효과음 반복 재생 없음. `[PlayerData]`만 붙인 클래스는 DB 값 형식 목록에 나오지 않는다([Serializable] 필요).
-- **실행 중 리플렉션 제거(2026-10-03)**: 생성기(`MirrorWeaver`)가 `[Serializable]`·`[PlayerData]`·`[GameEvent]` 형식(추상 클래스·구조체 포함)에 `__gb_get(object, int)`·`__gb_set(object, int, object)`를 만들고 `MirrorCode.RegisterAccess`로 등록한다(멤버 = 그 형식에 선언된 저장 필드 + readonly 공개 필드 + 공개 읽기 속성, 쓰기는 readonly 아닌 필드만). 코어 `FieldAccess.cs`(`FieldAccess.Find/Read/NamesOf/IsGenerated`, `MemberAccess.Get/Set/Generated/CanWrite`, 부모 형식으로 올라가며 찾음, 생성 코드가 없으면 리플렉션 + `Mirror.Warn` 한 번). 이것으로 바꾼 곳: `FieldPaths.Resolve/Read`(경로 글자는 처음 한 번 나눠 둠, `TypeAt`은 형식·경로마다 한 번), `TypeResolver.NumberGetter`(로그에 기록), `EventBus.Describe`(표시 이름 캐시, 구독자 호출에 클로저 없음), `PlayerDataReward.Write`, `GameApi.IdOf`·예전 방식 `Collect`, `BlockNames` 캐시, `PlayerDataStore` 필수 값 검사(규칙 클래스가 올 수 없는 데이터는 건너뜀, 객체·컬렉션 멤버만 내려감, 경로 글자는 빈 값을 찾았을 때만), `DataModel`(`DataField.Get/Set` — 저장·불러오기·복제·비교, `DataModel.Create`는 생성 코드의 `New`), `TextArgs.From`(생성 코드 형식 우선, 익명 객체만 리플렉션). 남긴 리플렉션: 시작 때, 개발 도구(`Simulation`), 선택 패키지 연결(`LocalizedText`·Spine), 익명 객체 텍스트 인자.
-- **공유 객체·객체 번호(2026-10-03)**: 사본 나무(`MirrorTree`, 뿌리 `MirrorNode.Tree`)에서 객체 하나 = 사본 하나(`MakeAny`가 이미 있는 사본을 함께 가리킴, `Refs`; 가리키는 곳이 0이 되면 `Release`가 나무에서 뺌). Sync는 회차(`Pass`)마다 사본을 한 번만 비교(`Mirror.Enter`) — 같은 변경을 두 번 기록하지 않고 순환 참조도 끝난다. 새로 가리킨 공유 사본은 그 자리 경로에서 바로 비교(`MirrorCode.Visit`). 앞으로 기록은 사본에서 쓴다(`WriteForward`·`WriteForwardCollection`): 객체 표시 5 = 받는 쪽이 가진 객체 번호(`NetId`), 6 = 번호 + 형식 + 필드(`Sent`로 판단). 한 값 안의 공유는 7(범위 = 가장 바깥 Write·WriteShadow·Read 한 번, 1·3 객체에 차례 번호) — `Clone`·되돌리기도 공유·순환을 지킨다. 받는 쪽 `MirrorReceiver`(`Load(snapshot)`·`Apply`, 번호 → 약한 참조). 보내는 쪽 `Mirror.Snapshot(root)`·`PlayerDataStore.Snapshot(key)`; 뿌리 값의 형식이 바뀌면 `ChangeSet.Snapshot`이 담긴 변경을 `Synced`로 보낸다. `Collect`·`FindById`는 찾기 회차(`Walk`)로 공유 객체를 한 번만. 테스트 `MirrorTests.Check`는 처음 모습 + 받는 쪽으로 확인한다.
-- **`[BindTo]` 함수 + 기능 로직은 코드로(2026-10-02 사용자 결정)**: 범용 '대상 고르기·필드 바꾸기' 블록은 만들지 않는다(기능 로직은 프로그래머가 코드로). `[BindTo(id)]`를 static 함수에도 붙인다: 매개변수 없음 / `(이벤트)` / `(TriggerContext)` / `(이벤트, TriggerContext)` — 이벤트 형식 = 첫 매개변수 형식(`BoundOutcomes.MakeCall`이 게임 시작 때 `EventCall<T>`로 대리자를 만들어 `c.Event is T`로만 거름, 다르면 저널 경고). `BoundCode`(Type·Method·EventType)·`BoundMethodOutcome`, `BoundOutcomes.Problems`(GBibleRuntime 시작 때 콘솔). 능력(`AbilitySystem.Define`, 사용 기능 인스턴스 포함)도 연결을 따른다. 결과 칸 보기 `RewardListEditor.BoundView`가 함수·받는 이벤트를 보이고, 깨져 있던 cs 열기 정규식을 고쳤다. 용어: `TriggerContext` = "컨텍스트"(맥락 아님).
-- **되돌리기가 행동 밖 변경을 덮으면 경고(2026-10-02 사용자 결정 A)**: 행동 밖 Sync의 변경 경로를 마지막 행동의 `Transaction.OutsideAfter`에 적고, `UndoLast`가 그 행동이 바꾼 경로와 겹치면(같은 곳 또는 품음) 저널 경고. 되돌린 행동의 기록은 그 앞 행동으로 넘긴다. 변경 목록(`DescribeChanges`)이 켜져 있을 때만.
-: Sync는 행동 시작·끝·중단, `Modify` 끝, `Game.Find`·`All`, `Permanent` 앞뒤, Undo·`Restore` 앞뒤, 매 프레임 끝(`LateUpdate`, 일시정지 중에도 — 시계만 멈춤). `PlayerDataStore.Synced`는 행동 안의 변경을 `_held`에 모았다가 행동 끝(또는 중단 — 진행분과 되돌림을 함께)에 차례대로 알린다: 행동 중간 모습은 밖으로 나가지 않고, 한 행동 = 한 묶음. 행동 밖 변경은 Sync 즉시.
-- **클래스 탭 읽기 전용(2026-10-02, 사용자 사양)**: 클래스·이벤트는 코드에서 만든다. 클래스 탭(`ClassesPage`)은 Assets/Code 폴더별 목록만(만들기·끌어 옮기기·폴더 편집 없음), 클래스 상세(`ClassDetail`)는 필드의 이름·형식·연결된 키워드 그룹, 형식이 다른 클래스면 `→ 클래스` 이동, `cs 열기`·프로젝트 창. 에디터 설정인 스프라이트 규격 그룹·필수는 그대로 상세에서. 클래스 만들기·필드 더하기·이름 바꾸기·폴더 옮기기 코드(`ClassStaging`의 예전 작업, `ClassCode`의 필드 구역 편집, `ClassCatalog.TypeChoices` 등)는 지웠다. `ClassStaging`은 이제 DB가 코드에 쓰는 변경(키워드 그룹·키워드, 필드의 `[Keyword]`·어트리뷰트)을 저장(Ctrl+S) 때 한 번에 쓰는 곳.
-- **키워드 = 코드(2026-10-02, 사용자 사양·결정)**: `[KeywordGroup("표시 이름")] public static class Rarity { public const string Rare = "rare"; }`(하위 그룹 = 안쪽 static class), 필드 연결은 `[Keyword(typeof(Rarity))]`(string 하나, string 리스트·배열 여러 개). 코어 `Keywords.cs`(어트리뷰트 + `Keywords` 목록, 처음 쓸 때 한 번 모음). 에디터 `KeywordTools`(코드 목록 + 저장 전 변경을 합친 모습, 드롭다운·칩·검증·클래스 상세 연결), `KeywordCode`(코드 글자 고치기: 새 그룹 파일 `Assets/Code/Keywords/그룹.cs`, 하위 그룹, 키워드 더하기·빼기·상수 이름 바꾸기(저장되는 ID는 그대로), 그룹 지우기, 필드에 `[Keyword]`), 키워드 탭 `KeywordsPage`(독립 탭, 그룹 = 폴더, 키워드 = 항목, 연결된 필드). 키워드 ID는 모든 그룹에서 하나. 검증 `DataValidator.CheckKeywords`. 문장 속 용어([[id]])의 스타일·아이콘은 `LocalizationSettings.termStyles`. `KeywordData`·`KeywordGroupData`·`KeywordsBlock`·`GameIds.Keyword`(코드 자체가 상수)는 지웠다. 예전 키워드 에셋은 `KeywordMigration`이 에디터를 열 때 한 번 코드로 옮기고(필드 규칙의 키워드 연결은 프로젝트 코드의 필드에 `[Keyword]`, 라이브러리 클래스의 연결은 버림), 옛 에셋은 프로젝트 폴더의 `_RemovedAssets/키워드 에셋 날짜`로 옮긴다. 샘플은 `SampleGame.cs`에 그룹 5개.
-- **인스턴스(2026-10-02, 템플릿에서 이름 바꿈)**: `InstanceData`(에셋 껍데기, 탭 "인스턴스", ID 접두어 `instance`, 예전 `templateType`은 `[FormerlySerializedAs]`로 `instanceType`), `session.Instances`·`session.CopyInstance(id)`, `GrantKind.Instance`. 깊은 사본은 Mirror(`Mirror.Clone`, 생성 코드)로, 비교 코드가 없는 형식만 DataModel. `Mirror.Clone`·Undo는 에셋 참조(스프라이트 등)를 같은 참조로 잇는다(표시 4 = 프로세스 안 참조 번호, 네트워크로는 보내지 않음). 인스턴스 편집(DB 상세의 탐색기, `GsDataExplorer.InstanceEditing`): `[Hide]`(항상 숨김)·`[ShowIf(필드[, 값])]`(코어 `InstanceAttributes.cs`), 기능 필드 = 비어 있을 수 있는 `[SerializeReference]` 클래스 필드(붙어 있으면 줄의 빼기, 비어 있으면 `+ 기능`), 규칙은 `Editor/Data/InstanceFields.cs`. 클래스 상세의 '인스턴스에서 숨김 [Hide]'을 바꾸면 저장 때 코드에 `[Hide]`를 붙이거나 뗀다(`ClassStaging.SetFieldAttribute`, `ClassCode.TrySetFieldAttribute`).
-- **기능 = 필드(2026-10-02 결정)**: 목록형 기능 조립(`Features.cs`·`ItemFeature`·`FeatureRule`)과 인벤토리 모듈의 `ItemData`(DB 종류)를 지웠다. 아이템은 프로젝트가 코드로 정의한 클래스의 인스턴스이고, 인벤토리 칸(`InventorySlot.item`)에는 인스턴스 ID. 사용 기능은 코어 `Usable`(트리거 = 사용 + 조건, 결과 = 대상 효과·플레이어 데이터·코드) — 클래스에 `[SerializeReference] public Usable usable;`로 붙이면 런타임이 시작할 때 인스턴스를 훑어 `Game.Use(인스턴스 ID, …)`로 쓸 능력으로 등록한다(`GBibleRuntime.UsableOf`, 리플렉션은 시작 때만).
-- **코드 결과 연결 `[BindTo(id)]`(2026-10-02 사용자 사양·이름)**: 코어 `BindTo.cs`(`BindToAttribute`, `BoundOutcomes` — 처음 쓸 때 한 번 모음). Outcome(Reward) 클래스에 붙이면 그 ID의 도전과제는 결과가 그 클래스로 바뀌고(`AchievementSystem.Define`), 로그는 모든 규칙에서 '로그에 기록' 대신 그것이 돈다(`StatSystem.Bind`, 기록은 `session.Stats.Report(Context.Owner, 값)`). 편집 화면의 결과 칸은 잠기고 연결된 클래스·설명·`cs 열기`만(`RewardListEditor.BoundView`). 테스트 `BindToTests`.
-- **이벤트 표현 = 쏜다/받는다(2026-10-02 사용자 지시)**: 화면·도움말·문서의 "이벤트 발생(시키다)"를 "쏜다"(게임 코드·도구가 알림)와 "받는다"(트리거·로그가 받음)로 바꿨다. 트리거 잎 이름은 "이벤트 받기", 모니터의 도구는 "이벤트 호출"(값을 채워 쏜다, 이미 있던 기능. 2026-10-02 사용자 지시로 "쏘기"→"호출").
-- **기능 마감 사양(2026-10-02 사용자 지시, "여기까지 하면 이 기능들은 어느 정도 마감")**:
-  - 키워드: 에디터와 코드 둘 다에서 관리, 코드 가독성(키워드 모음 + 소속 그룹 정보). 키워드 코드에는 어느 필드와 엮이는지 정의하지 않고, **필드 쪽 어트리뷰트로 어느 키워드 그룹과 연결할지** 정한다.
-  - 클래스: 아이템·유닛 등 객체 정의는 **코딩 중점**. 에디터는 결과 확인용(필드의 이름·타입·연결된 키워드, 타입이 다른 클래스면 그 클래스로 바로 이동, 지금 클래스의 cs 열기).
-  - 인스턴스(템플릿에서 이름 바꿈): 클래스로 만든 원본(몬스터A·아이템A …), 풀에 담고 실제로 쓰는 건 깊은 복사본. **에디터 편의성 중점**. 필드를 어떻게 보이고 숨길지 정의 필요(어트리뷰트 또는 에디터 설정 — 사용자 고민 중).
-  - 한 개념 = 한 클래스(상속·인터페이스로 종류를 나누지 않는다). 기능은 태그 붙이듯 부착하고 `is`처럼 확인해 꺼내 쓴다. 사용자가 성능·이슈·더 나은 방법 검토를 요청.
-  - 이벤트: 코드에서 정의, 에디터에서 매개변수를 채워 임의로 쏘기, 인게임에서는 프로그래머 코드가 쏜다.
-  - 도전과제: 이벤트 연결, 조건(에디터에서 조립)이 참이면 보상 로직. 보상은 범용 보상을 에디터에서 고르거나, **프로그래머가 예외 보상을 코드로 쓰고 그 코드에서 어느 도전과제에 연결할지 명시** → 그 도전과제의 보상 선택은 잠기고 보기 + cs 열기만. 예외 로직은 그 단위만 코드로 쓰고 연결 대상을 코드에서 명시하는 것이 공통 원칙. 로그도 같다.
-- **위 사양에 대한 결정(2026-10-02)**: 기능 부착 = **기능마다 필드**(`[SerializeReference] public Equip equip;`, null = 없음, `if (item.equip is { } e)`; 기존 `List<ItemFeature>` 기능 조립을 대신함). 인스턴스 필드 보이기·숨기기 = **어트리뷰트**(`[Hide]` 항상 숨김, `[ShowIf(필드)]` 조건부 — 에디터에서 바꿔도 같은 어트리뷰트를 cs에 써 넣는다). 키워드 = 코드가 원본(`[KeywordGroup] public static class 그룹 { public const string 키워드 = "id"; }`, 필드 `[Keyword(typeof(그룹))]`, 에디터 키워드 탭은 그 코드를 읽고 고침, enum은 저장값이 숫자라 쓰지 않음). 인스턴스 저장 = `InstanceData`(에셋 껍데기, 게임 코드는 클래스 객체만 다룬다). 코드로 쓴 결과의 연결 = `[BindTo(GameIds.…)]`(연결된 칸은 잠기고 보기·cs 열기만). 클래스 탭 = 읽기 전용 상세(이름·타입·키워드·클래스 이동·cs 열기), 에디터의 클래스 만들기·고치기는 없앤다. 진행 순서: Mirror 이전 → 클래스 → 키워드 → 인스턴스 → 기능 필드 → 코드 결과 연결 → 이벤트.
-- **(이전 기록) 사용자 생각 — 이벤트 연결 + 조건 검사를 범용 기능으로**: 사용자 정리 — "많은 기능은 조건-보상 구조다. 로그 = 이벤트 연결 → 파라미터 조건 → 참이면 기록(보상이 필드 기록일 뿐), 도전과제 = 조건 → 자유로운 보상, 나중에 퀘스트도. 이벤트 연결 + 조건 검사를 범용으로 분리하고 보상만 기능마다 코딩하게 열어 두자. 로그는 보상 구조가 같으니 에디터에서, 도전과제·퀘스트 보상은 코딩. 사용 아이템·스킬도 같은 트리거로 제각각 보상 로직이 돈다." 질문 — "능력은 발동 주체 없는 보상 로직 모음인가, 그렇다면 도전과제·퀘스트·사용 아이템에 공통으로 쓸 수 있나. 대상('플레이어에게'·'하수인 A에게'·'적 A에게')은 저장을 위해 전투 상황까지 플레이어 데이터에 있으니 거기서 참조하면 되고, '플레이어에게'는 유닛 클래스를 뺀 플레이어 데이터인가." 답과 제안은 대화에 했고 사용자 결정을 기다린다(제안: 트리거 = 이벤트(선택) + 조건(이벤트 값·플레이어 데이터를 봄) + 효과 목록, 보상(Reward)과 효과(Effect)를 하나로, 대상 없는 효과 = 플레이어 데이터에 직접, 대상 있는 효과 = 대상 Block이 고른 객체에).
-
-**검증 상태(2026-10-02)**: 오프라인 컴파일 통과(경고 0), 코어 테스트 140 통과(트리거 13개 포함). 새 `CodexTreeTests`(정렬·고리·검색·폴더 경로)는 Unity 안에서만 돈다. **DB의 새 목록·끌어 놓기·폴더 저장은 Unity에서 확인되지 않았다.**
-
-**이전 검증 상태**: 오프라인 컴파일 통과(경고 0, 인벤토리 포함), 코어 테스트 125 통과, `ClassCode` 순수 테스트 4개와 인벤토리 테스트 5개를 Unity 밖에서 실행해 통과. **Unity 에디터가 열려 있어 배치 테스트(EditMode·PlayMode)는 돌리지 못했다.** 새 화면(클래스·이벤트·기능 활성화 탭, 클래스 상세, 규격 추가 창)과 기능 켜고 끄기의 다시 컴파일은 실제 에디터에서 확인되지 않았다.
-
-### 5.1 직전까지 사용자와 나눈 대화의 흐름
-1. 사용자는 "기능 컴포넌트(카메라·조종·인벤토리 UI)를 미리 준비해 두는 게 맞나"를 물었다. 답: **공용 유틸(좌표 변환·2D/3D 클릭 레이캐스트·UI 위 클릭 막기·입력 추상화)은 지금 준비할 만하고, 카메라·조종은 장르마다 달라 실제 프로젝트에서 뽑아내는 게 낫다(카메라는 Cinemachine 활용, 필요하면 얇은 연결만), 인벤토리 UI는 이 라이브러리의 강점(데이터 연결)이라 사양이 나오면 만든다.** 사용자는 이에 대해 아직 결정하지 않았다(유틸 진행 시 필요한 결정: UI 위 클릭 막기 여부, 2D/3D 레이캐스트 범위, 이동 방식 지원 범위 Transform/Rigidbody/NavMesh).
-2. 사용자가 "아이템 클래스를 다형성 없이 한 클래스에 모든 속성"을 물었다. 답: 장점(시트 친화·종류 변경 자유·도구 궁합), 단점(안 쓰는 칸, 분기 흩어짐), 추천 = **한 클래스 + 종류 키워드 + 기능 클래스 조립**. 사용자의 "장비와 포션 기능은 중첩될 수 없지 않나, 결국 조건식이 늘지 않나"에 대해 **목록이라 여러 기능이 함께 붙고, 동작은 기능 클래스가 가지므로 종류 분기가 늘지 않는다**고 설명. 사용자 결정: **"기능 조립식으로 가."** → 구현 완료(1.9, 82affe6).
-3. 대안으로 제안했던 "필드 규칙: 이 키워드일 때만 보이기"(평평한 한 클래스를 쓸 때 칸 숨기기)는 **조립식으로 결정되어 보류**(필요하면 나중에).
-4. 사용자가 **UI 템플릿 프리팹 고민**을 제기: "프로젝트마다 UI 디자인이나 스프라이트 계층이 다를 수 있다. 컴포넌트만 작성하고 DIY로 조립하게 하는 게 최선인가?" 답: DIY만은 최선이 아니고, 다이얼로그 UI에 이미 쓴 방식을 공통 규칙으로 — (1) 코드는 이름으로만 요소를 찾는다(계층·스프라이트·배치 자유, 선택 요소는 없으면 기능만 꺼짐), (2) 템플릿은 출발점(프로젝트 폴더에 복사본 생성, 라이브러리 업데이트가 디자인을 덮지 않음), (3) 테마 USS 한 파일에 색·폰트·패널 스프라이트·9-슬라이스를 변수로, (4) 인스펙터 이름 규격 체크, (5) 반복 조각은 조각 템플릿 교체, 애니메이션은 상태 클래스 + UI 모션. 그리고 **이 규칙을 다이얼로그 UI에서 뽑아 공용 UI 바인딩 바탕(이름 규격 정의·인스펙터 체크·상태 클래스·모션 칸·템플릿 생성기·테마 USS 변수)으로 만들자**고 제안, **사용자 답 대기 중**.
-5. 사용자가 "이름으로 찾으면 성능 나쁘지 않나" → 답: 이름 찾기는 **바인딩 때 한 번**(요소 수십~수백 개면 마이크로초), 이후 참조 캐시로 매 프레임 비용 없음. 느린 경우는 매 프레임 찾기·긴 목록에서 칸마다 반복 찾기뿐이고, 목록 칸은 만들 때 한 번 찾아 보관하거나 `ListView` 사용. 현재 코드에서 다시 찾는 곳 두 군데(UI 모션 순간 재생 시 `DialogueUI.Element`, 그래프의 UI 모션 효과)는 대사당 몇 번이라 영향 없지만 **공용 바탕을 만들 때 캐시로 정리하겠다**고 약속.
-6. 그리고 이 인계 문서 작성과 원격 업로드 요청(이 문서).
-
-### 5.2 공용 UI 바인딩 바탕 — 진행하게 되면의 구체안(2026-10-06 닫음 — 진행하지 않는다, 6절)
-- 위치: 코어(Unity 런타임) `Runtime/Unity/UI/`(다이얼로그 시스템이 아니라 모든 UI가 쓰도록).
-- 구성: 이름 규격을 선언하는 방법(필드 목록 또는 어트리뷰트: 요소 이름·필수 여부·설명), 바인딩 시 한 번 찾고 캐시(`Element(name)`도 캐시), 없는 필수 요소 경고, 에디터 인스펙터 공통 체크(✓/✕), 루트 상태 클래스 도우미, 모션 칸(순간 × 요소 × UiMotion — UiMotion을 다이얼로그 시스템에서 코어로 옮김), 조각 템플릿(반복 칸) + 칸별 캐시, 템플릿 생성기 공용 부분(UXML/USS/패널 설정/테마 파일 생성, 기본 등록), **테마 USS 변수**(색·폰트·패널 스프라이트·9-슬라이스를 `:root` 변수로 모아 프로젝트는 테마 파일만 교체).
-- 다이얼로그 UI를 이 바탕 위로 옮기고(동작 동일, 테스트 유지), 이후 인벤토리 슬롯 UI를 같은 방식으로 얹는다.
-
----
-
-## 6. 앞으로 진행할 안건
-
-> **2026-10-06 정리(사용자 결정)**: UI·인벤토리 UI·2D/3D 유틸·카메라·조종은 GBible에 만들지 않는다 — AI가 프로젝트마다 요청받아 만들고, 규칙은 관례 21절(화면 쪽 도구)·명세서 6·7절(가방 칸·조작과 카메라). UPM 패키지화(git 주소 배포)는 하지 않는다. 오디오 확장은 하지 않는다. 다이얼로그 시트 규격은 맨 마지막.
-
-1. ~~공용 UI 바인딩 바탕~~ — 닫음(화면 시스템 35장이 맡고, 나머지 UI는 프로젝트에서). 다이얼로그 UI는 지금 그대로.
-2. ~~인벤토리 UI·슬롯~~ — 닫음(프로젝트에서, 관례 21절).
-3. ~~2D/3D 공용 유틸~~ — 닫음(프로젝트에서, 관례 21절).
-4. ~~카메라·조종 컴포넌트~~ — 닫음(프로젝트에서, 관례 21절).
-5. **멀티플레이** — 2026-10-06 구현 끝(1.11·매뉴얼 40장). 남은 것은 계정이 생긴 뒤의 실제 서비스 어댑터뿐: FlexMatch(`INetMatchmaker`)·PostgreSQL/Redis(`INetPlayerStore`)·AWS 배포, Steam 퍼블리셔 키(`SteamWebAuthenticator`), 부분 유료화(상품이 생기면 — 결제 확인 자리 + `ISteamMicroTxnSandbox`로 시험). 붙일 때 Steamworks·FlexMatch 최신 공식 문서로 재확인.
-6. **다이얼로그 시트 규격 확정** — 맨 마지막(사용자). 정하면 `DialogueSheetRows`(다이얼로그 시스템 `ITextSheetSource`)만 바꾸면 된다.
-7. ~~오디오 확장~~ — 하지 않음.
-8. ~~UPM 패키지화~~ — 하지 않음(복사해서 쓴다).
-9. **Modifiers(능력치 보정)** — 끝남(5.0의 코어 1단계 ①).
-10. ~~도움말·시작하기~~ — 2026-10-06 지움(사용자 결정). 필요하면 태그 `momoi-final`에서 되살린다.
-11. **UI 템플릿 다지기**(2026-10-12 사용자 — 다음에 착수): 정의·지금 알려진 문제는 `AI/UiGuide.md` 0절. 빈 Unity 프로젝트에서 패널·글꼴·정보 규칙·패널 연출(폴더·책·종이 문서 느낌)·UI 애니메이션을 배치·조합해 한 화면이 완성된 게임처럼 보일 때까지 다듬고, 개발자가 승인한 것을 GBible 자산(키트)으로 옮긴다. 샘플 리소스(일러스트·캐릭터 리소스)는 개발자가 구하고, 정보 아이콘은 개발자가 요청하면 AI가 만든다(Astrae Oratio 풍).
-    - **진행(2026-10-12)**: 실험실 `D:\Unity\Projects\UITemplateLab`(이 저장소의 git 클론을 Packages에 — 고치면 이 저장소에 커밋하고 실험실에서 `git pull`, 보드 런 자원은 쓰지 않음). 2차 가안 `Docs/UiTemplateDraft.md`(규칙 · 팝업 정리 · 재질 1024 결 · 패널 연출 A~J · 움직임 분석)와 견본 `Docs/Review/` — **개발자 승인 대기**(연출 고르기 · 움직임 질문 · 글꼴 내려받기). 승인되면 `UiGuide.md`·`Templates/UI/`(KitDeco·재질 텍스처)로 옮긴다. 실험실에서 찾은 GBible 버그(플레이 요청이 포커스를 잃으면 화면이 안 그려짐 · 반영 스크립트가 컴파일 직후 건너뜀)는 고쳤다(b18ba2d · ca97f6e).
-    - **진행(2026-10-13)**: 디자인 규칙은 개발자 답대로 `UiGuide.md` 3절에 모두 넣었다(4차 가안 — 조각 · 선 포인트 · 요소 규격 · 토글 메뉴 B3 흰색 · 글 6단계 · 4의 배수 간격 …). 움직임은 실험실 견본 `lab.motion`(칸 12개 · 곡선 지금/가안 · 느리게 ×5 · 시연 명령 · 영상용 확대)으로 **개발자 판단 대기**. 글꼴 Pretendard(OFL)를 실험실에 넣었다. **키트를 옮길 때 GBible에서 고칠 것**: DB › 화면 설정의 글꼴 칸이 `Font` 하나라 굵기를 잇지 못한다(굵은 글이 가짜 굵게) — 실험실은 굵기 표를 이은 TextCore `FontAsset`을 테마 USS `* { -unity-font-definition }`로 줬다. 글꼴 칸이 `FontAsset`(굵기 표)도 받게 할 것. USS 곡선에는 quad가 없다(sine · cubic …).
-    - **기본 글꼴(2026-10-21 — 개발자 "지금 글꼴과 글꼴 설정을 그대로 기본으로, 바꾸면 기본은 더미로 빼 두고 덮어쓰기")**: 패키지 `Fonts/Pretendard`(OFL 원본 OTF 3개 + LICENSE). `Editor/Data/FontSetup.cs` — `Defaults`(프로젝트 `Assets/MomoiProject/UI/Fonts/`에 동적 SDF 세 벌, 실험실 값 64 · 6 · 2048 · SDFAA, 굵기 표 600 · 700) · `Current`(화면 설정 글꼴 에셋과 그 굵기 표) · `Replace`(기본을 `Fonts/Default/`로 MoveAsset — GUID 그대로 — 새 세 벌을 만들어 화면 설정(적용 전) · 다이얼로그 프리팹(`Changed` 이벤트 → `DialogueTemplate.UseFonts`)에) · `Restore`. `ScreenSetup.Ensure`가 글꼴 칸이 비었으면 기본을 넣고, `DialogueTemplate.Create`가 SemiBold를 넣는다. 글꼴 에셋을 패키지에 두지 않는 이유: 동적 에셋은 새 글자를 그릴 때마다 파일이 바뀐다. 실험실에서 새로 만들기 · 바꾸기 · 되돌리기를 시험 반영 스크립트로 확인했다(시험 뒤 지움). 실험실 `Lab/FontForge.cs`는 그 전의 실험실 전용 코드다(같은 경로 · 같은 값이라 `Defaults`가 그 에셋을 그대로 쓴다).
-    - **키트 새로(2026-10-13)**: 옛 키트(배치 A~H · 형식 A~D · 아치 · 비스듬한 칸 · KitShape · 결 텍스처)를 버리고 `Documentation~/AI/Templates/UI/`를 실험실 승인본으로 바꿨다 — `Kit.uss`(kit- 클래스) · `Code/`(KitPanel · KitOutline · KitAccent · KitLine · KitIcon) · `Samples/`(PopupPlain · NoticeBlur · SplitScreen · InfoBody · Panels · LinePoints · ElementSpec · Menus · Buttons · VariantSet) · `Textures/gradient_up.png`. 실험실 `UI/KitCheck`(키트 USS만 붙인 화면 `kit.*`)에서 견본을 모두 띄워 확인했다. 런타임: DB › 화면 '뒷배경'(`ScreenBackdrop` — 일반 · 블러 · UI 배경), 화면 설정 '글꼴 에셋'(TextCore — 굵기 표), 결 텍스처 · 옛 재질 클래스 지움. **남은 것**: 샘플 리소스(배경 · 캐릭터 일러 — 개발자, 정보 아이콘 — 요청받으면 AI)뿐. HUD · 거점 · 이벤트 견본은 만들지 않는다(개발자 2026-10-16 — 디자인 규칙 + 키트 부품 조합으로 프로젝트에서 짠다). **2026-10-15**: 기본 화면 설정 · 세이브 슬롯을 나눈 화면 + UI 배경으로(`ScreenUi.Split` · `NavItem` — `BuiltInScreens.cs`, 클래스 `momoi-split-*` · `momoi-nav-*`). 개발자 규칙(UiGuide 3-1): 장면 위 UI는 묶는 패널 없이 여백으로 · 스프라이트를 품은 요소만 패널 · 게이지는 키트 `KitGauge` 하나로(개발자 2026-10-15 — 둥근 모양 없음 · 꽉 채움 / 단색 뒤 판 두껍게 · 색은 원하는 대로 · 깎일 때 밝은 뒷 게이지 · 찰 때 어두운 뒷 게이지(단계마다 코드에 따로) · 직선 · 원형 패널 · 원 테두리 · 도형 나열 · 눈금 · 0~100 그라데이션(자리 Along · 값 ByValue, `stops`) + 발광(따로 층 — 그라데이션 칠한 층에 filter를 걸면 안 그려짐), UiGuide 3-7) — `Code/KitGauge.cs.txt` · 견본 `Samples/Gauges.uxml` · `GaugesSample.cs.txt`(실험실 `kit.gauges`). 타격 `Hit(값)` 한 번 = 깎임(0.08초 ease-out) · 깎인 몫 번쩍 · 흔들림(깎인 양만큼) · 뒷 게이지 따라 줆(ease-in-out, 연타면 마지막 타 뒤 한꺼번에), 숫자 자리 `PointOf` · 깎인 끝 변을 따라 베기(`EdgeOf` + `KitFx.Slash` — 원형 이펙트 대신, 개발자 2026-10-15) — 견본 `Samples/GaugeHit.uxml` · `GaugeHitSample.cs.txt`(실험실 `kit.gaugeHit`, 개발자 요청 2026-10-15). 실험실에서 찍어 확인(설정 — 분류 목록 · 테마 색 컨트롤, 세이브 슬롯, 게이지 — 경우의 수 전부 · 줄 때 자국 · 늘 때 몫). **2026-10-16**: 게이지 확정(개발자 — 이대로 끝, 늘임 그라데이션은 넣지 않음).
-12. **연출 기능을 바로 쓸 수 있게**(2026-10-12 사용자 — UI 템플릿 다음): 셰이더(UI·인게임) · 스파인(캐릭터 연출·모션) · 파티클(스킬 이펙트) · 포스트 프로세싱(색감·빛). 지금은 알아 두기만 — 쓸 때 곧바로 쓸 수 있게 준비하는 것이 목표(패키지 들이기는 내려받기라 먼저 묻는다).
-    - **진행(2026-10-13)**: 개발자 — 핵심은 **UI 애니메이션**(펑 하며 파티클 · 자체 발광 같은 빛), 셰이더 · 포스트 · 파티클은 그 수단. 실험실 `lab.fx`에 UI Toolkit만으로 견본 8개(보상 펑 · 희귀 빛살 · 훑는 빛 · 발광 맥박 · 숫자 펑 · 누르면 팡 · 버프 자체 발광 아이콘 · 네온 아이콘 — 개발자가 준 참고 영상(Wildfrost 공격 버프)을 프레임 단위로 읽고 따라 만듦) — `KitFx`(불티 · 고리 · 빛살을 꼭짓점 색 메시로) · `KitSheen` · `KitGlow`(filter drop-shadow). 개발자 승인(방식 · 빛 색 금빛 기본) → 키트로 옮김: `Code/KitFx.cs.txt`(범용 — 색은 `--kit-fx-…`, 시간 · 크기는 매개변수) · `Samples/Effects.uxml` · `EffectsSample.cs.txt`. 같은 날 "킷에는 범용 기능만, 모양 · 색은 언제든 바꾸게"에 따라 `Kit.uss` 색을 맨 위 변수로 모으고 견본 전용 모양을 `Samples/Samples.uss`(`sample-…`)로 뗐다(실험실 `UI/KitCheck`에서 견본 11개 확인). 검 실루엣(`KitGlyph`)은 실험실에만. URP 포스트(블룸)는 월드 카메라에만 닿고 UI Toolkit 화면에는 닿지 않는다 — UI의 빛은 필터로.
-13. **시뮬레이션에서 나온 라이브러리 기능(2026-10-16 개발자 — 추천대로 모두 승인)**: Q1 멀티 숨긴 정보 — 객체 단위 공개(키마다 '이 플레이어에게 보이나' 판정, 상태 효과 · 보정은 가진 쪽의 공개를 따름) + 키 이름 틀 `army:{player}`를 DB 칸(가진 목록 · 대상 Block · 플레이어 데이터 칸)이 알아듣게 · Q2 매칭 계정 값을 규칙이(방이 열릴 때 서버 전용 키로 넣고 경기 결과로 돌려 씀) · Q3 큰 수를 `Game.Pay` · 기본 Block('주기' · '검사')이 숫자로 · Q4 칸 같은 값도 `Game.Use`의 대상으로 · Q5 보정 대상 경로를 원본 ID로 고르기(`buildings[원본=lens]`) · Q6 가중치 표 줄 추가 · 삭제는 개발자에게 열고 조건 칸만 잠금 · Q7 세이브 '프로필 하나 + 판 N칸' 모드(기본 세이브 화면 · 요약 · 플레이 시간 그대로) · Q8 보정 줄에 '받는 쪽 조건' 칸(시너지) · Q9 고스트 저장소 — 바꿔 끼우는 자리(인터페이스) + 기기 안 저장 기본, 서버는 출시 때 · Q10 육각 격자 — 필요해지면 그때(지금은 질문으로만). 그 밖에 요청 처리가 `Features.json` 변경을 보고 다시 컴파일을 부르게(심볼이 새로 읽기만으로 켜지지 않음). **개발자 지시: 이번 시스템 수정한 부분들은 끝난 뒤 다시 한번 테스트 · 검토한다.**
-    - **구현(2026-10-16)**: Q1 투영 `NetServer.Project<T>`·`HideStatuses`(`<키>@<번호>`를 원래 이름으로 보냄, 사본은 `MarkDerived`로 `Find`에서 뺌) + 플레이어마다 데이터(DB 칸 '플레이어마다'·'그 사람에게만 보임', 저장소가 `army` → `army:<행동한 플레이어>`로 풂, 몫은 들어올 때 · 혼자 하기 세션이 방이 되면 0번 몫을 지움, 패시브 효과는 모든 몫을 훑고 같은 몫 안에서 짝지음) · Q2 DB 칸 '매칭 계정에 남김'(방이 열릴 때 `NetAccount.values[ID]`에서 읽고 `EndMatch`에 씀, 취소 · 도중엔 안 씀, 매치 저장으로 이어 감, 읽지 못한 계정은 덮지 않음) · Q3 `Game.Pay`·`TryPay`·`CanPay`의 큰 수 + `CostIntent.multiplier`·`big`, 기본 Block 큰 수 · Q4 `Game.Use`의 `Cell` 대상(`UseAbility.cells`) · Q5 경로 거르기 `name[필드=값]` · Q6 `[DataRow]`(가중치 표 줄 · 보정 줄) · Q7 Bootstrap '세이브 슬롯이 프로필을 함께 씀' · Q8 보정 줄 `receiverWhen` · Q9 `Ghosts.Store`(`IGhostStore` · `FileGhostStore`) · Q10 문서(육각 격자 없음 — 물음) · 요청 처리가 `Features.json` 변경을 보고 심볼 · asmdef를 맞춤(`GameFeatures.SyncIfChanged`). 문서: 40장 1-2 · 1-6 · 1-13 · 01 · 11 3-1 · 16 · 17 · 21 3-1 · 28 2-4 · 30 3-2 · 31 2-1 · 36 · Reference · Multiplayer.md · GimmickCatalog · PlanningSpecGuide. 실험실 GBible 테스트 모두 통과.
-    - **다시 검토 · 시험(2026-10-16, 개발자 지시대로)**: 바뀐 코드를 세 갈래로 검토해 고침 — 찾기 목록이 키 하나 지우고 하나 생긴 것을 놓침(`KeyVersion`) · 큰 수 칸 DB 비교 · 무한대/NaN · 구조체 부모 큰 수 비용 · 양과 큰 수를 함께 고친 비용 · 비용에 `[필드=값]` 막음 · 거르기 참거짓 · '=' 든 키 · 공유 프로필 슬롯 지우기 · 지운 슬롯 요약 · 다이얼로그 대기열(꺼지는 재생기 · 막힌 줄) · 게임 씬 만들기가 저장 안 한 씬을 닫던 것 · 조건이 든 데이터 줄 지울 때 묻기. 플레이어마다 데이터 설계를 고침: **판 구역만**, 방장은 혼자 하기의 0번 몫을 **이어받고** 방을 닫으면 0번으로(서버 생성자에서 지우던 것 — 혼자 하기 녹화가 몫을 잃었다), 화면 없는 서버는 첫 사람이 들어올 때 0번 몫을 지움, `GameSession.ActingAs`(Validate = 보낸 사람 · 패시브 효과 결과 = 가진 쪽 플레이어 · 개발 명령 = 누른 사람), 방장 눈 녹화도 투영, 계정 값 들이기(요소 번호 버림 · 형식 검사). 실험실 플레이로 슬롯 공유 확인(실험실 `Client/Lab/SlotProfileCheck` · 시드 `LabSlotShareSeeds` — 지금은 끔).
-    - **3차 시뮬레이션(카드 대전 매칭큐 · 실시간 협동 친구 방 · 매치-3 퍼즐 RPG)**: 라이브러리 — `Started`에서 등록한 개발 명령은 그 화면에서(서버로 넘겨 아무 일도 안 하던 것) · 미리보기도 내 번호 · Validate의 `Game.Fail` 키 · 정적 로비 알림 · `GameNet.CreateMatchmaker` · `NetServer.Owner` · 직접 접속 계정 = 기기 + 이름(Hello 규격 2 — 기본 이름이 같은 두 컴퓨터가 한 자리로 잇던 것) · 시험 모드 주인 0 물체 · Steam 방이 게임의 Admit을 덮지 않음 · 플레이어마다 이름을 지켜보는 다시 그리기 · '플레이어 데이터에 주기'의 '값'이 숫자도 정함 · 플레이어마다 '서버만' 칸. 문서는 `round3-docfix.md` 목록(36개). **개발자에게 물음**: Q12 친구 방 참가자의 남는 진행 · Q13 매칭큐 매치 밖에서 계정 값 바꾸기(상점 · 덱 편성). 앞서 물은 Q11(규칙 세기 표시)도 답을 기다림. 남은 것: 다이얼로그 대기열은 실험실에 다이얼로그 기능이 없어 플레이로 보지 못함(PendingChecks) · 테스트 씬이 실제 슬롯에 저장하는 옛 문제는 따로 할 일로 띄움.
-    - **개발자 결정(2026-10-16 저녁)**: ① **멀티 데이터 귀속** — 기기 = 설정만, Steam 계정 = 도전과제, 나머지 전부 서버(사설 서버 · 매칭큐 모두). 구현: 사설 서버 계정 저장소(`NetServer.Store` · `GameNet.CreateAccountStore` — 들어올 때 읽고 나갈 때 · 몇 초마다 · 닫을 때 씀), 멀티 클라이언트는 프로필을 불러오지도 쓰지도 않음, 계정 몫은 판 저장 · 불러오기 · 새 판 · 되감기 · 스냅샷에서 빠짐, 서버의 도전과제는 사람마다(`Achievements.UsePerPlayer` — 이벤트 트리거는 그 행동을 한 사람, 알림 `AchievementUnlocked.Player`는 그 사람에게만 → 그 화면이 Steam). DB 칸 이름 '매칭 계정에 남김' → '방이 끝나도 서버에 남김'(가안). ② **Q13 계정 방** — `NetClient.OpenAccountRoom()` · `LeaveRoom()`, `NetHub.AccountMode`(1인 방, 행동마다 계정에 씀, 규격 3). 상점 목록 갱신도 서버 규칙. ③ **다이얼로그 한 채널** — 대사는 늘 하나, 다른 행동 · 코드가 열면 끼어들기(진행 기록만 남기고 새로 → 끝나면 조용히 다시 밟아 돌아옴), 같은 행동이 한꺼번에 연 것은 차례로, '다른 다이얼로그로'는 이동, 돌아갈 곳도 판 저장(진행 기록 `resume`), 깊이 8, Ended는 다 끝났을 때만. ④ **Q11 · Q14 규칙의 세기** — `[필수]` · 권장(표시 없음) · 예시(코드 블록 · `예:`), 관례 맨 위 정의 + 메뉴얼 전체 점검(감각어는 키트 수치로). 명세서 양식의 `[필수]`·`[선택]`은 칸 표시라 다른 뜻(양식에 한 줄). 실험실 GBible 테스트 · 다이얼로그 테스트 모두 통과(실험실은 다이얼로그 기능을 켜 둠).
-    - **개발자 결정(2026-10-16 밤 ~ 10-17)**: UI 가이드는 규칙 전부가 [필수](수치 · 한계 · 금지 — 고르는 것은 템플릿 · 기법뿐, 크기 표 모서리 줄은 승인한 키트 값으로) · 이름: DB = 원형 정의, 플레이어 데이터 = 기록 · 진행도('세이브 데이터' · '서버 DB'라 하지 않음), DB 칸 '방이 끝나도 서버에 남김'(가안) · 시작 설정은 게임 이름 · 언어만(쓸 기능 · Undo 방식은 AI가 단계 0 질문으로 정해 단계 1에서 `Features.json` · DB › Bootstrap에).
-
----
-
-## 7. 미해결 사항·보류 중인 사항
-
-### 7.1 사용자가 직접 확인해야 하는 것 (코드·테스트로만 검증)
-전체 목록은 `Documentation~/PendingChecks.md`(권장 순서대로). 아래는 예전부터 남은 것의 요약이다.
-- 다이얼로그 화면 실제 모습: 글상자 블러(`backdrop-filter`가 게임 화면까지 흐리게 하는지 미확인), 모션, 로그 창, 장소 표시, 창 모드 스탠딩, 이미지 창, **한글 폰트**(기본 폰트 한글 없음 → `DialogueUI.font`에 TTF), 클릭·키 입력(UI Toolkit 기본 입력 설정으로 새 Input System 처리 — 문서상 확인만).
-- 그래프 창 마우스 조작(범위 선택, 그룹 상자 크기), 미리보기 막대(플레이 모드 진입·재생·시간 이동).
-- 오디오 실제 소리·페이드 체감.
-- **스파인 스탠딩**: 이 프로젝트에 스파인이 없어 한 번도 실행 못 함(리플렉션 어댑터).
-- 상세 창에서 기능 목록 편집(샘플 아이템).
-- `내 코드 범위` 드롭다운 체감.
-- PlayMode 샘플 테스트 3개: 샘플 데이터가 없어 건너뜀.
-
-### 7.2 사용자 결정이 필요한 것
-- ~~공용 UI 바인딩 바탕 · 2D/3D 유틸 · 인벤토리 UI 사양~~ → 2026-10-06 해결: 프로젝트마다 AI가 만든다(관례 21절).
 - 다이얼로그 시트 규격 — 맨 마지막.
-- ~~유형 B 네트워크 라이브러리~~ → 2026-10-06 해결: 라이브러리 없이 4블록 + Steam 전송.
-- ~~멀티플레이 되돌리기 규칙~~ → 2026-10-06 해결: 플레이어 일반 무르기 없음, 기믹은 부분 되감기.
-- 유형 A 인프라 세부(리전, 인스턴스 크기, 요금 견적).
-- ~~UPM 패키지화 여부~~ → 2026-10-06: 하지 않음.
-- 방 정원·자리 정책(2026-10-07 버그 점검 4차): 지금 정원은 접속 중인 사람만 세어 돌아온 사람이 정원을 넘길 수 있고, 가짜 인증에서는 이름마다 자리가 쌓인다. 모두 나간 준비된 매치는 `EndMatch` 없이는 닫히지 않고 서버를 켤 때마다 다시 열린다. 추천: 잡아 둔 자리도 정원에 세고, 모두 나간 지 N초면 무승부로 닫는다.
-- Steam 512KB를 넘는 메시지 나누어 보내기(2026-10-07): 지금은 보내기 실패를 오류로 알리기만 한다(직접 접속은 32MB까지). 나누기는 Steam이 있어야 시험할 수 있다.
-### 7.3 보류
-- **도움말·시작하기**: 숨김, 가장 마지막.
-- **연습 모드(샌드박스)**: 2026-10-05 미도리 전환으로 풀림 → 테스트 씬·테스트 상황(매뉴얼 38장).
-- **이벤트 알림 컴포넌트**: 만들지 않기로 결정.
-- **필드 규칙 "키워드일 때만 보이기"**: 아이템이 조립식으로 결정되어 보류.
-- 아이템 샘플 이전(골드 등 자원은 플레이어 데이터로 두는 방향) — 반영됨(샘플 `player.gold`).
+- 유형 A(매칭큐) 인프라 세부: 리전 · 인스턴스 크기 · 요금 견적.
+- 방 정원 · 자리 정책: 지금 정원은 접속 중인 사람만 세어 돌아온 사람이 정원을 넘길 수 있고, 가짜 인증에서는 이름마다 자리가 쌓인다. 모두 나간 준비된 매치는 `EndMatch` 없이는 닫히지 않고 서버를 켤 때마다 다시 열린다. 추천: 잡아 둔 자리도 정원에 세고, 모두 나간 지 N초면 무승부로 닫는다.
+- Steam 512KB를 넘는 메시지 나누어 보내기: 지금은 보내기 실패를 오류로 알리기만 한다(직접 접속은 32MB까지). 나누기는 Steam이 있어야 시험할 수 있다.
+- Q12 친구 방 참가자의 남는 진행 — 답을 기다렸다(기록 당시 — 다시 확인).
+- 임시 이름 한꺼번에 확인: 확인용 패널 · 샘플, 저장점, 데이터 연결 · 월드 상태 연결, ViewList, 입력(키 바꾸기), 쓸 수 없을 때 글, 가진 쪽, DB 칸 '방이 끝나도 서버에 남김'(가안) 등. 개발자 지시로 "지금 계획이 다 끝난 뒤 한꺼번에" 묻는다 — 그 사이 새로 생긴 가안 이름은 메모리 `naming-and-terms`에 모아 왔다. 확인했는지는 기록이 없다 — 다시 확인한다.
 
-### 7.4 알려진 한계
-- 미리보기 시간 이동은 트윈 효과만 정확(스파인·파티클은 이동 시점에서 처음부터).
-- 다이얼로그 UI의 템플릿 글("로그", "대사 로그")은 UXML에 한국어로 박혀 있다(프로젝트가 바꾸거나 텍스트 키로 대체 필요).
-- 창 모드 스탠딩은 스프라이트 스탠딩만 지원.
+### 5-3. 따로 할 일
+
+- 테스트 씬이 실제 세이브 슬롯에 저장하는 옛 문제.
+
+### 5-4. 보류
+
+- 필드 규칙 "이 키워드일 때만 보이기": 아이템이 조립식(기능 = 필드)으로 결정되어 보류(필요하면 나중에).
+- Block 글자 · `[ShowIf]` · 최솟값을 DB에서 고치기: 보류(개발자 — 그대로 둔다).
+- 시드 출처 옵션: 나중에.
+- 다음 후보 기능 — 장르 · 4게임 시험에서 나온 것 가운데 아직 없는 것(나온 순서):
+  - 게임 안 달력 선택 기능(농장 · RPG) · DB 격자 맵과 Tilemap 굽기 · 일일 · 주기 임무 선택 기능(수집형).
+  - 인벤토리 고정 칸 · 칸 정보 · `ViewList` 오브젝트 풀.
+  - 행동 안 예측(dry-run 행동 직전 이벤트) · `Game.Find` id 색인(성능) · 가중치 표 줄 조건의 '이 줄의 항목'.
+  - 연출이 끝나면 다음 행동을 보내는 자동 진행 부품(가안 `GameView.Autoplay` — 다이얼로그의 자동 진행과는 다르다).
+  - 다이얼로그 모듈: 대사 진행을 행동으로(Undo · 판 저장과 같이) · 이전 대사로 되감기 · 신호 노드가 대화를 멈춤 · 선택지 조건 다시 평가 · 읽은 대사 기록.
+  - Steam 리더보드.
+  - 작은 것: 예시 게임(`Tools/GuideExample`)의 `BuyCard`가 화면에서 가격을 받는 것(규칙이 가격을 읽게 — 가이드 상점 장과 함께) · DB 필드 고르기 창에서 `[키]` 경로 고르기 · `Grid.Path` 대각선의 모서리 지나기 막기 · 고르기 창을 같은 ID(`momoi.choice`)의 DB 항목으로 바꿀 때 뒤로로 닫기 기본값 · `BigNumber.Parse`의 한국어 단위(출력 형식 "ko"는 있다).
+  - 이미 들어간 것은 목록에서 뺐다: 텍스트 틀 숫자 · 시간 서식 · 슬롯을 넘는 저장(프로필 하나 + 판 N칸) · 멀티 '가중치 표에서 고르기'의 답할 플레이어 · 대화 대기열(다이얼로그 한 채널) · Steam 친구 초대.
+- 하지 않기로 한 것(이벤트 알림 컴포넌트 · 방장 이어받기 등)은 `LibraryDev.md` 7-6절. 연습 모드(샌드박스)는 테스트 씬 · 테스트 상황으로 풀렸다. 아이템 샘플의 자원을 플레이어 데이터로 두는 일은 반영됐다(샘플 `player.gold`).
+
+### 5-5. 알려진 한계(기록 당시 — 다시 확인)
+
+- 미리보기 시간 이동은 트윈 효과만 정확하다(스파인 · 파티클은 이동 시점에서 처음부터).
+- 다이얼로그 UI의 템플릿 글("로그", "대사 로그")은 UXML에 한국어로 박혀 있다(프로젝트가 바꾸거나 텍스트 키로 대체).
+- 창 모드 스탠딩은 스프라이트 스탠딩만 지원한다.
 - 대본 워커(시트)는 시간을 보지 않고 효과의 끝 모습만 적용한다.
-- 멀티플레이: FlexMatch·PostgreSQL·Steam 결제 어댑터는 없다(계정 준비 뒤). 방장 이어받기는 하지 않는다.
-- (2026-10-07 버그 점검 4차에서 남긴 것) 부분 취소(이벤트 예약·패시브 주기·상태 효과 끝남의 실패)는 행동 직전 이벤트로 한 번 쓴 트리거를 되살리지 않는다(효과는 취소됨 — 저장점 되돌림 신호가 필요, DB로는 만들 수 없고 프로젝트 코드만) · 숨김으로 바뀐 키는 클라이언트 화면에 마지막 값이 남는다(새로 새지는 않음) · 예전 형식 이름(`GameSystems.`)의 상태 효과 `TickEvent` · 세션을 여러 스레드에서 돌리면 패시브·상태 효과 Block 인스턴스를 나눠 쓴다 · 스프라이트 틀(같은 GUID로 원본 내용을 바꾸면 '모두 다시 굽기'까지 예전 그림 · 되돌린 뒤 남는 PNG · 컴파일·플레이 중 예약한 다시 굽기는 다음 DB 변경 때) · 플레이 중 지운 밸런스 값·가중치 표는 끝날 때까지 남는다 · 자동 시뮬레이션은 `Game.Now`를 고정하지 않는다 · Mirror(부모 참조가 있는 요소를 뺄 때 뒤로 기록이 닿는 그래프 전체를 담는다 · 딕셔너리의 사용자 비교자는 복사·불러오기·받는 쪽에서 기본으로 · `new`로 가린 필드 · 생성 코드 없는 일반 객체는 복사본이 원본과 같은 인스턴스 · 미리 컴파일된 DLL 부모 · `DateTime`은 UTC로 담는다 — Local은 시간대마다 Ticks가 다르다) · `NetClient`는 한 번 쓰고 버린다 · '이벤트 쏘기'는 "1,5"를 15로 읽는다.
-- Architecture.md §13의 옛 미결 항목 중 "ID 형식"은 lowerCamelCase로 해결됨, "asmdef 전환"은 어셈블리 분리로 대부분 해결(심볼 게이트 `GBIBLE_READY`는 옛 시스템 기준), "손상 파일 원본(24개 한글 복구)"은 옛 시스템 관련 기록.
-- 로컬 `legacy` 브랜치는 원격에 없다(옛 시스템은 `master` 이력의 첫 커밋들에 남아 있음).
+- 멀티: FlexMatch · PostgreSQL · Steam 결제 어댑터는 없다(계정 준비 뒤). 방장 이어받기는 하지 않는다.
+- 부분 취소(이벤트 예약 · 패시브 주기 · 상태 효과 끝남의 실패)는 행동 직전 이벤트로 한 번 쓴 트리거를 되살리지 않는다(효과는 취소됨 — 저장점 되돌림 신호가 필요하고 DB로는 만들 수 없어 프로젝트 코드만).
+- 숨김으로 바뀐 키는 클라이언트 화면에 마지막 값이 남는다(새로 새지는 않음).
+- 예전 형식 이름(`GameSystems.`)의 상태 효과 `TickEvent`.
+- 세션을 여러 스레드에서 돌리면 패시브 효과 · 상태 효과 Block 인스턴스를 나눠 쓴다.
+- 스프라이트 틀: 같은 GUID로 원본 내용을 바꾸면 '모두 다시 굽기'까지 예전 그림 · 되돌린 뒤 남는 PNG · 컴파일 · 플레이 중 예약한 다시 굽기는 다음 DB 변경 때.
+- 플레이 중 지운 밸런싱 값 · 가중치 표는 플레이가 끝날 때까지 남는다.
+- 자동 시뮬레이션은 `Game.Now`를 고정하지 않는다.
+- Mirror: 부모 참조가 있는 요소를 뺄 때 뒤로 기록이 닿는 그래프 전체를 담는다 · 딕셔너리의 사용자 비교자는 복사 · 불러오기 · 받는 쪽에서 기본으로 · `new`로 가린 필드 · 생성 코드 없는 일반 객체는 복사본이 원본과 같은 인스턴스 · 미리 컴파일된 DLL 부모 · `DateTime`은 UTC로 담는다(Local은 시간대마다 Ticks가 다르다).
+- `NetClient`는 한 번 쓰고 버린다.
+- '이벤트 쏘기'는 "1,5"를 15로 읽는다.
+- 옛 설계 문서의 미결 항목: "ID 형식"은 lowerCamelCase로 해결, "asmdef 전환"은 어셈블리 분리로 대부분 해결(심볼 게이트 `GBIBLE_READY`는 옛 시스템 기준), "손상 파일 원본(한글 복구)"은 옛 시스템 기록.
+- 로컬 `legacy` 브랜치는 원격에 없다(옛 시스템은 `master` 이력의 첫 커밋들에 남아 있다).
+
+## 6. 지난 흐름 요약
+
+자세한 것은 git log와 `CHANGELOG.md`.
+
+- **2026-09 말**: 첫 라이브러리 → 엔진 독립 코어로 재구성 → 모니터 · 상세 패널 · 디자인 시스템 → 플레이어 데이터 저장소와 행동(Undo 통일 · 판 저장) → 필드 경로 · 탐색기 · DB → 식별자 개편(키워드 · 플레이어 데이터) → DB 구조 개편(09-30) → 다국어.
+- **2026-10 초**: 다이얼로그 · 오디오 · 내 코드 범위 · 기능 조립. 이름을 Momoi Project / `GBible`로(10-02). **미도리 전환**(10-05 — AI가 코드를 쓰고 개발자는 읽고 · 바꾸고 · 시험). 장르 6종 · 4게임 시험으로 기믹 문법 보강(10-04~05). 범위 정리(10-06 — UI · 카메라 등은 프로젝트에서, 도움말 지움) · 멀티 구현(10-06).
+- **2026-10 중순**: 버그 점검 · 메뉴 정리 · 메뉴얼 다듬기 · 프리팹 · 칸 맵 · 기억 없는 세션 시뮬레이션(Q1~Q14) · 멀티 데이터 귀속 · 다이얼로그 한 채널 · 규칙의 세기(10-16~17). UI 키트 · 게이지 · UI 연출(10-12~16).
+- **2026-10 말**: 0.2.0~0.5.0 배포(10-21~26) — 기본 글꼴, 대화로 GBible 업데이트(깃 관계자), 설치 방식(서브모듈).
+- **2026-12**: AI 문서 리뉴얼(3절의 구조) · 전체 가볍게 하기 · UI 디자인 지침에서 크기 · 위치 · 모양 규칙을 뺌 — 0.6.0 배포(12-05).

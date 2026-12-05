@@ -1,10 +1,10 @@
 # GBible 업데이트 기록
 
-GBible을 쓰는 모든 프로젝트의 AI가 **세션을 시작할 때** 읽는 곳이다(진행 매뉴얼 `Documentation~/AI/ProjectFlow.md` 14절). 프로젝트의 결정 기록(`Docs/Decisions.md` 'GBible' 절)에 적힌 **적용한 버전**보다 새 항목을 오래된 것부터 읽고, '알아 둘 것'을 숙지하고 '프로젝트에서 할 일'을 한 뒤 세션 일을 이어 간다.
+GBible을 쓰는 모든 프로젝트의 AI가 **세션을 시작할 때** 읽는 곳이다(`Documentation~/AI/Maintain/GBibleUpdate.md` 2절). 프로젝트의 결정 기록(`Docs/Decisions.md` 'GBible' 절)에 적힌 **적용한 버전**보다 새 항목을 오래된 것부터 읽고, '알아 둘 것'을 숙지하고 '프로젝트에서 할 일'을 한 뒤 세션 일을 이어 간다.
 
-## 쓰는 법(GBible을 고칠 때 — HANDOVER 3.2 · 진행 매뉴얼 14-3)
+## 쓰는 법(GBible을 고칠 때 — `Documentation~/AI/Maintain/GBibleUpdate.md` 4 · 5절)
 
-라이브러리 세션이든, 깃 관계자가 게임 프로젝트 세션에서 대화로 업데이트를 말한 때(서브모듈 `Packages/com.momoi.gbible`, 진행 매뉴얼 14-3)든 순서는 같다.
+라이브러리 세션이든, 깃 관계자가 게임 프로젝트 세션에서 대화로 업데이트를 말한 때(서브모듈 `Packages/com.momoi.gbible`, `Maintain/GBibleUpdate.md` 4절)든 순서는 같다.
 
 1. **먼저 적는다**: 고치기 전에 맨 위 '다음 배포'에 무엇을 왜 바꾸는지 적는다(게임 프로젝트의 수정 요청이면 그 요청 줄을 옮긴다).
 2. **고친다**: 코드 · 문서 · 테스트, 실험실(UITemplateLab) 또는 그 게임 프로젝트의 Unity로 확인.
@@ -20,7 +20,55 @@ GBible을 쓰는 모든 프로젝트의 AI가 **세션을 시작할 때** 읽는
 
 ## 다음 배포
 
-(아직 없음)
+(없음)
+
+## 0.6.0 — 2026-12-05
+
+**바뀐 것**
+- **AI 문서를 전부 다시 썼다**(문서 리뉴얼). 네 갈래로 나눴다 — 늘 읽는 목차 `AI/Index.md` 하나 · 첫 프로젝트 단계 `AI/Start/` · 그 뒤의 요청 · 변경 · 업데이트 `AI/Maintain/` · 기능별 `AI/Modules/`. 기술 규칙은 그대로 옮겼고 설명 · 예제 · 이력을 줄였다.
+- CLAUDE.md 칸은 세 줄 + `@…/AI/Index.md` 하나만 불러온다(전에는 메뉴얼 지도 + 프로젝트 관례 전체). 코드 작업을 시작할 때 `Modules/Core.md`를 한 번 읽는다.
+- 옛 문서를 지웠다: `Documentation~/Manual/` · `AI/BuildGuide/` · `AI/DryRuns/` · `AI/ProjectFlow.md` · `ProjectConventions.md` · `Reference.md` · `ManualMap.md` · `PlanningSpecGuide.md` · `NamingGuide.md` · `GimmickCatalog.md` · `Multiplayer.md` · `UiGuide.md` · `PlanningSpec-CardDungeon.md` · 패키지 `Documentation~/`의 `Architecture.md` · `Coding.md` · `CodingSyntax.md` · `Review.md` 등. 명세서 빈 양식은 `AI/Templates/PlanningSpec.md`로 옮겼다.
+- **문서 전체를 가볍게 줄였다**(개발자 지시 — 당연한 것은 AI가 판단한다. 가볍되 핵심은 남긴다):
+  - 뺀 것: 상식 수준의 규칙 · 세부 절차와 양식 강제(질문마다 여섯 칸 · 열린 결정 수 세기 등) · 여러 문서에 되풀이되던 규칙(집 한 곳에만 남김 — 공통 기술 규칙은 `Modules/Core.md` 1절, 질문 · 결정 기록은 `Start/Flow.md`, 박자는 `Core.md` 10절) · 본문을 되풀이하던 '주의할 점' 줄 · 긴 이유와 겹치는 예시.
+  - 남긴 것: API 이름 · 서명 · 칸 표 · 동작 서술 · 어기면 깨지는 함정 · 역할과 결정 기록의 뼈대. API 이름은 문서에서 사라지지 않았다.
+  - 모듈 문서의 1절은 이제 그 기능만의 규칙만 담는다(공통 규칙은 `Core.md` 1절). 모듈 문서는 그 기능을 처음 쓸 때 읽는다.
+  - 바로잡은 사실: 조건 감시는 등록할 때 이미 참이어도 발동하지 않는다(값이 바뀌거나 `Watcher.EvaluateAll()` 때 — `Triggers-Outcomes.md` 4-1) · 열린 대사 중의 '다이얼로그 재생'은 다른 행동이 연 것이면 끼어든다(`Dialogue.md` 4-4 · 5-1) · 구조체 이벤트는 쏠 수 있지만 멀티에서 클라이언트에 보내지 않는다(`Core.md` 1절) · 장르 표의 자리는 `Actions-Time.md` 9절.
+- **화면 규칙이 바뀌었다**(`Modules/UI-Design.md`):
+  - 크기 · 위치 · 세부 모양(둥글림 여부와 크기 · 자름 · 색)은 더 이상 지침이 아니다. 크기 표 · 색과 면 표 · 패널 중첩 한계 · 화면 자리 표 · 선 포인트 수치 · 움직임 시간 같은 디자인 규칙을 모두 뺐다. UI 키트 · 견본 · 기본 화면에 든 값은 예시이고 프로젝트마다 바뀐다. 예외는 글이다 — 글 크기 단계와 글꼴 속성(굵기 · 자간)은 3-3의 표를 그대로 쓴다.
+  - 디자인 전제 다섯 가지가 생겼다(지키면 좋은 것 — 필수가 아니다): 정보의 우선순위대로 강조 · 여백이 먼저 · 글과 목록이 많은 화면은 중요한 것만 보이고 나머지는 넘어가서 · 패널 계층은 얕게 · 인게임이나 일러스트 배경 위의 UI는 패널로 감싼다. 나머지는 AI가 판단한다.
+  - 장식(`KitAccent` · `KitOutline` · `KitFx` 등)은 개발자가 지시하거나 참고 그림에 있을 때만 넣는다. 견본을 옮길 때도 견본에 든 장식은 뺀다.
+  - 개발자는 화면마다 텍스트 설명이나 참고 그림을 선택으로 준다. 주면 그대로 만들고, 없으면 AI가 글로 쓴 배치 안을 한두 개 내고 고른 대로 만든다.
+  - 기술 규칙(UXML · USS · 화면 코드의 문법과 함정)은 그대로다 — 3절.
+  - DB › 화면 '뒷배경'의 선택지 이름과 설명에서 쓰임 제한을 뺐다(`일반 배경(뒤 장면이 그대로)` · `블러(뒤를 흐리게)` · `UI 배경(화면 전체를 덮음)`). 동작은 그대로다.
+- 멀티: 친구 방도 '방이 끝나도 서버에 남김' 값이 남는다(그 방장 컴퓨터의 파일에) — 옛 문서의 "남길 방법이 없다"는 서술을 코드에 맞게 고쳤다(`Modules/Multiplayer.md` 1절 18 · 4절).
+- 인계 문서 `HANDOVER.md`를 지금 상태만 남기고 다시 썼다(옛 내용은 git 이력).
+
+**알아 둘 것**
+- 이 항목보다 오래된 항목이 가리키는 옛 문서 이름은 아래로 읽는다.
+
+  | 옛 문서 | 새 문서 |
+  |---|---|
+  | 진행 매뉴얼(`ProjectFlow.md`) 0~7 · 13절 | `Start/Flow.md` · `Start/Absorb.md` · `Start/Systems.md` · `Start/ScreensSamples.md` |
+  | 진행 매뉴얼 8~12절 | `Maintain/Requests.md` · `Maintain/Changes.md` |
+  | 진행 매뉴얼 14절 · 업데이트 절차 | `Maintain/GBibleUpdate.md` |
+  | 프로젝트 관례 · 참조(`Reference.md`) · 메뉴얼 지도 | `Modules/Core.md`(지도는 2절) · `Index.md` |
+  | 명세서 읽는 법 | `Start/SpecGuide.md` |
+  | 명명 가이드라인 · 기믹 목록 · UI 가이드 · `Multiplayer.md` | `Modules/Naming.md` · `Gimmicks.md` · `UI-Design.md` · `Multiplayer.md` |
+  | 매뉴얼 01 · 03 · 04 · 05장 / 02 · 07 · 33장 | `Modules/Data.md` / `Actions-Time.md` |
+  | 매뉴얼 10~13장 / 14 · 15 · 30장 | `Modules/Triggers-Outcomes.md` / `Progress-Balance.md` |
+  | 매뉴얼 16 · 28장 / 29장 / 17장 | `Modules/Stats-Abilities.md` / `Statuses-Choices.md` / `Custom-Features.md` |
+  | 매뉴얼 06 · 31장 / 20장 / 21 · 22 · 27장 | `Modules/Save-Settings.md` / `Setup.md` / `DB-Editor.md` |
+  | 매뉴얼 32장 / 35장 / 23장 / 24장 / 25장 / 26장 | `Modules/View-Scenes.md` / `UI-Screens.md` / `Text.md` / `Dialogue.md` / `Inventory.md` / `Audio.md` |
+  | 매뉴얼 36 · 37장 / 38 · 39장 / 40장 / 34장 | `Modules/Grid-Placement.md` / `Testing-Assets.md` / `Multiplayer.md` / `Steam.md` |
+  | `HANDOVER.md` 3.2 · `Architecture.md` · `Coding.md` | `Maintain/LibraryDev.md` |
+
+- 질문 규칙이 가벼워졌다(`Start/Flow.md` 6절): 선택지와 추천(이유 한 줄)을 붙여 묻고, 뒤집기 비용이 큰 것부터 하나씩, 선택지는 게임 안에서 무엇이 달라지는지로 말한다. 질문마다 여섯 칸 · 열린 결정 수 세기는 없어졌다.
+- 다시 읽을 문서: `Index.md` 전체 · 지금 단계의 `Start/` 또는 `Maintain/` 문서 · 코드 작업 전 `Modules/Core.md` · 화면 작업 전 `Modules/UI-Design.md`(1 · 2절이 새로 바뀐 곳).
+
+**프로젝트에서 할 일**
+- CLAUDE.md 칸과 `.claude/skills/think-momoi/SKILL.md`: 에디터를 열 때 저절로 맞춰진다(바로 맞추려면 메뉴 'MomoiProject › 개발 › Claude Code 파일 지금 맞추기'). 확인: CLAUDE.md 칸에 `Documentation~/AI/Index.md`를 불러오는 줄이 있다.
+- `Docs/Decisions.md` · `Docs/PlanningSpec.md` · 프로젝트 코드 주석에 옛 문서 이름("진행 매뉴얼 5-3" · "관례 18절" · "매뉴얼 35장")이 적혀 있으면 그대로 둔다(위 표로 읽는다). 새로 적는 것부터 새 이름을 쓴다.
+- 이미 만든 화면: 고치지 않는다. 옛 크기 · 모양 규칙에 맞춰 둔 값은 그대로 두어도 되고, 개발자가 바꾸라고 하면 바꾼다.
 
 ## 0.5.0 — 2026-10-26
 

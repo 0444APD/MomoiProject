@@ -1,5 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <!-- 견본 · 패널 모양 4가지(직각 · 약간 둥근 · 모서리 자름 · 알약)와 면 색. 패널 면 = 단색 + 아주 옅은 조각(KitPanel). 변칙은 선 · 둥글기 · 각으로만(UiGuide 3-1) -->
+    <!-- 견본 · 패널 모양 4가지(직각 · 약간 둥근 · 모서리 자름 · 알약)와 면 색. 패널 면 = 단색 + 아주 옅은 조각(KitPanel). 변칙은 선 · 둥글기 · 각으로만(UI-Design) -->
     <ui:VisualElement class="kit-fill" picking-mode="Ignore">
         <MomoiProject.KitPanel shape="Square" pattern="Shards" seed="12" pieces="21" class="kit-fill kit-pn-paper kit-pn-faint" picking-mode="Ignore" />
         <ui:VisualElement class="kit-center" picking-mode="Ignore">

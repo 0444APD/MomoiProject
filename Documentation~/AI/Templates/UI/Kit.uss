@@ -53,7 +53,7 @@
     --kit-number-shadow: rgba(0, 0, 0, 0.45);
 }
 
-/* ── 글 단계(UiGuide 2-4) ── */
+/* ── 글 단계(UI-Design) ── */
 .kit-t-display { font-size: 44px; -unity-font-style: bold; }
 .kit-t-title { font-size: 28px; -unity-font-style: bold; }
 .kit-t-heading { font-size: 20px; -unity-font-style: bold; }
@@ -253,7 +253,7 @@
 .kit-fx { position: absolute; left: 0; top: 0; right: 0; bottom: 0; filter: drop-shadow(0px 0px 6px rgba(255, 214, 140, 0.85)); --fx-core: var(--kit-fx-core); --fx-color: var(--kit-fx-color); --fx-ring: var(--kit-fx-core); --fx-rays: var(--kit-fx-rays); --fx-glow: var(--kit-fx-glow); }   /* filter의 빛 색은 변수가 닿지 않아 여기서 함께 바꾼다 */
 .kit-sheen { position: absolute; left: 0; top: 0; right: 0; bottom: 0; --sheen-color: var(--kit-sheen); }
 
-/* ── 게이지(KitGauge — 슬라이더): 체력 · 마나 · 경험치 · 로딩 · 버프 지속은 모두 이 하나로(개발자 2026-10-15). 장면 위에 판 없이 놓는다(UiGuide 3-1 · 3-7).
+/* ── 게이지(KitGauge — 슬라이더): 체력 · 마나 · 경험치 · 로딩 · 버프 지속은 모두 이 하나로(개발자 2026-10-15). 장면 위에 판 없이 놓는다(UI-Design).
    모양 · 종류 · 틀 · 색 · 특수는 속성(shape · kind · frame Flush · Inset · color · end-color · track-color · loss-color · gain-color · gradient · glow) — 둥근 모양은 쓰지 않는다.
    여기서는 크기(굵기 = 기본 12 · --thin 6 · --thick 20, 원형 = 72 정사각)와 기본 색만 ── */
 .kit-gauge { height: 12px; min-width: 40px; --gauge-fill: var(--kit-gauge-fill); --gauge-track: var(--kit-gauge-track); --gauge-tick: var(--kit-gauge-tick); --gauge-preview: var(--kit-gauge-preview); }

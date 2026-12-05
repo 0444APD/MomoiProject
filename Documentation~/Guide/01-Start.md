@@ -23,4 +23,4 @@
 ## 더 보기
 
 - 진행 단계 전체: [02장](02-WorkingWithAI.md)
-- 시작 설정·기능 활성화: 매뉴얼 [20장](../Manual/20-Setup.md)
+- 시작 설정·기능 활성화: AI 문서 [Setup](../AI/Modules/Setup.md)

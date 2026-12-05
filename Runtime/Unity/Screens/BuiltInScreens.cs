@@ -61,7 +61,7 @@ namespace GBible
             return time.TotalHours >= 1 ? $"{(int)time.TotalHours}:{time.Minutes:00}:{time.Seconds:00}" : $"{time.Minutes}:{time.Seconds:00}";
         }
 
-        // 나눈 화면(UI 배경 위 — UiGuide 2-3 · UI 키트 견본 SplitScreen): 왼쪽 위 제목 · 오른쪽 위 닫기 · 왼쪽 목록(배경 위 글, 고른 것만 검정 판) ·
+        // 나눈 화면(UI 배경 위 — UI-Design · UI 키트 견본 SplitScreen): 왼쪽 위 제목 · 오른쪽 위 닫기 · 왼쪽 목록(배경 위 글, 고른 것만 검정 판) ·
         // 오른쪽 틀(검정 틀 → 종이 안판 — 2중첩, 머리 띠 선 하나 · 아래 버튼 줄). 정보가 많은 기본 화면(설정 · 세이브 슬롯)이 쓴다.
         public static SplitLayout Split(VisualElement root, string title, Action close)
         {

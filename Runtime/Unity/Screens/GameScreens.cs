@@ -133,7 +133,7 @@ namespace GBible
             var backdropKind = data?.backdrop ?? spec.Value.backdrop;
             if (block || backdropKind != ScreenBackdrop.Plain)
             {
-                // 뒷배경(UiGuide 3-1): 일반 = 투명(장면이 그대로) · 블러 = 흐림 + 아주 옅게 어둡게(알림만) · UI 배경 = 화면 전체 단색. 입력을 막는 화면이면 아래를 누르지 못하게 덮는다.
+                // 뒷배경(UI-Design): 일반 = 투명(장면이 그대로) · 블러 = 흐림 + 아주 옅게 어둡게(알림만) · UI 배경 = 화면 전체 단색. 입력을 막는 화면이면 아래를 누르지 못하게 덮는다.
                 var backdrop = new VisualElement();
                 backdrop.AddToClassList("momoi-backdrop");
                 backdrop.AddToClassList(backdropKind == ScreenBackdrop.Blur ? "momoi-backdrop--blur" : backdropKind == ScreenBackdrop.Ui ? "momoi-backdrop--ui" : "momoi-backdrop--plain");
@@ -143,7 +143,7 @@ namespace GBible
             }
             host.Add(tree);
             _layers[(int)layer].Add(host);
-            ScreenMotion.Enter(host);   // 짧게 나타나기(UiGuide 3-5)
+            ScreenMotion.Enter(host);   // 짧게 나타나기(UI-Design)
 
             var entry = new Entry
             {
@@ -405,7 +405,7 @@ namespace GBible
                 catch (Exception e) { Debug.LogException(e); }
             }
             foreach (var (button, handler) in clicks) button.clicked -= handler;
-            ScreenMotion.Leave(entry.Host);   // 짧게 사라진 뒤 떼어 낸다(UiGuide 3-5)
+            ScreenMotion.Leave(entry.Host);   // 짧게 사라진 뒤 떼어 낸다(UI-Design)
             // 다시 열렸으면 열림 표시·시간 멈춤은 새 열림의 것이다(같은 이유 글자로 멈췄으니 여기서 풀면 새 화면이 열린 채 시간이 흐른다).
             if (!reopened)
             {
@@ -617,7 +617,7 @@ namespace GBible
             }
         }
 
-        // 기본 화면의 뒷배경(개발자 2026-10-13, UiGuide 3-1): 확인 = 블러(알림성) · 고르기 · 일시정지 = 일반 · 설정 · 세이브 슬롯 = UI 배경(나눈 화면 — ScreenUi.Split).
+        // 기본 화면의 뒷배경(UI-Design): 확인 = 블러 · 고르기 · 일시정지 = 일반 · 설정 · 세이브 슬롯 = UI 배경(나눈 화면 — ScreenUi.Split).
         static (ScreenLayer layer, bool closeOnBack, bool pause, bool block, ScreenBackdrop backdrop)? BuiltInSpec(string id)
         {
             switch (id)

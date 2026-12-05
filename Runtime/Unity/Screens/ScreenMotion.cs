@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace GBible
 {
-    // 화면 움직임(AI/UiGuide.md 3-5): 씬 전환을 뺀 모든 움직임은 짧게 한 모양으로 — 패널은 InSeconds에 나타나고 OutSeconds에 사라진다.
+    // 화면 움직임(AI/Modules/UI-Design.md): 씬 전환을 뺀 모든 움직임은 짧게 한 모양으로 — 패널은 InSeconds에 나타나고 OutSeconds에 사라진다.
     // 나타날 때는 투명도 0→100%와 함께 짧은 거리(Distance px)를 옆·아래에서 제자리로, 사라질 때는 투명도만(미끄러지지 않음). 모양(시간·거리)은 Screens.uss의 움직임 클래스가 정하고,
     // 이 클래스는 그 클래스를 붙였다 떼는 순서만 맡는다(USS의 시간과 같은 값을 쓴다).
     //   화면 전체: GameScreens가 열 때 Enter, 닫을 때 Leave를 부른다(창·팝업·바탕 모두. 알림은 따로).

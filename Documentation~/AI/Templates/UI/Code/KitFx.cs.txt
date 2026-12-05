@@ -9,7 +9,7 @@
 //   KitGlow: 빛 번짐 — Set(한 겹) · Neon(두 겹: 가까운 빛 진하게 + 넓은 번짐 옅게 = 자체 발광) · Flash(확 빛났다 잦아듦) · Pulse(숨쉬기) · Clear.
 //   KitSheen: 훑는 빛(카드 안에 class="kit-sheen"으로 깔고 Play — 카드에 overflow: hidden). 색 --sheen-color.
 //   KitTween: 연출의 시간 흐름 — Run(owner, 초, t => …, 끝, 느리게).
-// 패널 자체는 매트 · 플랫 그대로 — 빛 · 파티클은 순간 연출에만(UiGuide 3-5). 메시는 시계 방향 삼각형만 그려진다.
+// 패널 자체는 매트 · 플랫 그대로 — 빛 · 파티클은 순간 연출에만(UI-Design). 메시는 시계 방향 삼각형만 그려진다.
 // 느리게 보기: KitFx.Slowdown(2면 두 배 느리게) — 묶음 연출 · 불티 모두 따른다.
 using System.Collections.Generic;
 using UnityEngine;

@@ -10,12 +10,12 @@ namespace GBible.EditorTools
 {
     // Claude Code 파일: 시작 설정이 만들고, 에디터를 열 때마다 패키지 경로·템플릿이 바뀌었으면 다시 맞춘다.
     //   CLAUDE.md                          — 표시한 칸(MomoiProject:begin~end)만 다시 쓴다. 칸 밖에 사람이 쓴 것은 그대로.
-    //                                        관례·참조 문서를 @가져오기로 불러온다(패키지 경로는 설치 방식마다 달라 여기서 채운다).
+    //                                        상시 목차(AI/Index.md) 하나를 @가져오기로 불러온다(패키지 경로는 설치 방식마다 달라 여기서 채운다).
     //   .claude/skills/think-momoi/SKILL.md — 스킬 /think-momoi(시스템 모드·콘텐츠 모드)
     //   .claude/hooks/compile-check.ps1    — 컴파일 검사(패키지 Tools~에서 복사)
     //   .claude/settings.json              — Stop 훅 한 줄(이미 있으면 그대로, 다른 설정은 건드리지 않는다)
     //   Docs/PlanningSpec.md               — 기획 명세서 양식(없을 때만)
-    //   Docs/Decisions.md                  — 결정 기록(없을 때만, 진행 매뉴얼 ProjectFlow.md 2절)
+    //   Docs/Decisions.md                  — 결정 기록(없을 때만, AI/Start/Flow.md 5절)
     // 템플릿: 패키지 Documentation~/AI/Templates({{GBIBLE}} = 프로젝트에서 본 패키지 경로).
     public static class ClaudeFiles
     {
@@ -126,7 +126,7 @@ namespace GBible.EditorTools
             }
 
             var spec = Path.Combine(ProjectRoot, "Docs", "PlanningSpec.md");
-            var specTemplate = Path.Combine(package, "Documentation~", "AI", "PlanningSpec.md");
+            var specTemplate = Path.Combine(templates, "PlanningSpec.md");
             if (!File.Exists(spec) && File.Exists(specTemplate))
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(spec));

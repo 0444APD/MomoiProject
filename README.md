@@ -2,7 +2,7 @@
 
 팀 공용 게임 시스템 라이브러리. 어느 Unity 프로젝트에 넣어도 독립적으로 동작하고, 요소 추가·조건·보상은 전용 에디터에서 메뉴 선택과 숫자 입력만으로 만든다.
 
-**기능별 사용법과 코드 예제는 [`Documentation~/Manual/00-Index.md`](Documentation~/Manual/00-Index.md)(매뉴얼)부터 본다.** **프로젝트를 진행하는 순서와 판단 기준은 [`Documentation~/Guide/00-Index.md`](Documentation~/Guide/00-Index.md)(프로그래머 가이드).** 설계와 결정 사항은 [`Documentation~/Architecture.md`](Documentation~/Architecture.md)에 있다. 구현이 문서와 달라지면 문서를 먼저 고친다.
+**AI 문서의 목차는 [`Documentation~/AI/Index.md`](Documentation~/AI/Index.md)다** — 첫 프로젝트 단계(`Start/`) · 유지보수(`Maintain/`) · 기능별 사용법과 코드 예제(`Modules/`, 지도는 [`Modules/Core.md`](Documentation~/AI/Modules/Core.md) 2절). **사람이 읽는 운영 가이드는 [`Documentation~/Guide/00-Index.md`](Documentation~/Guide/00-Index.md).** 설계와 결정 사항은 [`Documentation~/AI/Maintain/LibraryDev.md`](Documentation~/AI/Maintain/LibraryDev.md)에 있다. 구현이 문서와 달라지면 문서를 먼저 고친다.
 
 **처음 이어받는 사람은 [`HANDOVER.md`](HANDOVER.md)부터 읽는다**: 모든 기능 설명, 설계 철학, 작업 규칙, 개발 흐름, 진행 중·앞으로의 안건, 미해결·보류 사항.
 
@@ -13,7 +13,7 @@
 - Unity 6 (6000.6.3f1에서 검증)
 - 외부 에셋 의존 없음(Odin Inspector, DOTween을 쓰지 않는다). 함께 필요한 Unity 패키지 `com.unity.nuget.mono-cecil`은 `package.json`의 의존성이라 저절로 들어온다.
 - git(설치 · 업데이트에 쓴다).
-- 함께 넣은 글꼴: Pretendard(Regular · SemiBold · Bold — SIL Open Font License 1.1, `Fonts/Pretendard/LICENSE.txt`). 원본 그대로 두며, 화면 · 다이얼로그의 기본 글꼴이다(매뉴얼 35장 2-7).
+- 함께 넣은 글꼴: Pretendard(Regular · SemiBold · Bold — SIL Open Font License 1.1, `Fonts/Pretendard/LICENSE.txt`). 원본 그대로 두며, 화면 · 다이얼로그의 기본 글꼴이다(`Documentation~/AI/Modules/UI-Design.md` 3-3).
 
 ## 설치
 
@@ -30,9 +30,9 @@ git submodule add https://github.com/0444APD/MomoiProject.git Packages/com.momoi
 ```
 
 - Package Manager의 'git URL로 추가'는 쓰지 않는다 — 그렇게 넣으면 패키지가 `Library/PackageCache/com.momoi.gbible@<해시>`에 읽기 전용으로 들어가, AI가 CLAUDE.md를 따라 읽는 문서 경로가 업데이트마다 바뀌고(`Library`는 git에 올리지 않는 폴더다) 패키지를 고칠 수도 없다.
-- 그다음 Unity로 열면 **시작 설정** 창이 뜬다(매뉴얼 20장 1절).
-- 업데이트: `Packages/com.momoi.gbible`에서 `git pull`(서브모듈이면 게임 저장소에서 `git submodule update --remote Packages/com.momoi.gbible` 뒤 커밋). 받은 뒤 Unity를 앞으로 가져오면 다시 컴파일된다. 프로젝트의 AI가 세션을 시작할 때마다 받기 · 버전 비교를 하고, 새 버전이면 [`CHANGELOG.md`](CHANGELOG.md)(업데이트 기록)의 '알아 둘 것' · '프로젝트에서 할 일'을 처리한 뒤 이어 간다(진행 매뉴얼 14절).
-- 고치기(깃 관계자 — 이 저장소에 푸시할 수 있는 사람): 게임 프로젝트 세션에서 AI에게 대화로 GBible 업데이트를 말하면, AI가 그 프로젝트의 서브모듈 `Packages/com.momoi.gbible`에서 업데이트 기록 '쓰는 법' 순서대로 고치고, 전부 마치면 커밋 · 푸시까지 한다. 커밋 작성자는 업데이트를 하는 사람의 git 이름이다(진행 매뉴얼 14-3).
+- 그다음 Unity로 열면 **시작 설정** 창이 뜬다(`Documentation~/AI/Modules/Setup.md` 2절).
+- 업데이트: `Packages/com.momoi.gbible`에서 `git pull`(서브모듈이면 게임 저장소에서 `git submodule update --remote Packages/com.momoi.gbible` 뒤 커밋). 받은 뒤 Unity를 앞으로 가져오면 다시 컴파일된다. 프로젝트의 AI가 세션을 시작할 때마다 받기 · 버전 비교를 하고, 새 버전이면 [`CHANGELOG.md`](CHANGELOG.md)(업데이트 기록)의 '알아 둘 것' · '프로젝트에서 할 일'을 처리한 뒤 이어 간다(`Documentation~/AI/Maintain/GBibleUpdate.md` 2절).
+- 고치기(깃 관계자 — 이 저장소에 푸시할 수 있는 사람): 게임 프로젝트 세션에서 AI에게 대화로 GBible 업데이트를 말하면, AI가 그 프로젝트의 서브모듈 `Packages/com.momoi.gbible`에서 업데이트 기록 '쓰는 법' 순서대로 고치고, 전부 마치면 커밋 · 푸시까지 한다. 커밋 작성자는 업데이트를 하는 사람의 git 이름이다(`Documentation~/AI/Maintain/GBibleUpdate.md` 4절).
 
 ## 구조
 
@@ -58,7 +58,7 @@ git submodule add https://github.com/0444APD/MomoiProject.git Packages/com.momoi
 | 다이얼로그 UI 템플릿(메뉴 없음 — AI가 `DialogueTemplate.Create()`) | 모든 기능이 연결된 다이얼로그 화면 한 벌(프리팹·UXML·USS·모션·패널 설정). UI Toolkit, 요소는 이름 규격으로 연결(인스펙터에서 확인), 애니메이션은 USS 상태 클래스 + UI 모션 에셋. 스탠딩은 스프라이트·스파인. |
 | **MomoiProject → 오디오** | 채널(전체·브금·목소리·효과음·UI) 음량, 클립 미리 듣기(채널별 방식 그대로), 지금 나는 소리, 오디오 설정. 오디오 클립 우클릭 › MomoiProject › 오디오 재생. 코드: `GameAudio.PlayBgm/PlayVoice/PlaySfx/PlayUi`. 자세히: `Documentation~/Audio.md` |
 | **MomoiProject → 다국어** | 시트 내보내기·가져오기(CSV, 머리줄 이름으로 읽음), 번역 검사(문법·누락·값·용어·태그 차이). 설정(지원 언어·대체 순서·언어별 표)은 시작 설정이 만들고, DB 이름 키 채우기는 AI가 `TextSheetTools.FillCodexNames`로. 자세히: `Documentation~/Localization.md` |
-| **MomoiProject → 에셋 관리** | 넣을 에셋 · 가져오기 · 바꾸기 · 안 쓰는 것 · 폴더 정돈(매뉴얼 39장) |
+| **MomoiProject → 에셋 관리** | 넣을 에셋 · 가져오기 · 바꾸기 · 안 쓰는 것 · 폴더 정돈(`Documentation~/AI/Modules/Testing-Assets.md` 7절) |
 | **MomoiProject → 테스트 씬 열기** | 테스트 씬(AI가 `TestSceneSetup.Ensure`로 만든다)을 연다 |
 | MomoiProject → 개발 | 드물게 쓰는 것: 시작 설정 · 출시됨(저장 호환 유지) · DB 반영 스크립트 모두 다시 돌리기 · 바로 적용 · Claude Code 파일 지금 맞추기 · 맞추지 않기 · 처음 상태로 되돌리기 · 지금 상태를 처음 상태로 기록 · 구조 편집 열기(라이브러리 개발용) · 창 탭 막대 숨기기 |
 
@@ -107,7 +107,7 @@ git submodule add https://github.com/0444APD/MomoiProject.git Packages/com.momoi
 - **스프라이트 틀.** 용도마다 틀 파일 하나(예: 아이템 이미지)에 크기 표(아이콘 128×128, 카드 256×384 …)를 적고, 클래스 상세에서 스프라이트 필드에 틀과 미리보기 크기를 연결한다. 그 필드나 틀 인스펙터에 원본 일러를 넣으면 맞춤 창이 떠서 한 번 중심(클릭)·배율(휠)을 잡으면 틀의 모든 크기가 한꺼번에 구워진다(GPU, 원본 읽기 권한 불필요, `Sprites/틀/크기/원본_GUID_크기.png`). 여럿을 끌어 놓으면 지금 맞춤으로 모두 굽는다. 특정 크기만 따로 잡는 예외 촬영은 영구 기록되고, 크기를 바꾸면 자동으로 다시 구우며 예외는 '확인 필요'로 표시된다. 크기를 빼면 구운 이미지는 `MomoiProjectBackups`로 옮긴다. 목록·카드·데이터 보기는 미리보기 크기로 보인다. 게임 코드: `SpriteSpecs.Get(원본, GameIds.SpriteSize.Item.Icon)`.
 - **기능 조립(아이템 등).** 종류별로 상속하지 않고 한 클래스에 `[SerializeReference] List<기능>`을 두고 기능 클래스(장착·사용·겹침…)을 붙인다. 한 아이템에 여러 기능이 함께 붙고, 동작은 각 기능 클래스가 가진다. 코드는 종류가 아니라 기능을 묻는다: `item.features.GetFeature<Consumable>()`·`HasFeature<T>()`. 규칙(한 번만·함께 못 붙음·먼저 있어야 함)은 `[FeatureRule]`, 검사는 `Features.Validate`(DB 검증). 상세 창에서는 블록처럼 더하고 뺀다. 예시: 인벤토리 시스템의 아이템(`ItemData`).
 - **다국어 텍스트.** 어디서든 `Texts.Get("키", ("값", 3))`으로 현재 언어의 최종 글자를 받는다. 문장 틀은 ICU MessageFormat(복수·선택·숫자·날짜) + 한국어 조사 `{item:을}` + 용어 `[[burn:이]]`(키워드의 스타일·아이콘으로 꾸밈). 언어는 `GameLanguage.Set("en")`, 화면 글자는 `LocalizedText`. 자세히: `Documentation~/Localization.md`
-- 자세한 사용법: `Documentation~/PlayerDataStore.md`
+- 자세한 사용법: `Documentation~/AI/Modules/Data.md`
 - **모든 변화는 통합 기록(Journal)에 원인과 함께 남는다.** 모니터에서 보상 한 줄을 선택하면 그 원인 행동까지 거슬러 올라간다.
 - 싱글 게임은 `GBibleRuntime.Session` 하나를 쓴다. 멀티플레이·테스트는 `new GameSession(...)`으로 독립 세션을 만든다.
 

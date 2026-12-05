@@ -61,5 +61,5 @@
 
 ## 더 보기
 
-- 에셋 관리: 매뉴얼 [39장](../Manual/39-Assets.md)(스파인 들이기는 5절)
-- 스프라이트 틀: 매뉴얼 [27장](../Manual/27-Field-Rules-Sprites.md)
+- 에셋 관리: AI 문서 [Testing-Assets](../AI/Modules/Testing-Assets.md) 7절(스파인 들이기는 8절)
+- 스프라이트 틀: AI 문서 [DB-Editor](../AI/Modules/DB-Editor.md)

@@ -1,5 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <!-- 견본 · 뒷배경 2 블러 앞 알림(DB › 화면: 층 팝업 · 뒷배경 블러). 알림성 정보만 — 흐림은 GBible이 화면 뒤에 깐다(일반 UI에는 쓰지 않는다).
+    <!-- 견본 · 뒷배경 2 블러 앞 알림(DB › 화면: 층 팝업 · 뒷배경 블러). 흐림은 GBible이 화면 뒤에 깐다.
          종이 판(약간 둥근, 오른쪽 아래만 크게) + 안쪽 얇은 선 + 원 표지. 버튼은 종이 판 위라 검정 -->
     <ui:VisualElement class="kit-center" picking-mode="Ignore">
         <MomoiProject.KitPanel shape="Round" corners="br" pattern="Shards" seed="41" line="Inset" class="sample-notice kit-pn-paper kit-pn-c28 kit-pn-line-dark kit-pn-gap6 kit-on-paper">

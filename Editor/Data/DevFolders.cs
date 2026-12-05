@@ -8,7 +8,7 @@ namespace GBible.EditorTools
 {
     // 개발자 폴더(Assets/Dev): 바로 아래 폴더 하나 = DB 사이드바 'Dev' 그룹의 탭 하나. 탭은 그 폴더 안(하위 포함)의 모든 에셋을 보인다 —
     // 더 깊은 폴더는 탭 안에서 접고 펼치는 묶음. 개발자가 Project 창에서 폴더를 만들고 정리하면 탭·묶음이 바로 따라 바뀐다.
-    // 탭은 보여 주기만 한다(옮기기·이름 바꾸기는 Project 창). AI는 요청받을 때만 이 폴더를 건드린다(관례 21절).
+    // 탭은 보여 주기만 한다(옮기기·이름 바꾸기는 Project 창). AI는 요청받을 때만 이 폴더를 건드린다(AI/Modules/Core.md 1절).
     public static class DevFolders
     {
         public const string Root = ProjectFolders.Dev;

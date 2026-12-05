@@ -1,5 +1,5 @@
 // GBible UI 키트 견본 — 순간 연출 부르기(Samples/Effects.uxml와 짝). 보고 베끼는 예다: 프로젝트 화면 코드에 [BindTo(GameIds.Screen.…)]를 붙여 쓴다.
-// 실제 게임에서는 값을 바꾸는 것은 행동이고, 연출은 그 뒤 — session.Events.SubscribeAfterAction<이벤트>(e => …)에서 부른다(관례 6절).
+// 실제 게임에서는 값을 바꾸는 것은 행동이고, 연출은 그 뒤 — session.Events.SubscribeAfterAction<이벤트>(e => …)에서 부른다(`Modules/Core.md` 8절).
 // 색은 Kit.uss의 --kit-fx-* 변수, 시간 · 크기는 각 함수의 매개변수.
 using GBible;
 using UnityEngine.UIElements;

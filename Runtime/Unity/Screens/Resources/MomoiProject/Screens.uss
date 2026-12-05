@@ -1,5 +1,5 @@
 /* MomoiProject 화면 기본 모양. 프로젝트는 DB › 화면 설정의 테마 USS에서 아래 변수와 클래스를 덮어쓴다(이 파일은 고치지 않는다).
-   디자인 기본(AI/UiGuide.md 3절): 차가운 검정 + 종이 흰색, 매트·플랫(테두리 강조·그림자 없음). 패널 면은 단색 + 아주 옅은 조각 — 조각은 UI 키트의 KitPanel이 그린다.
+   기본 화면의 지금 모양(예시 값 — 프로젝트 테마에서 바꾼다. AI/Modules/UI-Design.md 5절): 차가운 검정 + 종이 흰색, 매트·플랫(테두리 강조·그림자 없음). 패널 면은 단색 + 아주 옅은 조각 — 조각은 UI 키트의 KitPanel이 그린다.
    뒷배경은 DB › 화면의 '뒷배경'(일반 · 블러 = 알림만 · UI 배경). 강조색은 하나. */
 
 :root {
@@ -51,7 +51,7 @@
     font-size: var(--momoi-font-size);
 }
 
-/* 뒷배경 3가지(DB › 화면 '뒷배경', UiGuide 3-1): 일반 = 장면이 그대로(투명) · 블러 = 알림성만 · UI 배경 = 화면 전체 단색. 입력을 막는 화면이면 아래를 덮는다 */
+/* 뒷배경 3가지(DB › 화면 '뒷배경', UI-Design): 일반 = 장면이 그대로(투명) · 블러 = 뒤를 흐리게 · UI 배경 = 화면 전체 단색. 입력을 막는 화면이면 아래를 덮는다 */
 .momoi-backdrop--plain {
     background-color: rgba(0, 0, 0, 0);
 }
@@ -192,7 +192,7 @@
     color: var(--momoi-dim);
 }
 
-/* 틀(검정) 위 버튼: 테 버튼 · 흰 버튼(UiGuide 3-1 — 같은 색 버튼을 두지 않는다) */
+/* 틀(검정) 위 버튼: 테 버튼 · 흰 버튼 */
 .momoi-button--line {
     background-color: rgba(0, 0, 0, 0);
     border-width: 2px;
@@ -213,7 +213,7 @@
     background-color: rgb(255, 255, 255);
 }
 
-/* ── 나눈 화면(ScreenUi.Split — 설정 · 세이브 슬롯, UI 배경 위 · UiGuide 2-3 · 키트 견본 SplitScreen). 1920×1080 기준 자리 ── */
+/* ── 나눈 화면(ScreenUi.Split — 설정 · 세이브 슬롯, UI 배경 위 · UI-Design · 키트 견본 SplitScreen). 1920×1080 기준 자리 ── */
 .momoi-split {
     position: absolute;
     left: 0;
@@ -476,7 +476,7 @@
     font-size: 16px;
 }
 
-/* ── 움직임(AI/UiGuide.md 3-5 · ScreenMotion): 씬 전환을 뺀 모든 움직임은 짧게 한 모양으로(개발자 2026-10-13 — 실험실 견본에서 고름).
+/* ── 움직임(AI/Modules/UI-Design.md · ScreenMotion): 씬 전환을 뺀 모든 움직임은 짧게 한 모양으로(개발자 2026-10-13 — 실험실 견본에서 고름).
    화면 전체는 투명도 0↔100% — 나타남 0.189초 ease-out-sine · 사라짐 0.135초 ease-in-sine. 패널(.momoi-motion)은 나타날 때만 짧은 거리를 옆·아래에서 제자리로,
    사라질 때는 미끄러지지 않고 투명도만. 오는 쪽: 기본 아래(위로 떠오름) · --left 왼쪽에서 · --right 오른쪽에서 · --down 위에서.
    USS 곡선에는 quad가 없다(sine이 가장 가깝다). translate로 가운데 맞춘 요소에는 붙이지 않는다. ── */

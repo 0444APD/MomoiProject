@@ -23,4 +23,4 @@
 
 ## 더 보기
 
-- 모니터 전체: 매뉴얼 [22장](../Manual/22-Monitor-Debug.md)
+- 모니터 전체: AI 문서 [DB-Editor](../AI/Modules/DB-Editor.md)

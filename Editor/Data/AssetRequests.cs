@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace GBible.EditorTools
 {
-    // 넣을 것(관례 18절): AI가 임시 에셋 자리를 최종 경로에 만들고 무엇을 넣을지 적어 둔다. 개발자는 에셋 관리 › 넣을 것에서
+    // 넣을 것(AI/Modules/Core.md 11절): AI가 임시 에셋 자리를 최종 경로에 만들고 무엇을 넣을지 적어 둔다. 개발자는 에셋 관리 › 넣을 것에서
     // 그 줄에 진짜 파일을 고르면(교체 — GUID 그대로) 그 자리를 쓰는 모든 곳이 바뀐다.
     //   [DbSeed("1")] static void Art()
     //   {

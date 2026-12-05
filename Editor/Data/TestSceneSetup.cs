@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 
 namespace GBible.EditorTools
 {
-    // 테스트 씬 만들기(관례 19절). AI가 DB 반영 스크립트([DbSeed])에서 부른다:
+    // 테스트 씬 만들기(AI/Modules/Core.md 12절). AI가 DB 반영 스크립트([DbSeed])에서 부른다:
     //   [DbSeed("1")] static void TestScene() => TestSceneSetup.Ensure(copyFrom: "Assets/Dev/Scenes/Battle.unity", scenario: "보스 직전");
     // 게임 씬을 복사하고(없으면 빈 씬) '[테스트]' 오브젝트에 TestScene 컴포넌트를 붙인다. 이미 있으면 건너뛴다(개발자가 고친 씬을 덮지 않는다).
     public static class TestSceneSetup
@@ -75,7 +75,7 @@ namespace GBible.EditorTools
         }
     }
 
-    // 게임 씬 만들기(관례 2절 — 게임 씬은 Assets/Dev/Scenes, AI가 처음 한 번만 만들고 그 뒤 배치는 개발자 몫). DB 반영 스크립트에서:
+    // 게임 씬 만들기(AI/Modules/Core.md 12절 — 게임 씬은 Assets/Dev/Scenes, AI가 처음 한 번만 만들고 그 뒤 배치는 개발자 몫). DB 반영 스크립트에서:
     //   [DbSeed("1")] static void Scenes()
     //   {
     //       GameSceneSetup.Ensure("Assets/Dev/Scenes/Battle.unity", firstInBuild: true);         // 게임이 켜질 때 여는 씬
