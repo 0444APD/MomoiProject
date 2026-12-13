@@ -42,7 +42,7 @@ git submodule add https://github.com/0444APD/MomoiProject.git Packages/com.momoi
 | `Runtime/Unity` | `GBible.Unity` | 데이터 에셋(`GameData`), 런타임 시작, 저장 |
 | `Editor` | `GBible.Editor` | 디자인 시스템(UI Toolkit), 데이터베이스·모니터·에셋 관리 창, 테스트 씬 도구, 검증기 |
 | `Tests` | `GBible.Tests.*` | EditMode·PlayMode 테스트 |
-| `Optional/Dialogue` | `GBible.Dialogue` · `.Editor` · `.Tests` | 선택 모듈: 다이얼로그 그래프·연출·UI. 쓰지 않으면 폴더째 지운다. |
+| `Optional/Dialogue` | `GBible.Dialogue` · `.Editor` · `.Tests` | 선택 모듈: 스토리 지도 · 장면 그래프 · 무대 연출 · 씬 모니터. 쓰지 않으면 폴더째 지운다. |
 | `Optional/Inventory` | `GBible.Inventory` | 선택 모듈: 인벤토리(칸의 리스트). |
 | `Optional/Input` | `GBible.Input` | 선택 모듈: 키 바꾸기·저장(Input System 패키지 필요). |
 | `Optional/Steam` | `GBible.Steam` | 선택 모듈: Steam 연동(Steamworks.NET 패키지 필요). |
@@ -53,9 +53,7 @@ git submodule add https://github.com/0444APD/MomoiProject.git Packages/com.momoi
 |---|---|
 | **MomoiProject → DB** | 선언부 5개 탭(키워드 · 클래스 · 로그 · 이벤트 · 플레이어 데이터)과 그 밖의 DB 종류(도전과제·인스턴스·프리팹 …), 선택 기능의 탭을 한 창에서 다룬다. 모든 탭이 클래스 탭과 같은 폴더 목록(이름순, 끌어 놓아 옮기기)이고 추가·검색·수정한다. 조건·보상은 블록 편집기. |
 | **MomoiProject → 모니터** | 플레이 중 통합 기록(인과 추적), 데이터, 도전과제 진행도, 수치, 이벤트 호출, 행동 로그(Undo), 디버그 명령 |
-| **MomoiProject → 다이얼로그 시스템 → 그래프** | (선택 기능, DB 사이드바의 다이얼로그 시스템 › 기능 활성화로 켠다) 격자 배경에서 우클릭으로 노드를 만들고 점을 끌어 잇는다. 대사 한 줄 = 노드 하나. 흐름(흰 선)과 신호(분홍 선: 효과의 시작·n%·완료로 다음 효과를 잇는 체인). 자세히: `Documentation~/Dialogue.md` |
-| **MomoiProject → 다이얼로그 시스템 → 연출 프리셋** | 효과 노드로 연출 그룹을 만든다. 다이얼로그 그래프에서는 노드 하나로 쓰고, 프리셋이 내보낸 신호가 그 노드의 점이 된다. |
-| 다이얼로그 UI 템플릿(메뉴 없음 — AI가 `DialogueTemplate.Create()`) | 모든 기능이 연결된 다이얼로그 화면 한 벌(프리팹·UXML·USS·모션·패널 설정). UI Toolkit, 요소는 이름 규격으로 연결(인스펙터에서 확인), 애니메이션은 USS 상태 클래스 + UI 모션 에셋. 스탠딩은 스프라이트·스파인. |
+| **MomoiProject → 씬 모니터** | (선택 기능, DB 사이드바의 다이얼로그 시스템 › 기능 활성화로 켠다) 플로우 화면(스토리 지도 — 장면 · 이벤트 · 전투 · 분기 · 엔딩), 연출 탭(장면 하나를 순간 · 대상 줄의 타임라인으로 — 연출 프리셋 · 미리보기 무대 · 재생), 플레이 중 모니터링(값 · 흐름 지점 · 되감기). 대화 화면 틀은 `Documentation~/AI/Templates/Dialogue`. 자세히: `Documentation~/AI/Modules/Dialogue.md` |
 | **MomoiProject → 오디오** | 채널(전체·브금·목소리·효과음·UI) 음량, 클립 미리 듣기(채널별 방식 그대로), 지금 나는 소리, 오디오 설정. 오디오 클립 우클릭 › MomoiProject › 오디오 재생. 코드: `GameAudio.PlayBgm/PlayVoice/PlaySfx/PlayUi`. 자세히: `Documentation~/Audio.md` |
 | **MomoiProject → 다국어** | 시트 내보내기·가져오기(CSV, 머리줄 이름으로 읽음), 번역 검사(문법·누락·값·용어·태그 차이). 설정(지원 언어·대체 순서·언어별 표)은 시작 설정이 만들고, DB 이름 키 채우기는 AI가 `TextSheetTools.FillCodexNames`로. 자세히: `Documentation~/Localization.md` |
 | **MomoiProject → 에셋 관리** | 넣을 에셋 · 가져오기 · 바꾸기 · 안 쓰는 것 · 폴더 정돈(`Documentation~/AI/Modules/Testing-Assets.md` 7절) |

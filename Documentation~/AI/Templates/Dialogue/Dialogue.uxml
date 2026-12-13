@@ -1,0 +1,19 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- 대화 화면 틀(GBible 다이얼로그 — Modules/Dialogue.md 2절). 화면 전체 누름 자리 · 글 띠(화자 · 대사) · 오른쪽 위 버튼 줄(자동 · 건너뛰기 · 메뉴) · 그 아래 대화 기록 · 선택지 층.
+         이름(name)은 DialogueScreen.cs가 찾는다. 모양은 Dialogue.uss(예시 값). 복사할 곳: Assets/MomoiProject/UI/Screens/Dialogue.uxml -->
+    <ui:VisualElement name="advance" class="dlg-full" />
+    <ui:VisualElement name="box" class="dlg-box" picking-mode="Ignore">
+        <ui:Label name="speaker" class="dlg-speaker" picking-mode="Ignore" />
+        <ui:Label name="text" class="dlg-text" picking-mode="Ignore" />
+    </ui:VisualElement>
+    <ui:VisualElement name="bar" class="dlg-bar">
+        <ui:Button name="auto" class="kit-bt kit-bt--pill kit-bt--black kit-bt--small" focusable="false" />
+        <ui:Button name="skip" class="kit-bt kit-bt--pill kit-bt--black kit-bt--small" focusable="false" />
+        <ui:Button name="menu" class="kit-bt kit-bt--pill kit-bt--black kit-bt--small" focusable="false" />
+    </ui:VisualElement>
+    <ui:VisualElement name="log-panel" class="dlg-log" picking-mode="Ignore">
+        <ui:Label name="log-title" class="kit-t-caption dlg-log-title" picking-mode="Ignore" />
+        <ui:ScrollView name="log" class="dlg-log-list" picking-mode="Ignore" />
+    </ui:VisualElement>
+    <ui:VisualElement name="choices" class="dlg-full" picking-mode="Ignore" />
+</ui:UXML>

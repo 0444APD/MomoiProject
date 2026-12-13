@@ -32,6 +32,8 @@ namespace GBible.EditorTools
         // 기능의 데이터 클래스(DB 종류가 아닌 것) 가운데 프로젝트가 직접 쓰는 것의 전체 이름.
         // 플레이어 데이터의 값 형식으로 고를 수 있다(DB › 클래스 탭에는 보이지 않는다)(예: 인벤토리).
         public string[] DataClasses = Array.Empty<string>();
+        // 프로젝트의 규칙(Rules)이 이 기능의 행동 · 이벤트 · 형식을 쓴다(규칙 어셈블리가 참조한다). DataClasses가 있으면 저절로 참.
+        public bool Rules;
 
         // 기능의 코드가 이 프로젝트에 들어 있는지(폴더째 지운 프로젝트에서는 켤 수 없다).
         // 에셋 검색은 느려서(DB 사이드바를 그릴 때마다 불린다) 기억해 두고, 프로젝트 파일이 바뀌면 다시 찾는다.
@@ -73,11 +75,12 @@ namespace GBible.EditorTools
             {
                 Id = "dialogue",
                 Name = "다이얼로그 시스템",
-                Description = "노드 그래프로 만드는 다이얼로그: 대사·선택지·조건 분기, 연출(배경·스탠딩·카메라·음악) 체인, 연출 프리셋, UI 템플릿, 대사 로그, 진행 저장.",
+                Description = "스토리 지도(장면 · 전투 · 분기 · 엔딩을 잇는 게임 흐름)와 장면 그래프(대사 · 선택 · 연출 노드), 시간표로 그리는 무대(깊이 · 카툰 컷 · 풀 일러), 연출 프리셋, 씬 모니터(지도 · 연출 탭 · 미리보기), 진행 저장 · 되감기 · 멀티.",
                 Symbol = "GBIBLE_DIALOGUE",
                 Assemblies = new[] { "GBible.Dialogue" },
                 EditorAssemblies = new[] { "GBible.Dialogue.Editor" },
-                TabNames = new[] { "스탠딩 프로필", "장소" },
+                TabNames = new[] { "이야기 설정", "대화 배경" },
+                Rules = true,
             },
             new GameFeature
             {

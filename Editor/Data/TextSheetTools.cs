@@ -147,7 +147,7 @@ namespace GBible.EditorTools
             var codes = settings.Codes.Where(c => includeSource || !string.Equals(c, settings.sourceLanguage, StringComparison.OrdinalIgnoreCase)).ToList();
             var result = TextSheet.Import(csv, codes);
             // 모듈 행(다이얼로그 시스템의 대사 등)의 원문은 그래프가 기준이므로 원문 언어 표에 넣지 않는다.
-            // 지금 원문 표를 넘긴다(빈 표를 넘기면 모듈이 원문 표에 이미 있는 이름 — 프로필·장소의 '<id>.name' — 까지 제 행으로 내놓아 시트에서 고친 그 이름이 들어가지 않는다).
+            // 지금 원문 표를 넘긴다(빈 표를 넘기면 모듈이 원문 표에 이미 있는 이름('<id>.name')까지 제 행으로 내놓아 시트에서 고친 그 이름이 들어가지 않는다).
             if (result.Tables.TryGetValue(settings.sourceLanguage, out var sourceImport))
             {
                 var sourceTable = settings.Find(settings.sourceLanguage)?.table?.ToDictionary() ?? new Dictionary<string, string>();

@@ -103,7 +103,8 @@ void OnDisable() => _onKill?.Dispose();   // 씬 오브젝트는 꼭 Dispose(세
 | `StatusApplied` | 상태 효과 걸림 | `holder`, `status`, `stacks`, `source`, `by` | 처음·다시 걸 때(다시 걸기 '무시'면 안 쏜다) |
 | `StatusEnded` | 상태 효과 끝남 | `holder`, `status`, `expired` | 끝날 때(보정 떼기 → 끝날 때 결과 → 이 이벤트). 가진 쪽이 사라져 정리될 때는 안 쏜다 |
 | `ChoiceRequested` | 선택 요구 | `choice`, `prompt`, `player` | 선택 대기를 요구한 순간 |
-| `DialoguePlayRequested` | 다이얼로그 재생 요청 | `dialogue`, `entryId`, `player` | 결과 '다이얼로그 재생'(선택 기능 '다이얼로그'를 켰을 때) |
+| `StoryNodeEntered` | 스토리 지도의 노드에 들어섬 | `player`, `map`, `node`, `kind`, `target` | 선택 기능 '다이얼로그'를 켰을 때 — 지도가 노드에 들어선 순간 |
+| `StoryEnded` | 이야기가 엔딩에 닿음 | `player`, `map`, `ending` | 선택 기능 '다이얼로그'를 켰을 때 |
 
 상태 효과 아이콘 줄은 이벤트가 아니라 데이터(`Game.Statuses`)를 보고 그린다. `StatusApplied`·`StatusEnded`는 걸림·끝남 연출에만 쓴다.
 

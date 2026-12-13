@@ -1,0 +1,55 @@
+/* 대화 화면 · 선택지 모양(GBible 다이얼로그 — Modules/Dialogue.md 2절). 크기 · 색은 예시 값이다 — 프로젝트 화면 USS에 붙여 고친다.
+   dlg-* = 대화 화면 틀(Dialogue.uxml · DialogueScreen.cs). story-ch-* = 선택지(GBible ChoiceUi가 만드는 버튼 — 이름은 바꾸지 않는다).
+   글 띠 그림은 UI 키트의 Textures/gradient_up.png를 Assets/MomoiProject/UI/Images/로 복사해 쓴다. */
+.dlg-full { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+
+/* 글 띠: 화면 아래 전체 폭, 아래로 갈수록 어둡다. 이름 · 대사는 왼쪽 18%에서 시작. */
+.dlg-box { position: absolute; left: 0; right: 0; bottom: 0; height: 372px; padding: 0 349px 136px 349px; justify-content: flex-end; background-image: url("../Images/gradient_up.png"); -unity-background-scale-mode: stretch-to-fill; -unity-background-image-tint-color: rgb(24, 24, 28); }
+.dlg-speaker { margin: 0 0 16px 0; padding: 0; font-size: 36px; -unity-font-style: bold; color: rgb(245, 244, 246); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+.dlg-text { margin: 0; padding: 0; font-size: 30px; color: rgb(242, 242, 244); white-space: normal; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+.dlg-text--narration { -unity-font-style: italic; color: rgb(214, 216, 222); }
+.dlg-text--thought { -unity-font-style: italic; color: rgb(186, 198, 228); }
+
+/* 오른쪽 위 버튼 줄. 자동이 켜지면 dlg-on. */
+.dlg-bar { position: absolute; top: 28px; right: 48px; flex-direction: row; }
+.dlg-on, .dlg-on:hover { background-color: var(--kit-sand); color: var(--kit-sand-ink); }
+
+/* 대화 기록: 버튼 줄 아래, 작게(마지막 고르기 뒤의 대사). */
+.dlg-log { position: absolute; top: 100px; right: 48px; width: 440px; max-height: 400px; padding: 14px 18px 10px 18px; border-radius: 10px; background-color: rgba(20, 20, 24, 0.55); }
+.dlg-log-title { margin: 0 0 8px 0; color: var(--kit-sand); }
+.dlg-log-list { flex-shrink: 1; }
+.dlg-log-line { margin: 0 0 8px 0; }
+.dlg-log-speaker { margin: 0; padding: 0; font-size: 13px; -unity-font-style: bold; color: var(--kit-sand); }
+.dlg-log-text { margin: 0; padding: 0; font-size: 15px; color: rgb(226, 226, 230); white-space: normal; }
+.dlg-log-line--choice .dlg-log-text { color: var(--kit-sand); -unity-font-style: bold; }
+
+/* ── 선택지(ChoiceUi): 방식(글 목록 · 화면 가득 · 무대 위) × 버튼 모양(글 · 그림 · 모양) ── */
+.story-ch-list { position: absolute; left: 0; right: 0; top: 14%; bottom: 32%; align-items: center; justify-content: center; }
+.story-ch-full { background-color: rgba(8, 9, 12, 0.62); align-items: center; justify-content: center; }
+.story-ch-prompt { margin: 0 0 40px 0; color: var(--kit-light); }
+.story-ch-row { flex-direction: row; justify-content: center; }
+.story-ch-btn { margin: 0; padding: 0; border-width: 0; transition-property: background-color, color, scale, border-color; transition-duration: 0.1s; }
+.story-ch-btn:disabled { opacity: 0.42; }
+.story-ch-label { margin: 0; padding: 0; white-space: normal; -unity-text-align: middle-center; }
+.story-ch-note { margin: 4px 0 0 0; padding: 0; font-size: 13px; color: var(--kit-dim); -unity-text-align: middle-center; }
+.story-ch-text { min-width: 768px; margin: 6px; padding: 12px 22px; border-radius: 4px; background-color: rgb(222, 221, 218); justify-content: center; }
+.story-ch-text .story-ch-label { font-size: 18px; color: rgb(52, 52, 56); }
+.story-ch-text .story-ch-note { color: rgb(110, 110, 116); }
+.story-ch-text:hover { background-color: rgb(210, 209, 206); }
+.story-ch-shape { width: 340px; height: 200px; margin: 0 14px; padding: 24px; border-radius: 24px; border-width: 2px; border-color: var(--kit-sand); background-color: var(--kit-paper); justify-content: center; }
+.story-ch-shape .story-ch-label { font-size: 24px; -unity-font-style: bold; color: var(--kit-ink); }
+.story-ch-shape:hover { background-color: var(--kit-sand); scale: 1.04 1.04; }
+.story-ch-shape--small { width: auto; height: 46px; min-width: 120px; margin: 0; padding: 0 22px; border-radius: 23px; }
+.story-ch-shape--small .story-ch-label { font-size: 18px; }
+.story-ch-sprite { width: 300px; margin: 0 14px; padding: 0; background-color: rgba(0, 0, 0, 0); align-items: center; }
+.story-ch-sprite-art { width: 300px; height: 300px; border-radius: 14px; background-color: rgba(20, 20, 24, 0.6); -unity-background-scale-mode: scale-to-fit; }
+.story-ch-sprite .story-ch-label { margin: 10px 0 0 0; font-size: 20px; -unity-font-style: bold; color: var(--kit-light); }
+.story-ch-sprite:hover .story-ch-sprite-art { scale: 1.04 1.04; }
+.story-ch-sprite--small { width: 140px; margin: 0; }
+.story-ch-row--tiles { margin: 0 0 12px 0; }
+.story-ch-row--tiles .story-ch-sprite { width: 180px; }
+.story-ch-row--tiles .story-ch-sprite-art { width: 180px; height: 180px; }
+.story-ch-sprite--small .story-ch-sprite-art { width: 120px; height: 120px; }
+.story-ch-target { position: absolute; border-width: 3px; border-radius: 14px; border-color: var(--kit-sand); background-color: rgba(214, 200, 176, 0.1); align-items: center; justify-content: flex-end; transition-property: background-color; transition-duration: 0.1s; }
+.story-ch-target:hover { background-color: rgba(214, 200, 176, 0.28); }
+.story-ch-target-tag { margin: 0 0 -18px 0; }

@@ -44,14 +44,14 @@ GBible 저장소 자체를 고치는 세션(라이브러리 세션)과, 깃 관�
 5. **Unity를 연 채로**: 규칙 테스트는 `Logs/MomoiProject/RunTests.request`(→ `TestResults.txt`, 내용이 `all`이면 GBible 테스트까지), 화면 확인은 `Logs/MomoiProject/Play.request`(→ `PlayResults.txt` + `Captures/*.png` — 플레이에 들어가 열기 · 누르기 · 테스트 명령 · 찍기, `Editor/Data/PlayRequests.cs`). 둘 다 요청마다 에셋을 새로 읽는다(Unity는 창을 볼 때만 저절로 새로 읽는다). 요청 파일이 남아 있으면 에디터가 모달 창에서 멈춘 것이다 — 창 목록은 Win32 `EnumWindows`로 읽을 수 있다. 창의 단추는 대신 고르지 않는다.
 6. **실험실** `D:\Unity\Projects\UITemplateLab`: 이 저장소의 git 클론을 Packages에 둔 Unity 프로젝트(원격 = GitHub). 고친 것은 이 저장소에 커밋하고 실험실에서 받는다. 화면 · Unity 안의 동작은 여기서 확인한다(보드 런 자원은 쓰지 않는다).
 
-- Unity 안에서만 도는 시험: 다이얼로그 `Optional/Dialogue/Tests`(에디터) · `…/Tests/PlayMode`, 인벤토리 `GBible.Inventory.Tests`, 화면 쪽 `Tests/Editor/PresentationTests.cs`(EditMode — 대기열은 돌지 않고 넣기 · 남은 것까지) · `Tests/PlayMode`(`GBible.Tests.PlayMode` — 플레이 중 호스트 코루틴으로 대기열을 돌린다. `GameView.StallSeconds`를 줄여 멈춘 연출 넘기기를 본다). Test Runner로 돈다. `TestRuns` + `GBIBLE_TEST_FRAMEWORK`(Test Framework 1.1 이상)가 Test Runner 실행 동안 테스트 어셈블리를 고정한다(`GameAssemblies.KeepTests`).
+- Unity 안에서만 도는 시험: 다이얼로그 `Optional/Dialogue/Tests`(에디터), 인벤토리 `GBible.Inventory.Tests`, 화면 쪽 `Tests/Editor/PresentationTests.cs`(EditMode — 대기열은 돌지 않고 넣기 · 남은 것까지) · `Tests/PlayMode`(`GBible.Tests.PlayMode` — 플레이 중 호스트 코루틴으로 대기열을 돌린다. `GameView.StallSeconds`를 줄여 멈춘 연출 넘기기를 본다). Test Runner로 돈다. `TestRuns` + `GBIBLE_TEST_FRAMEWORK`(Test Framework 1.1 이상)가 Test Runner 실행 동안 테스트 어셈블리를 고정한다(`GameAssemblies.KeepTests`).
 
 ## 5. 명명 · 표현
 
 - 말의 뜻 · 바로잡은 이름은 `Modules/Naming.md`(쓰지 않는 말 표 — 스탯 · 밸런싱 값 · 액티브 효과 · 패시브 효과 · DB · 인스턴스 · 컨텍스트 …). 여기는 라이브러리 코드 · 에디터 화면의 규칙만 둔다.
 - ID는 lowerCamelCase와 점(`playerGold` · `player.inventory` · `item.ironSword`). 대소문자만 다른 ID는 중복으로 막는다. 새 항목 ID 제안은 접두어 + 번호(`keyword3`). ID는 구조 의미를 갖지 않는다(번역 키도 고정 무작위 ID `line.xxxxxxxxxx`).
 - 에디터 글은 한국어. 칸 이름표 = 코드의 변수 이름, 설명은 `[FieldLabel]`(툴팁). "목록" 대신 **배열/리스트**(클래스 리스트 제목 옆에 형식 — "SampleFieldNested 리스트"). 논리 Block은 `&& AND` · `|| OR` · `! NOT`. 조건 · 결과는 기본 자연어 문장, Alt를 누르면 코드식.
-- 탭 "로그", 로그 조건 Block "비교", "플레이어 데이터", "스탠딩 프로필", "장소", 기능 이름 "다이얼로그 시스템"(합친 말은 '다이얼로그 그래프' · '다이얼로그 UI').
+- 탭 "로그", 로그 조건 Block "비교", "플레이어 데이터", 기능 이름 "다이얼로그 시스템"(탭 "이야기 설정" · "대화 배경", 창 "씬 모니터").
 - 플레이어 데이터를 "상태" · State로 부르지 않는다(코드 이름도 `PlayerData…`). 다른 뜻의 이름(`StageState` · `SetupState`)은 그대로. 저장 파일 JSON의 `"state"` 키는 호환을 위해 그대로 둔다(화면에 안 보임).
 - 이벤트는 **쏜다**(알린다)와 **받는다**(신호를 받고 매개변수를 읽는다)로 말한다.
 
@@ -67,7 +67,7 @@ Unity 6000.6.3f1(Unity 6.6)에서 개발한다. PC 전용(모바일은 고려하
 | `Runtime/Unity` | `GBible.Unity` | 데이터 에셋(`GameData`) · 런타임 시작 · 저장 · 게임 시간 · 화면 · 다국어의 Unity 쪽 · 오디오 · 멀티 창구 |
 | `Editor` | `GBible.Editor` | 디자인 시스템(`Gs*`) · DB · 상세 · 모니터 · 에셋 관리 · 오디오 창 · 테스트 씬 도구 · DB 반영 스크립트 · 검증기 · 생성 코드 · AI 요청 파일 |
 | `CodeGen` | `Unity.GBible.CodeGen` | 생성 코드(`MirrorWeaver` · `MirrorILPostProcessor`). Unity는 이름이 `Unity.`로 시작하고 `.CodeGen`으로 끝나는 어셈블리에만 ILPostProcessor 참조를 붙인다(네임스페이스는 `GBible.CodeGen`). 의존 `com.unity.nuget.mono-cecil` |
-| `Optional/Dialogue` | `GBible.Dialogue` · `.Editor` · `.Tests` · `.Tests.PlayMode` | 선택 모듈. 코어는 참조하지 않는다 |
+| `Optional/Dialogue` | `GBible.Dialogue` · `.Editor` · `.Tests` | 선택 모듈(규칙 · 그래프 · 무대 · 씬 모니터). 코어는 참조하지 않는다 |
 | `Optional/Inventory` · `Input` · `Steam` | `GBible.Inventory`(+ `.Tests`) · `GBible.Input` · `GBible.Steam` | 선택 모듈(입력은 Input System, Steam은 Steamworks.NET 패키지가 있어야 켜진다) |
 | `Tests` | `GBible.Tests.Editor` · `GBible.Tests.PlayMode` | 시험 |
 | `Fonts/Pretendard` · `Tools~` · `Documentation~` | — | 기본 글꼴(OFL 원본) · 컴파일 검사 훅 · 문서(Unity가 읽지 않는다) |
@@ -85,7 +85,7 @@ Unity 6000.6.3f1(Unity 6.6)에서 개발한다. PC 전용(모바일은 고려하
 - 실행 중 리플렉션 대신 생성 코드: `MirrorWeaver`가 `[Serializable]` · `[PlayerData]` · `[GameEvent]` 형식에 `__gb_*` 메서드를 만들고 `MirrorCode.RegisterAccess`로 등록한다(생성 코드가 없으면 리플렉션 + `Mirror.Warn` 한 번). 남긴 리플렉션은 시작 때 · 개발 도구(`Simulation`) · 선택 패키지 연결(`LocalizedText` · Spine) · 익명 객체 텍스트 인자뿐이다.
 - 라이브러리 내부 id는 `$` 접두어(`$mod1` · `$status1` …), 라이브러리 키는 `$modifiers` · `$statuses` · `$schedule` · `$choices` · `$world` — DB id와 겹치지 않는다.
 - 옛 이름 `GameSystems`를 잇는 코드: `TypeResolver`(옛 형식 이름) · `GameFeatures`(옛 심볼 `GAME_SYSTEMS_*`) · `LegacyNames`(저장하지 않은 DB 변경) · `EventTrigger.ResolvedType`(옛 이벤트 이름).
-- 확장 입구: `IInlineChoiceProvider`(값 칸의 목록을 모듈이 채움) · `ITextSheetSource`(텍스트 시트에 행) · `CodexPage`(DB 전용 화면) · `GsLayoutBlock`(`[LayoutBlock]`) · `IDialogueUIExtension` · `CustomFlowNode` · `EffectNode` + `[GraphNode]`.
+- 확장 입구: `IInlineChoiceProvider`(값 칸의 목록을 모듈이 채움) · `ITextSheetSource`(텍스트 시트에 행) · `CodexPage`(DB 전용 화면) · `GsLayoutBlock`(`[LayoutBlock]`) · 다이얼로그의 출구(`EffectNode` · `IStageLayer` · `IChoicePresenter` · `StoryLink` … — `Modules/Dialogue-Extend.md`).
 - 선택 요소 템플릿(`Documentation~/AI/Templates/Elements/*.cs.txt`)은 `Tests/Editor/Elements`의 사본(네임스페이스만 다름)으로 컴파일 · 비교한다(`ElementTemplateTests`) — 템플릿을 고치면 사본도.
 - 프로젝트로 복사되는 틀(CLAUDE.md 칸 · 스킬 · 훅 · 명세서)은 `Editor/Data/ClaudeFiles.cs`가 맞춘다.
 - enum 한글 이름은 `InspectorName`(Core는 `#if UNITY_2020_1_OR_NEWER`).

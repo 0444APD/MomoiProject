@@ -1,0 +1,285 @@
+// 대화 화면 틀(GBible 다이얼로그 — Modules/Dialogue.md 2절): 글 띠(화자 · 타이핑) · 오른쪽 위 버튼(자동 · 건너뛰기(읽은 대사) · 메뉴) · 그 아래 대화 기록(마지막 고르기 뒤의 대사) · 선택지 층.
+// 장면 실행기(StoryDriver.Host.Scene)를 매 프레임 읽어 그린다 — 씬 모니터에서 실행기를 움직여도 같은 모습이 된다.
+// 입력: 화면 아무 곳 누르기 · 스페이스 · 엔터 = 넘기기(Advance). 고르기는 선택지 틀(ChoiceUi)이 그린 버튼.
+// 복사할 곳: Assets/MomoiProject/Code/Client/Screens/DialogueScreen.cs. 화면 항목 ID 'dialogue'(층 바탕, 아이템 DialogueLogLine)는 반영 스크립트로 만든다.
+using GBible;
+using GBible.Ids;
+using GBible.Dialogue;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace MomoiProject
+{
+    [BindTo(GameIds.Screen.Dialogue)]
+    public sealed class DialogueScreen : GameScreen
+    {
+        const string HiddenRest = "<alpha=#00>";
+
+        VisualElement _box, _choiceLayer, _bar, _logPanel;
+        Label _text, _speaker;
+        ScrollView _log;
+        Button _auto;
+        VisualTreeAsset _logItem;
+
+        // 지금 그려 둔 것(바뀔 때만 다시 그린다).
+        LineNode _line;
+        string _lineText;
+        int _visible = -1;
+        ChoiceNode _choice;
+        int _choiceStamp;
+        int _logCount = -1, _logStart = -1;
+        ChoiceView _view;
+        IChoicePresenter _presenter;
+
+        // 바뀌지 않는 키 — 열 때 · 언어가 바뀔 때만 Draw가 불린다(그 밖은 Tick이 그린다).
+        protected override string[] Watch => new[] { "$dialogue.screen" };
+        protected override bool WaitForPresentation => false;
+
+        static SceneRunner Runner => StoryDriver.Host?.Scene;
+
+        protected override void OnOpen()
+        {
+            _box = Q("box");
+            _text = Q<Label>("text");
+            _speaker = Q<Label>("speaker");
+            _choiceLayer = Q("choices");
+            _bar = Q("bar");
+            _logPanel = Q("log-panel");
+            _log = Q<ScrollView>("log");
+            _auto = Q<Button>("auto");
+            _logItem = Item("DialogueLogLine");
+            _text.enableRichText = true;
+            Q("advance").RegisterCallback<ClickEvent>(_ => Advance());
+            OnClick("auto", () =>
+            {
+                var runner = Runner;
+                if (runner != null) runner.AutoMode = !runner.AutoMode;
+            });
+            OnClick("skip", Skip);
+            OnClick("menu", () => GameScreens.Open(GameScreens.Pause));
+            Forget();
+        }
+
+        protected override void OnClose()
+        {
+            ClearChoice();
+            _view = null;
+        }
+
+        // 언어가 바뀜 · 다시 열림: 버튼 글을 새로 적고, 그려 둔 것을 잊어 다음 Tick에 처음부터.
+        protected override void Draw()
+        {
+            _auto.text = ScreenUi.Text("momoi.dialogue.auto", "자동");
+            Q<Button>("skip").text = ScreenUi.Text("momoi.dialogue.skip", "건너뛰기");
+            Q<Button>("menu").text = ScreenUi.Text("momoi.dialogue.menu", "메뉴");
+            Q<Label>("log-title").text = ScreenUi.Text("momoi.dialogue.log", "대화 기록");
+            Forget();
+        }
+
+        void Forget()
+        {
+            _line = null;
+            _lineText = null;
+            _visible = -1;
+            _choice = null;
+            _logCount = _logStart = -1;
+            ClearChoice();
+        }
+
+        protected override void Tick(float deltaTime)
+        {
+            var runner = Runner;
+            var active = runner != null && runner.IsActive && StoryDriver.InStoryScene;
+            Root.style.display = active ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!active)
+            {
+                if (_choice != null) Forget();
+                return;
+            }
+            ReadKeys();
+            DrawChoice(runner, deltaTime);
+            DrawLine(runner);
+            DrawLog(runner);
+            _auto.EnableInClassList("dlg-on", runner.AutoMode);
+        }
+
+        // ── 글상자 ─────────────────────────────────────────
+
+        void DrawLine(SceneRunner runner)
+        {
+            var line = runner.Line;
+            // 클릭 대기(ClickNode) · 대사 없음 · 화면 가득한 고르기 중이면 글상자를 숨긴다.
+            var hidden = line == null || line is ClickNode || (_presenter != null && _presenter.HidesDialogue);
+            _box.style.display = hidden ? DisplayStyle.None : DisplayStyle.Flex;
+            _bar.style.display = _presenter != null && _presenter.HidesDialogue ? DisplayStyle.None : DisplayStyle.Flex;
+            if (hidden) return;
+            if (!ReferenceEquals(line, _line) || runner.Text != _lineText)
+            {
+                _line = line;
+                _lineText = runner.Text;
+                _visible = -1;
+                var name = runner.SpeakerNameOf(line);
+                _speaker.text = name;
+                _speaker.style.display = string.IsNullOrEmpty(name) ? DisplayStyle.None : DisplayStyle.Flex;
+                _text.EnableInClassList("dlg-text--thought", line.thought);
+                _text.EnableInClassList("dlg-text--narration", !line.thought && string.IsNullOrEmpty(name));
+            }
+            var visible = runner.VisibleCharacters;
+            if (visible != _visible)
+            {
+                _visible = visible;
+                var text = _lineText ?? "";
+                var at = visible >= runner.TextLength ? text.Length : RichTextLength.IndexAfterVisible(text, visible);
+                _text.text = at >= text.Length ? text : text.Substring(0, at) + HiddenRest + text.Substring(at);
+            }
+        }
+
+        // ── 대화 기록(마지막 고르기 뒤의 대사) ─────────────────
+
+        void DrawLog(SceneRunner runner)
+        {
+            var log = runner.Log;
+            var start = Mathf.Clamp(runner.RecentLogStart, 0, log.Count);
+            // 지금 대사는 글상자에 있으니 기록에는 그 앞까지.
+            var end = log.Count;
+            if (end > start && runner.Line != null && ReferenceEquals(log[end - 1].Line, runner.Line)) end--;
+            if (start == _logStart && end == _logCount) return;
+            var grew = start == _logStart && end > _logCount && _logCount >= 0;
+            if (!grew)
+            {
+                _log.Clear();
+                _logCount = start;
+            }
+            for (var i = Mathf.Max(start, _logCount); i < end; i++) _log.Add(LogLine(log[i]));
+            _logStart = start;
+            _logCount = end;
+            _logPanel.style.display = end > start ? DisplayStyle.Flex : DisplayStyle.None;
+            _log.schedule.Execute(() => _log.verticalScroller.value = _log.verticalScroller.highValue);
+        }
+
+        VisualElement LogLine(StoryLogEntry entry)
+        {
+            var row = _logItem.Instantiate();
+            row.pickingMode = PickingMode.Ignore;
+            var speaker = row.Q<Label>("speaker");
+            var text = row.Q<Label>("text");
+            if (entry.IsChoice)
+            {
+                row.Q(className: "dlg-log-line")?.AddToClassList("dlg-log-line--choice");
+                speaker.style.display = DisplayStyle.None;
+                text.text = "▸ " + entry.Text;
+            }
+            else
+            {
+                speaker.text = entry.SpeakerName ?? "";
+                speaker.style.display = string.IsNullOrEmpty(entry.SpeakerName) ? DisplayStyle.None : DisplayStyle.Flex;
+                text.text = entry.Thought ? $"<i>{entry.Text}</i>" : entry.Text;
+            }
+            return row;
+        }
+
+        // ── 선택지 ─────────────────────────────────────────
+
+        void DrawChoice(SceneRunner runner, float deltaTime)
+        {
+            var choosing = runner.Phase == ScenePhase.Choosing && runner.Choice != null;
+            if (!choosing)
+            {
+                if (_choice != null) ClearChoice();
+                _choice = null;
+                return;
+            }
+            // 같은 선택이라도 잠김이 바뀌면(값이 바뀜) 다시 그린다.
+            var stamp = Stamp(runner);
+            if (!ReferenceEquals(runner.Choice, _choice) || stamp != _choiceStamp)
+            {
+                ClearChoice();
+                _choice = runner.Choice;
+                _choiceStamp = stamp;
+                _presenter = ChoiceUi.PresenterOf(_choice);
+                _view = new ChoiceView
+                {
+                    Layer = _choiceLayer,
+                    Node = _choice,
+                    Choices = runner.Choices,
+                    Prompt = PromptOf(runner, _choice),
+                    Look = ChoiceUi.LookOf(_choice),
+                    Stage = StoryDriver.Stage,
+                    Pick = Pick,
+                };
+                _presenter.Show(_view);
+            }
+            _presenter?.Tick(_view, deltaTime);
+        }
+
+        static int Stamp(SceneRunner runner)
+        {
+            var stamp = runner.Choices.Count;
+            foreach (var choice in runner.Choices) stamp = stamp * 31 + (int)choice.Lock + choice.Index * 7;
+            return stamp;
+        }
+
+        static string PromptOf(SceneRunner runner, ChoiceNode node)
+        {
+            if (string.IsNullOrEmpty(node.prompt)) return "";
+            return runner.ResolveText?.Invoke(node.promptKey, node.prompt) ?? node.prompt;
+        }
+
+        void Pick(StoryChoice choice)
+        {
+            var runner = Runner;
+            if (runner == null || GameView.Busy) return;
+            if (choice.Option.targetKind != ChoiceTargetKind.None && !string.IsNullOrEmpty(choice.Option.target)) runner.ChooseTarget(choice.Option.target);
+            else runner.Choose(IndexOf(runner, choice));
+        }
+
+        // Choose는 Choices의 순서를 받는다(Index는 노드 options에서의 자리).
+        static int IndexOf(SceneRunner runner, StoryChoice choice)
+        {
+            for (var i = 0; i < runner.Choices.Count; i++)
+                if (runner.Choices[i].Index == choice.Index)
+                    return i;
+            return -1;
+        }
+
+        void ClearChoice()
+        {
+            _choiceLayer?.Clear();
+            _presenter = null;
+            _view = null;
+        }
+
+        // ── 입력 ───────────────────────────────────────────
+
+        void Advance()
+        {
+            var runner = Runner;
+            if (runner == null || GameView.Busy) return;
+            runner.Advance();
+        }
+
+        void Skip()
+        {
+            var runner = Runner;
+            if (runner == null || GameView.Busy) return;
+            if (!runner.SkipRead()) GameScreens.Toast(ScreenUi.Text("momoi.dialogue.skipNone", "건너뛸 읽은 대사가 없습니다."));
+        }
+
+        void ReadKeys()
+        {
+            var keyboard = Keyboard.current;
+            if (keyboard == null || GameScreens.All == null || TopIsWindow()) return;
+            if (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) Advance();
+        }
+
+        // 창 · 팝업(일시정지 · 설정 …)이 떠 있으면 키를 받지 않는다.
+        static bool TopIsWindow()
+        {
+            foreach (var screen in GameScreens.All)
+                if (screen.Data != null && (screen.Data.layer == GBible.Data.ScreenLayer.Window || screen.Data.layer == GBible.Data.ScreenLayer.Popup))
+                    return true;
+            return GameScreens.IsOpen(GameScreens.Settings) || GameScreens.IsOpen(GameScreens.Slots) || GameScreens.IsOpen(GameScreens.Confirmation);
+        }
+    }
+}

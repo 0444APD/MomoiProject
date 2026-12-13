@@ -284,7 +284,7 @@ hand.OnRemove = (element, done) => { element.AddToClassList("card--gone"); eleme
 - 화면 크기: Panel Settings가 1920×1080 기준으로 늘이고 줄인다(가로세로 반반 맞춤). UXML은 1920×1080 기준 px.
 - **글꼴**: '글꼴 에셋'(TextCore Font Asset — 굵기 표 Font Weights에 굵은 글꼴 에셋을 이으면 진짜 굵은 글)이 있으면 그것을, 없으면 '글꼴'(TTF · OTF — 굵은 글은 가짜 굵게)을 모든 화면에 쓴다.
   - 기본은 GBible 글꼴이다. 화면 준비가 두 칸이 다 비었으면 패키지의 Pretendard(SIL OFL 1.1 — `Fonts/Pretendard`)로 `Assets/MomoiProject/UI/Fonts/`에 글꼴 에셋 세 벌(Regular · SemiBold · Bold — 굵기 표 600 · 700 연결)을 만들어(`FontSetup.Defaults`) '글꼴 에셋'에 넣는다. 반영 스크립트 안에서 부르면 돌고 나서 바로 적용된다.
-  - 프로젝트가 글꼴을 바꾸면 `FontSetup.Replace(regular, semiBold, bold, 설정)` — GBible 기본 에셋은 `Fonts/Default/`로 빼 두고(지우지 않는다) 새 세 벌이 화면 설정 · 다이얼로그 프리팹 칸을 덮는다. `FontSetup.Restore()`가 되돌리고, `FontSetup.Current()`가 지금 세 벌을 준다.
+  - 프로젝트가 글꼴을 바꾸면 `FontSetup.Replace(regular, semiBold, bold, 설정)` — GBible 기본 에셋은 `Fonts/Default/`로 빼 두고(지우지 않는다) 새 세 벌이 화면 설정 칸을 덮는다. `FontSetup.Restore()`가 되돌리고, `FontSetup.Current()`가 지금 세 벌을 준다.
 - 확인: 플레이 중 하이어라키의 `[MomoiProject] 화면` › UIDocument를 UI Toolkit Debugger(Window › UI Toolkit › Debugger)로 보면 층 · 화면 트리(`momoi-layer-…` › 화면 ID)가 보인다.
 
 ## 10. 상황별

@@ -18,7 +18,7 @@ GBible(MomoiProject)로 Unity 게임을 만든다. 로직 · DB 항목 · 화면
 
 - 뼈대: `Core`(공통 규칙 · 지도) · `Naming`(이름) · `Gimmicks`(기믹 갈래 · 메인 룰) · `Setup`(설치 · 시작 설정)
 - 규칙: `Data` · `Actions-Time` · `Triggers-Outcomes` · `Progress-Balance` · `Stats-Abilities` · `Statuses-Choices` · `Custom-Features` · `Save-Settings` · `Grid-Placement`
-- 화면: `UI-Design` · `UI-Screens` · `View-Scenes` · `Text` · `Dialogue` · `Inventory` · `Audio`
+- 화면: `UI-Design` · `UI-Screens` · `View-Scenes` · `Text` · `Dialogue`(+ 확장 `Dialogue-Extend`) · `Inventory` · `Audio`
 - 도구 · 온라인: `DB-Editor` · `Testing-Assets` · `Multiplayer` · `Steam`
 
-경로는 이 파일이 있는 폴더(`Documentation~/AI/`) 기준이다. 템플릿은 `Templates/`(명세서 · 결정 기록 양식 · 선택 요소 `Elements/` · UI 키트 `UI/`).
+경로는 이 파일이 있는 폴더(`Documentation~/AI/`) 기준이다. 템플릿은 `Templates/`(명세서 · 결정 기록 양식 · 선택 요소 `Elements/` · UI 키트 `UI/` · 대화 화면 `Dialogue/`).

@@ -444,7 +444,7 @@ static void Hero()
 
 ### 8-8. 그 밖
 
-- 스파인을 부르는 프로젝트 코드는 asmdef 참조에 `spine-unity`·`spine-csharp`를 더한다(선택 기능 동기화가 지우지 않는다). 다이얼로그 스탠딩(`SpineStandingView`)은 참조 없이 이름으로 찾는다(`Modules/Dialogue.md`).
+- 스파인을 부르는 프로젝트 코드는 asmdef 참조에 `spine-unity`·`spine-csharp`를 더한다(선택 기능 동기화가 지우지 않는다).
 - URP: 기본 셰이더 `Spine/Skeleton`은 URP에서도 그린다(빛 안 받음). 빛을 받으려면 `com.esotericsoftware.spine.urp-shaders`.
 - 화면(UI Toolkit) 안: 4.3부터 `com.esotericsoftware.spine.ui-toolkit`(아직 써 보지 않음). 없으면 월드 장면에. `SkeletonGraphic`(UGUI)은 그때 묻는다.
 - 확인: 테스트 명령으로 띄우고 플레이 요청 `capture`로 찍는다. 카메라는 데이터 범위(`SkeletonData.X·Y·Width·Height` × 크기)에 맞춘다. 카메라 뼈가 든 데이터는 애니메이션이 화면을 확대·이동한다(오류 아님).

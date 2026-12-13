@@ -51,7 +51,7 @@
 DB ID는 **모든 DB 종류를 통틀어 하나**다(인스턴스 `sword`와 패시브 효과 `sword`를 함께 둘 수 없다 — 둘째 `Staging.Add`가 예외를 던지거나, 반영 스크립트의 `FindById(id) == null` 검사에 걸려 말없이 건너뛴다). 한 개념(아이템 하나 · 캐릭터 하나)이 여러 종류의 항목으로 나뉘면:
 
 - **대표 항목**(원본 인스턴스 · 캐릭터)이 짧은 이름을 갖는다: `sword`, `seoa`. 인스턴스 ID는 lowerCamelCase 이름 하나다(`ironSword`, `potion`) — 종류 이름(`instance.`)을 앞에 붙이지 않는다.
-- **딸린 항목**은 `대표.갈래`: `sword.fx`(그 아이템의 패시브 효과) · `seoa.profile`(스탠딩 프로필) · `seoa.talk1`(다이얼로그) · `seoa.date1`(이벤트 표 줄). 텍스트 키 `<id>.name`도 항목마다 따로 생긴다(`seoa.name` · `seoa.profile.name`).
+- **딸린 항목**은 `대표.갈래`: `sword.fx`(그 아이템의 패시브 효과) · `seoa.date1`(이벤트 표 줄). 텍스트 키 `<id>.name`도 항목마다 따로 생긴다(`seoa.name` · `seoa.date1.name`).
 - 원본이 DB 항목이 아니고 판 데이터에만 있는 조각(조커처럼 원본 ID가 곧 패시브 효과를 가리키는 것)은 패시브 효과 ID를 원본 ID로 쓴다(`Modules/Gimmicks.md` 메인 룰).
 - **ID를 종류 이름과 같게 짓지 않는다.** `GameIds`는 종류마다 안쪽 클래스(`GameIds.RunSettings`)를 두고 상수 이름을 ID에서 만들므로, ID가 종류 이름과 같으면(`runSettings` 종류 `RunSettingsData`) 상수가 클래스 이름과 겹쳐 `_2`가 붙는다(`GameIds.RunSettings.RunSettings_2`). 하나만 두는 설정 종류도 종류 이름과 다른 말로 짓는다(예: `RunSettingsData`면 `runConfig`). 라이브러리가 만드는 `screenSettings`(`GameIds.ScreenSettings.ScreenSettings_2`) · `steam`(`Steam_2`)은 알려진 예외다(고치지 않는다).
 - **키워드 ID도 모든 그룹을 통틀어 하나**다(아이템 종류 `weapon`과 피해 종류 `weapon`이 겹친다). 겹칠 수 있는 그룹은 값에 그룹 앞말을 붙인다(`dmgPhysical` · `itemWeapon` — 키워드 ID는 lowerCamelCase라 점을 쓰지 않는다). 겹쳐도 경고가 없으니 더하기 전에 DB 키워드 탭에서 찾아본다.

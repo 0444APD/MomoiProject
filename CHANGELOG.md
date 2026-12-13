@@ -18,9 +18,24 @@ GBible을 쓰는 모든 프로젝트의 AI가 **세션을 시작할 때** 읽는
 
 ---
 
-## 다음 배포
+## 0.8.0 — 2026-12-13
 
-(없음)
+**바뀐 것**
+- **다이얼로그 시스템을 통째로 바꾼다.** 옛 다이얼로그 모듈(`Dialogues.Play` · `DialogueData` · `DialoguePlayer` · `DialogueStage` · `DialogueUI` 템플릿 · 스탠딩 프로필 · 장소 · 결과 '다이얼로그 재생' · 이벤트 `DialoguePlayRequested`)을 지우고, 게임 프로젝트 아스트라에에서 만든 것을 같은 자리(`Optional/Dialogue`, 기능 ID `dialogue`, 네임스페이스 `GBible.Dialogue`)에 넣는다: 스토리 지도(장면 · 이벤트 · 전투 · 분기 · 엔딩) · 장면 그래프(대사 · 선택 · 값 바꾸기 + 연출 노드) · 시간표로 그리는 무대(깊이 · 카툰 컷 · 풀일러 · 바닥 자리) · 연출 프리셋(등장 · 퇴장 · 모션 · 모션 풀기) · 연출 묶음 · 씬 모니터(플로우 화면 · 연출 탭 · 모니터링 · AI 요청 파일 `Monitor.request`). 이유: 개발자 결정 — GBible을 쓰는 모든 프로젝트가 같은 사양의 다이얼로그를 쓴다.
+- 이 모듈은 규칙(행동 · 이벤트 · 판 데이터)까지 한 어셈블리다 — 켜면 프로젝트 Rules · Client · Editor · Tests asmdef가 모두 `GBible.Dialogue`를 참조한다(Editor · Tests는 `GBible.Dialogue.Editor`도). 선택 기능 동기화가 저절로 맞춘다.
+- 멀티: 이야기 진행 · 값은 플레이어마다(주인만 보는 칸). 클라이언트의 값 바꾸기 · 비용 · 확률 결과는 서버가 그 노드에서 다시 찾아 하고, 그 사람의 진행에서 닿는 노드인지 본다(어긋나면 `fail.story.outOfStep`). 이벤트 `StoryNodeEntered` · `StoryEnded`는 그 플레이어에게만 간다.
+- 새 틀 `Documentation~/AI/Templates/Dialogue/`: 대화 화면(`DialogueScreen.cs.txt` · `Dialogue.uxml` · `DialogueLogLine.uxml` · `Dialogue.uss`)과 DB 종류 '캐릭터'(`CharacterData.cs.txt` — `IStoryCharacter`).
+- 대사의 '목소리'가 목소리 채널로 나고 자동 진행이 목소리를 기다린다. 장면 그래프의 대사 · 고를 것이 텍스트 시트로 나간다(문맥 열 `dialogue`(장면) · `speaker` — `location` 열은 없어졌다).
+- 선택지 버튼 클래스 `story-ch-*`, 화면 글 키 `momoi.dialogue.*`(자동 · 건너뛰기 · 메뉴 · 로그 · 잠김 · 비용 · 건너뛸 대사 없음), 에셋 만들기 메뉴 `Create › MomoiProject › 다이얼로그 시스템 › 스토리 지도 · 장면 그래프 · 연출 묶음`(가안).
+- 버린 것: 스파인 스탠딩 · 결과 '다이얼로그 재생'과 끼어들기 대기열 · DB '스탠딩 프로필' · '장소'.
+
+**알아 둘 것**
+- `Modules/Dialogue.md`를 처음부터 다시 읽는다(전부 새로 썼다 — 켜기와 준비 2절, 노드 매뉴얼 4 · 5절). 새 노드 · 무대 층 · 선택지 방식 · 게임과 잇기는 새 문서 `Modules/Dialogue-Extend.md`.
+- 다시 읽을 줄: `Modules/Core.md` 2절 지도(다이얼로그 줄 · Block 목록) · `Modules/Text.md` 시트 형식 · `Modules/Save-Settings.md` '파일 밖에서 판을 불러올 때' · `Modules/UI-Design.md` 3-10 · `Modules/Triggers-Outcomes.md` 이벤트 표.
+
+**프로젝트에서 할 일**
+- 다이얼로그를 켜지 않은 프로젝트: 없음.
+- 옛 다이얼로그를 켠 프로젝트: 옛 그래프 에셋 · 템플릿 프리팹 · 스탠딩 프로필 · 장소 · `Dialogues.*` 호출 · 결과 '다이얼로그 재생'은 새 시스템으로 옮겨지지 않는다(컴파일 오류 · DB 검증 오류로 드러난다). 무엇을 다시 만들지 개발자에게 묻고, 답에 따라 `Modules/Dialogue.md` 2절의 준비(틀 · 캐릭터 종류 · 시작 코드 · Bootstrap 칸)를 한다. 확인: 테스트 씬에서 시험 장면이 처음부터 끝까지 흐른다.
 
 ## 0.7.0 — 2026-12-09
 

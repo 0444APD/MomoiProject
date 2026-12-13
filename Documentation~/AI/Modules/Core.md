@@ -143,7 +143,8 @@
 | 연출을 차례로 · 그동안 입력 막기 · 막지 않는 연출 | `SubscribeAfterAction` → `GameView.Present` · `GameView.Busy` · `GameView.Play` | View-Scenes |
 | 씬 바꾸기 | 판 데이터의 씬 필드 + Bootstrap '씬 흐름' · `GameScenes.Transition` | View-Scenes |
 | 플레이어에게 보일 글 · 번역 · 조사 | 텍스트 표 · `Texts.Get` · `GameLanguage.Set` | Text |
-| 대사 · 컷신 | 선택 기능 다이얼로그 · `Dialogues.Play` | Dialogue |
+| 대사 · 선택 · 컷신 연출 · 이야기 흐름(지도) | 선택 기능 다이얼로그 — 스토리 지도 · 장면 그래프 · 씬 모니터 | Dialogue |
+| 새 연출 노드 · 무대 층 · 선택지 방식 · 지도를 게임에 잇기 | `EffectNode` · `IStageLayer` · `IChoicePresenter` · `StoryLink` | Dialogue-Extend |
 | 겹치는 가방 | 선택 기능 인벤토리(하나하나 다른 아이템은 8절) | Inventory |
 | 소리 | `GameAudio.PlayBgm`·`PlaySfx` | Audio |
 | 그림·소리 자리 · 넣을 것 목록 · 스파인 · 프리팹 | `AssetRequests` · 에셋 관리 · DB › 프리팹(8절) | Testing-Assets |
@@ -187,7 +188,7 @@
 | (파일 — Dev) 스프라이트 틀 | `SpriteFrameData` | `GameIds.SpriteFrame` · `GameIds.SpriteSize.<틀>.<크기>` | DB-Editor |
 | 데이터 › (프로젝트 종류) | `GameData` 상속 + `[Database]` | `GameIds.<이름>` | Custom-Features |
 | 개발 › 개발 명령 · 저장 변환 · Steam | `DebugCommandData` · `SaveMigrationData` · `SteamData` | — | Testing-Assets · Save-Settings · Steam |
-| 다이얼로그 시스템 › 스탠딩 프로필 · 장소 | (선택 기능) | — | Dialogue |
+| 다이얼로그 시스템 › 이야기 설정 · 대화 배경 | `StorySettingsData` · `StoryBackgroundData`(선택 기능) | — | Dialogue |
 
 - DB 항목이 적용되면 `GameIds.cs`가 다시 만들어지고, 상수는 그 뒤 Unity가 다시 컴파일해야 쓸 수 있다(10절). 상수 칸이 '—'인 종류도 항목이 있으면 `GameIds.<클래스 이름에서 Data를 뺀 것>`(`GameIds.DebugCommand` …)이 생긴다. 항목 이름(플레이어에게 보일 글)은 텍스트 `<ID>.name`.
 - 'DB' 그룹의 로직 종류와 도전과제·로그는 항목이 없으면 탭이 숨는다(반영 스크립트로 항목을 만들면 나타난다).
@@ -227,8 +228,8 @@ GBible.Unity ─ GBibleRuntime · DB(GameData 종류) · GameView · GameScreens
 
 **기본 Block(코드 없이 DB에서)** — 자세한 칸은 Triggers-Outcomes·Stats-Abilities·Statuses-Choices·Custom-Features·Grid-Placement.
 - 트리거: 이벤트 받기 · 조건 충족 · 사용 · 행동 직전 이벤트 받기 · AND/OR/NOT.
-- 조건: 필드 검사 · 플레이어 데이터 검사 · 배열·리스트 항목 검사 · 로그 비교 · 도전과제 달성 · 상태 효과 검사 · 확률(%) · 사용자 필드 검사 · 자리 검사.
-- 결과: 플레이어 데이터에 주기 · 로그에 기록 · 대상에게 효과 · 선택 요구 · 행동 직전 이벤트 고치기 · 이벤트 쏘기 · 비용 내기 · 가중치 표에서 주기 · 가중치 표에서 고르기 · 빌려 쓰기 · 다이얼로그 재생.
+- 조건: 필드 검사 · 플레이어 데이터 검사 · 배열·리스트 항목 검사 · 로그 비교 · 도전과제 달성 · 상태 효과 검사 · 확률(%) · 사용자 필드 검사 · 자리 검사(다이얼로그를 켜면 이야기 플래그 · 이야기 숫자).
+- 결과: 플레이어 데이터에 주기 · 로그에 기록 · 대상에게 효과 · 선택 요구 · 행동 직전 이벤트 고치기 · 이벤트 쏘기 · 비용 내기 · 가중치 표에서 주기 · 가중치 표에서 고르기 · 빌려 쓰기(다이얼로그를 켜면 이야기 플래그 정하기 · 이야기 숫자 더하기 · 이야기 노드 끝내기).
 - 대상: 사용자 자신 · 플레이어 데이터 목록 · 이벤트의 개체 · 조건으로 거르기 · 상태 효과로 거르기 · 무작위 n개 · 정렬해서 n개 · 자리로 고르기(이어 붙이면 차례로).
 - 효과: 상태 효과 걸기·풀기·줄이기 · 스탯 보정 · 스탯 보정 떼기 · 필드 바꾸기. 피해·회복 같은 동사 효과는 프로젝트가 `Effect<T>`로 만든다.
 

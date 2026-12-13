@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- 대화 기록 한 줄(화면 항목 '대화'의 아이템). 복사할 곳: Assets/MomoiProject/UI/Items/DialogueLogLine.uxml -->
+    <ui:VisualElement class="dlg-log-line" picking-mode="Ignore">
+        <ui:Label name="speaker" class="dlg-log-speaker" picking-mode="Ignore" />
+        <ui:Label name="text" class="dlg-log-text" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

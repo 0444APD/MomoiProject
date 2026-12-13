@@ -82,7 +82,7 @@ HUD · 메뉴 · 팝업(UI Toolkit 화면)은 `Modules/UI-Screens.md`, 그 디�
 
 ### 3-3. Busy · 속도 · 건너뛰기 · 버리기
 
-- `GameView.Busy` = `IsPresenting`(대기열이 남음) 또는 `Game.IsWaiting`(선택 대기) 또는 `AddBusy`로 더한 검사(다이얼로그: 대사가 열린 동안 — `Modules/Dialogue.md` 5절). `OnClick` · `GameScreens.Do`는 `Busy`면 행동을 보내지 않는다. `Game.Do` 자체는 막지 않는다.
+- `GameView.Busy` = `IsPresenting`(대기열이 남음) 또는 `Game.IsWaiting`(선택 대기) 또는 `AddBusy`로 더한 검사. `OnClick` · `GameScreens.Do`는 `Busy`면 행동을 보내지 않는다. `Game.Do` 자체는 막지 않는다.
 - `AddBusy(Func<bool>)`: 입력을 막을 때를 더한다(예: 컷신 `() => Cutscene.IsPlaying`). 플레이를 시작할 때마다 비워지므로 `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]` 함수에서 더한다. 같은 대리자는 한 번만 들어간다. 검사가 예외를 던지면 콘솔에 남기고 거짓으로 본다.
 - `Busy`는 플레이어 데이터가 아니라 다시 그리기가 오지 않는다. 버튼을 흐리게 하려면 화면 코드의 `Tick`에서 `SetEnabled(!GameView.Busy)`(또는 `Presented`를 받는다).
 - 대기열이 비면(마지막 연출이 끝난 순간) `Presented` 이벤트가 온다.

@@ -295,9 +295,9 @@ namespace GBible.EditorTools
 
         // ── asmdef ───────────────────────────────────────────
 
-        // 켠 모듈의 어셈블리(Rules에는 데이터 클래스를 내놓는 모듈만 — 규칙은 화면 모듈을 모른다. Editor에는 모듈의 에디터 어셈블리도).
+        // 켠 모듈의 어셈블리(Rules에는 규칙이 쓰는 모듈만 — 규칙은 화면 모듈을 모른다. Editor · Tests에는 모듈의 에디터 어셈블리도).
         static IEnumerable<string> ModuleAssemblies(bool rulesOnly, bool editor = false) =>
-            GameFeatures.All.Where(f => GameFeatures.IsEnabled(f) && f.Installed && (!rulesOnly || f.DataClasses.Length > 0))
+            GameFeatures.All.Where(f => GameFeatures.IsEnabled(f) && f.Installed && (!rulesOnly || f.Rules || f.DataClasses.Length > 0))
                 .SelectMany(f => editor ? f.Assemblies.Concat(f.EditorAssemblies) : f.Assemblies);
 
         static IEnumerable<string> AllModuleAssemblies => GameFeatures.All.SelectMany(f => f.Assemblies.Concat(f.EditorAssemblies));
@@ -309,7 +309,7 @@ namespace GBible.EditorTools
                 case "Rules": return new List<string> { "GBible.Core", "GBible.Unity" }.Concat(ModuleAssemblies(true)).ToList();
                 case "Client": return new List<string> { AssemblyOf("Rules"), "GBible.Core", "GBible.Unity" }.Concat(ModuleAssemblies(false)).ToList();
                 case "Editor": return new List<string> { AssemblyOf("Rules"), AssemblyOf("Client"), "GBible.Core", "GBible.Unity", "GBible.Editor" }.Concat(ModuleAssemblies(false, editor: true)).ToList();
-                default: return new List<string> { AssemblyOf("Rules"), "GBible.Core", "GBible.Unity", "UnityEngine.TestRunner", "UnityEditor.TestRunner" }.Concat(ModuleAssemblies(true)).ToList();
+                default: return new List<string> { AssemblyOf("Rules"), "GBible.Core", "GBible.Unity", "UnityEngine.TestRunner", "UnityEditor.TestRunner" }.Concat(ModuleAssemblies(false, editor: true)).ToList();
             }
         }
 
@@ -347,7 +347,7 @@ namespace GBible.EditorTools
                 var json = MiniJson.Deserialize(text) as Dictionary<string, object>;
                 if (json == null || !(json.TryGetValue("references", out var raw) && raw is List<object> list)) continue;
                 var references = list.Select(r => r as string).Where(r => r != null).ToList();
-                var wanted = new HashSet<string>(ModuleAssemblies(part == "Rules" || part == "Tests", editor: part == "Editor"), StringComparer.Ordinal);
+                var wanted = new HashSet<string>(ModuleAssemblies(part == "Rules", editor: part == "Editor" || part == "Tests"), StringComparer.Ordinal);
                 var next = references.Where(r => !AllModuleAssemblies.Contains(r) || wanted.Contains(r)).ToList();
                 foreach (var module in wanted)
                     if (!next.Contains(module)) next.Add(module);

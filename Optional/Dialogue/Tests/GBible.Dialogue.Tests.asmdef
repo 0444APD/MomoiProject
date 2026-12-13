@@ -1,6 +1,6 @@
 {
     "name": "GBible.Dialogue.Tests",
-    "rootNamespace": "GBible.Tests",
+    "rootNamespace": "GBible.Dialogue.Tests",
     "references": [
         "GBible.Core",
         "GBible.Unity",
@@ -9,6 +9,10 @@
         "GBible.Dialogue.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
+    ],
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "GBIBLE_DIALOGUE"
     ],
     "includePlatforms": [
         "Editor"
@@ -20,10 +24,6 @@
         "nunit.framework.dll"
     ],
     "autoReferenced": false,
-    "defineConstraints": [
-        "UNITY_INCLUDE_TESTS",
-        "GBIBLE_DIALOGUE"
-    ],
     "versionDefines": [],
     "noEngineReferences": false
 }

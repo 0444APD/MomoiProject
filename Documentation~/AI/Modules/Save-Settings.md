@@ -89,14 +89,12 @@ GBibleRuntime.DeleteRun();                        // run.json만(.bak·.tmp도)
 **파일(`LoadRun`) 밖에서 판을 불러올 때**(프로젝트가 판 JSON을 따로 두는 화면) — 행동 밖에서 이 차례로 부른다. `ImportRun`만 부르면 저장 주기·`RunLoaded`가 돌지 않는다.
 
 ```csharp
-if (Dialogues.IsPlaying) Dialogues.Stop();   // 0. (다이얼로그) 먼저 닫는다 — 불러온 뒤 닫으면 불러온 진행이 지워진다
 session.ImportRun(json);                     // 1.
 GBibleRuntime.NotifyRunLoaded(session);      // 2. 판이 살아 있다고 보고 저장 주기를 다시 센다 + RunLoaded
 GBibleRuntime.SaveRun(session);              // 3. 지금 슬롯의 run.json도 이 판으로
-Dialogues.ResumeSaved();                     // 4. (다이얼로그) 저장된 대사부터 이어 간다
 ```
 
-대사가 열린 채로 저장해도 된다(재생기의 진행 저장 `DialoguePlayer.saveProgress`, 기본 켬). 껐으면 대사 중 저장 버튼을 `Dialogues.IsPlaying`으로 막는다(`Modules/Dialogue.md`).
+다이얼로그를 켰으면 `RunLoaded`에서 장면이 저장된 멈춘 곳부터 이어 가고, 판 저장 직전(`Saving`)에 재생 중인 장면의 진행이 적힌다 — 대사가 열린 채로 저장해도 된다(`Modules/Dialogue.md` 6절).
 
 ## 5. 저장 알림 — `Saving` · `RunLoaded` · `Stopping`
 

@@ -201,7 +201,7 @@ DB의 모든 ID를 C# 상수로 만든 생성 파일(네임스페이스 `GBible.
 
 | 기능(ID) | 스크립팅 심볼 | 어셈블리 | 켜면 생기는 것 |
 |---|---|---|---|
-| 다이얼로그 시스템(`dialogue`) | `GBIBLE_DIALOGUE` | `GBible.Dialogue`(+`.Editor`) | 탭 스탠딩 프로필·장소, 메뉴 `MomoiProject → 다이얼로그 시스템 → …` |
+| 다이얼로그 시스템(`dialogue`) | `GBIBLE_DIALOGUE` | `GBible.Dialogue`(+`.Editor`) | 탭 이야기 설정 · 대화 배경, 메뉴 `MomoiProject → 씬 모니터` |
 | 인벤토리 시스템(`inventory`) | `GBIBLE_INVENTORY` | `GBible.Inventory` | 값 형식에 `Inventory`·`InventorySlot` |
 | 입력(키 바꾸기)(`input`) | `GBIBLE_INPUT` | `GBible.Input`(Input System 패키지가 있을 때만) | `GameInput` |
 | Steam(`steam`) | `GBIBLE_STEAM` | `GBible.Steam`(Steamworks.NET 패키지가 있을 때만) | DB › Steam(그룹 개발) |

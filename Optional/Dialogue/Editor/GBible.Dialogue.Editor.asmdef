@@ -1,11 +1,14 @@
 {
     "name": "GBible.Dialogue.Editor",
-    "rootNamespace": "GBible.EditorTools.Graph",
+    "rootNamespace": "GBible.Dialogue",
     "references": [
         "GBible.Core",
         "GBible.Unity",
         "GBible.Editor",
         "GBible.Dialogue"
+    ],
+    "defineConstraints": [
+        "GBIBLE_DIALOGUE"
     ],
     "includePlatforms": [
         "Editor"
@@ -15,9 +18,6 @@
     "overrideReferences": false,
     "precompiledReferences": [],
     "autoReferenced": true,
-    "defineConstraints": [
-        "GBIBLE_DIALOGUE"
-    ],
     "versionDefines": [],
     "noEngineReferences": false
 }

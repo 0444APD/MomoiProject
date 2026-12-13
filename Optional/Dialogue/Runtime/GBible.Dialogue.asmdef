@@ -5,15 +5,15 @@
         "GBible.Core",
         "GBible.Unity"
     ],
+    "defineConstraints": [
+        "GBIBLE_DIALOGUE"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": false,
     "precompiledReferences": [],
     "autoReferenced": true,
-    "defineConstraints": [
-        "GBIBLE_DIALOGUE"
-    ],
     "versionDefines": [],
     "noEngineReferences": false
 }

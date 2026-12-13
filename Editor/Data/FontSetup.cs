@@ -10,7 +10,7 @@ using UnityEngine.TextCore.Text;
 namespace GBible.EditorTools
 {
     // 글꼴: GBible 기본 글꼴(Pretendard, SIL OFL 1.1 — 패키지 Fonts/Pretendard)로 프로젝트에 UI Toolkit 글꼴 에셋 세 벌(Regular · SemiBold · Bold)을 만들고
-    // 화면(DB › 화면 설정 '글꼴 에셋' — ScreenSetup.Ensure가 넣는다)과 다이얼로그(DialogueUI 글꼴 — 다이얼로그 모듈이 Current · Changed로 받는다)에 쓴다.
+    // 화면(DB › 화면 설정 '글꼴 에셋' — ScreenSetup.Ensure가 넣는다)에 쓴다(대화 화면도 화면이라 같은 글꼴을 쓴다).
     // 글꼴 에셋은 패키지가 아니라 프로젝트(Assets/MomoiProject/UI/Fonts)에 둔다 — 동적 에셋은 새 글자를 그릴 때마다 파일이 바뀌어, 패키지에 두면 GBible 저장소가 프로젝트마다 바뀐다.
     // 프로젝트가 글꼴을 바꾸면(Replace — 개발자 요청) GBible 기본 에셋은 Fonts/Default로 빼 두고(더미 — 지우지 않는다) 새 글꼴이 Fonts/를 덮는다. Restore가 되돌린다.
     public static class FontSetup
@@ -38,7 +38,7 @@ namespace GBible.EditorTools
             public FontAsset regular, semiBold, bold;
         }
 
-        // 글꼴을 바꾸거나 되돌렸을 때(Replace · Restore). 다이얼로그 모듈이 받아 기본 프리팹의 글꼴을 바꾼다.
+        // 글꼴을 바꾸거나 되돌렸을 때(Replace · Restore). 화면 밖에서 글꼴을 쓰는 모듈 · 프로젝트 코드가 받는다.
         public static event Action<FontSet> Changed;
 
         // GBible 기본 세 벌(Fonts/에 있으면 그것, 바꾼 프로젝트면 Fonts/Default의 것). 둘 다 없으면 패키지 글꼴로 Fonts/에 만든다.
