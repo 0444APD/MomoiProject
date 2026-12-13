@@ -46,9 +46,10 @@ namespace GBible
             return row;
         }
 
-        public static Button Button(VisualElement parent, string text, Action click, bool primary = false)
+        // name = 요소 이름(플레이 요청의 click <화면>/<이름>이 찾는다 — 기본 화면의 버튼은 모두 이름이 있다).
+        public static Button Button(VisualElement parent, string text, Action click, bool primary = false, string name = null)
         {
-            var button = new Button(click) { text = text };
+            var button = new Button(click) { text = text, name = name };
             button.AddToClassList("momoi-button");
             if (primary) button.AddToClassList("momoi-button--primary");
             parent.Add(button);
@@ -173,9 +174,9 @@ namespace GBible
             _options.AddToClassList("momoi-options");
             panel.Add(_options);
             var row = ScreenUi.Row(panel);
-            _reroll = ScreenUi.Button(row, ScreenUi.Text("momoi.ui.reroll", "다시 뽑기"), RerollPressed);
-            _skip = ScreenUi.Button(row, ScreenUi.Text("momoi.ui.skip", "건너뛰기"), () => Answer(new List<string>()));
-            _confirm = ScreenUi.Button(row, ScreenUi.Text("momoi.ui.ok", "확인"), () => Answer(_picked.ToList()), primary: true);
+            _reroll = ScreenUi.Button(row, ScreenUi.Text("momoi.ui.reroll", "다시 뽑기"), RerollPressed, name: "reroll");
+            _skip = ScreenUi.Button(row, ScreenUi.Text("momoi.ui.skip", "건너뛰기"), () => Answer(new List<string>()), name: "skip");
+            _confirm = ScreenUi.Button(row, ScreenUi.Text("momoi.ui.ok", "확인"), () => Answer(_picked.ToList()), primary: true, name: "ok");
             _choiceId = null;
             _optionsKey = null;
             _picked.Clear();
@@ -202,7 +203,7 @@ namespace GBible
             foreach (var option in choice.options)
             {
                 var id = option.id;
-                var button = ScreenUi.Button(_options, option.DisplayText(), () => Pick(id));
+                var button = ScreenUi.Button(_options, option.DisplayText(), () => Pick(id), name: "option-" + id);
                 button.AddToClassList("momoi-option");
                 // 설명 글: 후보의 detail(글 또는 텍스트 키), 비었으면 텍스트 표의 '<id>.desc'(있을 때만).
                 var detail = option.DetailText();
@@ -278,8 +279,8 @@ namespace GBible
             message.AddToClassList("momoi-message");
             panel.Add(message);
             var row = ScreenUi.Row(panel);
-            ScreenUi.Button(row, string.IsNullOrEmpty(_request.noText) ? ScreenUi.Text("momoi.ui.no", "아니오") : ScreenUi.Text(_request.noText), () => Finish(false));
-            ScreenUi.Button(row, string.IsNullOrEmpty(_request.yesText) ? ScreenUi.Text("momoi.ui.yes", "예") : ScreenUi.Text(_request.yesText), () => Finish(true), primary: true);
+            ScreenUi.Button(row, string.IsNullOrEmpty(_request.noText) ? ScreenUi.Text("momoi.ui.no", "아니오") : ScreenUi.Text(_request.noText), () => Finish(false), name: "no");
+            ScreenUi.Button(row, string.IsNullOrEmpty(_request.yesText) ? ScreenUi.Text("momoi.ui.yes", "예") : ScreenUi.Text(_request.yesText), () => Finish(true), primary: true, name: "yes");
         }
 
         void Finish(bool yes)
@@ -546,16 +547,16 @@ namespace GBible
         {
             var panel = ScreenUi.Panel(Root, ScreenUi.Text("momoi.ui.pause", "일시정지"));
             panel.AddToClassList("momoi-pause");
-            ScreenUi.Button(panel, ScreenUi.Text("momoi.ui.resume", "계속하기"), Close, primary: true);
-            ScreenUi.Button(panel, ScreenUi.Text("momoi.ui.settings", "설정"), () => GameScreens.Open(GameScreens.Settings));
+            ScreenUi.Button(panel, ScreenUi.Text("momoi.ui.resume", "계속하기"), Close, primary: true, name: "resume");
+            ScreenUi.Button(panel, ScreenUi.Text("momoi.ui.settings", "설정"), () => GameScreens.Open(GameScreens.Settings), name: "settings");
             if (GameScreens.QuitToTitle != null)
                 ScreenUi.Button(panel, ScreenUi.Text("momoi.ui.toTitle", "타이틀로"), () =>
                 {
                     var toTitle = GameScreens.QuitToTitle;
                     Close();
                     toTitle?.Invoke();
-                });
-            ScreenUi.Button(panel, ScreenUi.Text("momoi.ui.quit", "게임 종료"), GameScreens.Quit);
+                }, name: "toTitle");
+            ScreenUi.Button(panel, ScreenUi.Text("momoi.ui.quit", "게임 종료"), GameScreens.Quit, name: "quit");
         }
     }
 }

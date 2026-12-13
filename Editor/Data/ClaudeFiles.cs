@@ -12,8 +12,8 @@ namespace GBible.EditorTools
     //   CLAUDE.md                          — 표시한 칸(MomoiProject:begin~end)만 다시 쓴다. 칸 밖에 사람이 쓴 것은 그대로.
     //                                        상시 목차(AI/Index.md) 하나를 @가져오기로 불러온다(패키지 경로는 설치 방식마다 달라 여기서 채운다).
     //   .claude/skills/think-momoi/SKILL.md — 스킬 /think-momoi(시스템 모드·콘텐츠 모드)
-    //   .claude/hooks/compile-check.ps1    — 컴파일 검사(패키지 Tools~에서 복사)
-    //   .claude/settings.json              — Stop 훅 한 줄(이미 있으면 그대로, 다른 설정은 건드리지 않는다)
+    //   .claude/hooks/compile-check.sh · .ps1 — 컴파일 검사(패키지 Tools~에서 복사 — .sh가 macOS는 스스로, Windows는 .ps1로 돈다)
+    //   .claude/settings.json              — Stop 훅 한 줄(이미 있으면 그대로, 예전 PowerShell 한 줄은 새 줄로 바꾼다, 다른 설정은 건드리지 않는다)
     //   Docs/PlanningSpec.md               — 기획 명세서 양식(없을 때만)
     //   Docs/Decisions.md                  — 결정 기록(없을 때만, AI/Start/Flow.md 5절)
     // 템플릿: 패키지 Documentation~/AI/Templates({{GBIBLE}} = 프로젝트에서 본 패키지 경로).
@@ -22,8 +22,17 @@ namespace GBible.EditorTools
         const string BeginMark = "<!-- MomoiProject:begin";
         const string Begin = "<!-- MomoiProject:begin — 시작 설정이 다시 쓰는 칸. 이 칸 밖에 적은 것은 그대로 둔다. -->";
         const string End = "<!-- MomoiProject:end -->";
-        public const string HookScript = ".claude/hooks/compile-check.ps1";
-        public const string HookCommand = "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/compile-check.ps1";
+        public const string HookScript = ".claude/hooks/compile-check.sh";
+        public const string HookScriptWindows = ".claude/hooks/compile-check.ps1";
+        // Claude Code는 훅을 macOS에서 sh, Windows에서 Git Bash로 돌린다 — 한 줄로 두 OS를 맞춘다(.sh가 OS를 보고 갈린다).
+        // 경로는 프로젝트 폴더에서(세션이 하위 폴더에 있어도 돈다).
+        public const string HookCommand = "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/compile-check.sh\"";
+        // 예전 한 줄(0.8.0까지 — Windows 전용, macOS에서는 돌지 않았다). 있으면 새 줄로 바꾼다.
+        static readonly string[] OldHookCommands =
+        {
+            "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/compile-check.ps1",
+            "sh .claude/hooks/compile-check.sh",
+        };
 
         static string ProjectRoot => Path.GetDirectoryName(Application.dataPath);
 
@@ -111,17 +120,13 @@ namespace GBible.EditorTools
             if (WriteIfChanged(Path.Combine(ProjectRoot, ".claude", "skills", "think-momoi", "SKILL.md"), Template("think-momoi.SKILL.md")))
                 done.Add(".claude/skills/think-momoi/SKILL.md");
 
-            var script = Path.Combine(package, "Tools~", "compile-check.ps1");
-            if (File.Exists(script))
+            var shell = Path.Combine(package, "Tools~", "compile-check.sh");
+            var windows = Path.Combine(package, "Tools~", "compile-check.ps1");
+            if (File.Exists(shell) && File.Exists(windows))
             {
-                var target = Path.Combine(ProjectRoot, HookScript);
-                var bytes = File.ReadAllBytes(script);   // BOM 그대로(Windows PowerShell 5.1이 한글을 읽도록)
-                if (!File.Exists(target) || !File.ReadAllBytes(target).SequenceEqual(bytes))
-                {
-                    Directory.CreateDirectory(Path.GetDirectoryName(target));
-                    File.WriteAllBytes(target, bytes);
-                    done.Add(HookScript);
-                }
+                // .sh는 줄 끝을 LF로(Windows에서 받은 저장소가 CRLF여도 sh가 읽도록), .ps1은 BOM 그대로(Windows PowerShell 5.1이 한글을 읽도록).
+                if (CopyHook(Encoding.UTF8.GetBytes(File.ReadAllText(shell).Replace("\r\n", "\n")), HookScript)) done.Add(HookScript);
+                if (CopyHook(File.ReadAllBytes(windows), HookScriptWindows)) done.Add(HookScriptWindows);
                 if (EnsureHook(Path.Combine(ProjectRoot, ".claude", "settings.json"))) done.Add(".claude/settings.json (응답을 끝낼 때 컴파일 검사)");
             }
 
@@ -155,6 +160,15 @@ namespace GBible.EditorTools
             return normalized.Substring(0, begin) + block + normalized.Substring(end + End.Length);
         }
 
+        static bool CopyHook(byte[] bytes, string relative)
+        {
+            var target = Path.Combine(ProjectRoot, relative);
+            if (File.Exists(target) && File.ReadAllBytes(target).SequenceEqual(bytes)) return false;
+            Directory.CreateDirectory(Path.GetDirectoryName(target));
+            File.WriteAllBytes(target, bytes);
+            return true;
+        }
+
         static bool WriteIfChanged(string path, string text)
         {
             if (File.Exists(path) && File.ReadAllText(path).Replace("\r\n", "\n") == text) return false;
@@ -168,7 +182,7 @@ namespace GBible.EditorTools
             File.WriteAllText(path, text, new UTF8Encoding(false));
         }
 
-        // .claude/settings.json의 hooks.Stop에 컴파일 검사가 없으면 더한다. 읽지 못하는 파일이면 건드리지 않는다.
+        // .claude/settings.json의 hooks.Stop에 컴파일 검사가 없으면 더한다(예전 PowerShell 한 줄이면 새 줄로 바꾼다). 읽지 못하는 파일이면 건드리지 않는다.
         static bool EnsureHook(string path)
         {
             Dictionary<string, object> root;
@@ -187,7 +201,25 @@ namespace GBible.EditorTools
                 root["hooks"] = hooks = new Dictionary<string, object>();
             if (!(hooks.TryGetValue("Stop", out var stopValue) && stopValue is List<object> stop))
                 hooks["Stop"] = stop = new List<object>();
-            if (MiniJson.Serialize(stop).Contains("compile-check.ps1")) return false;
+            if (!WithHook(stop)) return false;
+            Write(path, Pretty(root, 0) + "\n");
+            return true;
+        }
+
+        // hooks.Stop 목록을 맞춘다. 바꿨으면 참. (시험이 부른다)
+        internal static bool WithHook(List<object> stop)
+        {
+            var replaced = false;
+            foreach (var entry in stop.OfType<Dictionary<string, object>>())
+                if (entry.TryGetValue("hooks", out var list) && list is List<object> hooks)
+                    foreach (var hook in hooks.OfType<Dictionary<string, object>>())
+                        if (hook.TryGetValue("command", out var command) && OldHookCommands.Contains(command as string))
+                        {
+                            hook["command"] = HookCommand;
+                            replaced = true;
+                        }
+            if (replaced) return true;
+            if (MiniJson.Serialize(stop).Contains("compile-check.")) return false;   // 이미 있다(손으로 고친 줄도 그대로)
             stop.Add(new Dictionary<string, object>
             {
                 ["hooks"] = new List<object>
@@ -195,7 +227,6 @@ namespace GBible.EditorTools
                     new Dictionary<string, object> { ["type"] = "command", ["command"] = HookCommand, ["timeout"] = 300 },
                 },
             });
-            Write(path, Pretty(root, 0) + "\n");
             return true;
         }
 

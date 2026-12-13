@@ -230,7 +230,7 @@ object any = Game.Find("hero");                  // 형식 없이 — 모든 데
 |---|---|
 | `Game.Do(행동)` | `session.Do`와 같다. `ActionRecord`. 행동 하나가 Undo 한 단위(`Modules/Actions-Time.md` 2절) |
 | `Game.Use(능력, 사용자, params 대상)` | DB › 액티브 효과, 또는 사용 기능(`Usable`)이 붙은 인스턴스를 ID로 쓴다. 사용자·대상은 객체 또는 id(객체면 `id`를 읽는다). 내부적으로 행동 하나(`UseAbility`)라 Undo 한 번에 통째로 돌아가고, 행동 안에서 부르면 그 행동의 일부로 그 자리에서 돈다. 조건이 안 맞으면 `GameFailure`(행동 안이면 그 행동 전체 취소). 결과 직전에 행동 직전 이벤트 '사용'(`UseIntent { ability, userId, times = 1, cancelled }` — `times`만큼 결과, 0이면 안 냄, 막으면 실패 없이 끝)과 '효과 배율'(`PowerIntent { ownerId, userId, multiplier = 1 }`)을 거친다(`Modules/Stats-Abilities.md`) |
-| `Game.TryUse(…)` | 쓸 수 있으면 쓰고 `true`, 조건이 안 맞거나 '사용'이 막았거나 `times` 0이면 아무것도 안 하고 `false`. 던지지 않는다. 조건·확률 조건을 **한 번만** 검사한다. 조커·참·보드 유닛을 차례로 돌며 "되는 것만 발동"할 때 |
+| `Game.TryUse(…)` | 쓸 수 있으면 쓰고 `true`, 조건이 안 맞거나 '사용'이 막았거나 `times` 0이면 아무것도 안 하고 `false`(`out reason` 겹은 그 까닭 글도). 던지지 않는다. 조건·확률 조건을 **한 번만** 검사한다. 조커·참·보드 유닛을 차례로 돌며 "되는 것만 발동"할 때 |
 | `Game.CanUse(능력, 사용자, …)` · `CanUse(…, out string why)` · `CanUse(능력, 사용자, object[] 대상, out why)` | 사용 조건(트리거)만 검사하고 아무것도 안 바꾼다. 미리 보기라 확률 조건은 굴리지 않고 참. 없는 ID면 `false`·"쓸 수 있는 액티브 효과·아이템이 아닙니다", 조건이 거짓이면 그 항목의 쓸 수 없을 때 글(`failText`·`Usable.failText`) 또는 `FailureKeys.CannotUse`의 글("{ability}: 사용 조건을 만족하지 않습니다({condition}).") — 지금 언어. 버튼 흐리게·툴팁 |
 
 - 차례로 돌며 `Game.Use`·`Game.Pay`를 부르면 하나가 실패할 때 바깥 행동 전체가 취소된다 — 되는 것만 발동·모자라면 건너뛰기는 `Game.TryUse`·`Game.TryPay`. `CanUse`로 묻고 `Use`하면 검사가 두 번이고 확률 조건이면 답이 다를 수 있다.

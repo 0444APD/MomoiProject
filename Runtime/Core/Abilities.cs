@@ -172,6 +172,7 @@ namespace GBible
         public string userId;    // 사용자 id
         public int times = 1;    // 결과를 몇 번 내나(0이면 내지 않는다)
         public bool cancelled;   // 참이면 쓰지 않는다
+        public string reason;    // 막은 까닭(텍스트 키 또는 글, {ability} 틀) — Game.TryUse의 까닭으로 돌아간다. 비우면 기본 글(FailureKeys.UseBlocked)
     }
 
     // 액티브 효과 사용 = 행동 하나(데이터: 액티브 효과 ID·사용자 id·대상 id들 → 서버 전송·리플레이 가능).
@@ -198,6 +199,8 @@ namespace GBible
         public bool quiet;
         // 실제로 썼나(결과를 냈나). Game.TryUse가 읽는다.
         [NonSerialized] public bool used;
+        // 쓰지 못한 까닭(사용 조건이 안 맞음 · 의도 '사용'이 막음 — 지금 언어의 글). 썼으면 null. Game.TryUse가 읽는다.
+        [NonSerialized] public string reason;
 
         public override string Describe() => $"액티브 효과 사용: {ability}" + (string.IsNullOrEmpty(user) ? "" : $" ({user})");
 
@@ -210,12 +213,21 @@ namespace GBible
             var triggers = game.Session.Triggers;
             if (!triggers.CanUse(ability, definition.When, game.Find(user), picked, out var moment))
             {
-                if (quiet) return;
-                throw CannotUse(definition, game.Session);
+                var failure = CannotUse(definition, game.Session);
+                if (!quiet) throw failure;
+                reason = failure.Message;
+                return;
             }
             // 의도 '사용': 가로채기가 횟수를 바꾸거나 막는다(막히면 아무 일도 없이 끝난다).
             var use = game.Intercept(new UseIntent { ability = ability, userId = user ?? "", times = 1 });
-            if (use.cancelled || use.times <= 0) return;
+            if (use.cancelled || use.times <= 0)
+            {
+                var args = TextArgs.From(("ability", definition.Id));
+                reason = string.IsNullOrWhiteSpace(use.reason)
+                    ? new GameFailure(FailureKeys.UseBlocked, args, "{ability}: 지금은 쓸 수 없습니다.").Message
+                    : new GameFailure(use.reason.Trim(), args, use.reason.Trim()).Message;
+                return;
+            }
             used = true;
             // 의도 '효과 배율': 이 사용의 수치 배율(기본 효과 Block이 곱한다).
             moment.Power = game.Intercept(new PowerIntent { ownerId = ability, userId = user ?? "" }).multiplier;

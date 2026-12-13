@@ -28,6 +28,8 @@ AI는 Unity 창을 누르거나 볼 수 없다. 규칙 테스트·플레이 확�
 |---|---|---|
 | `Logs/MomoiProject/RunTests.request` | `Logs/MomoiProject/TestResults.txt` | 새로 읽기 + EditMode 규칙 테스트(2-1) |
 | `Logs/MomoiProject/Play.request` | `Logs/MomoiProject/PlayResults.txt` + `Logs/MomoiProject/Captures/` | 플레이 + 단계 + 캡처·녹화(2-2) |
+| `Logs/MomoiProject/Stop.request` | `Logs/MomoiProject/StopResults.txt` | 켜 둔 플레이 멈추기(2-6) |
+| `Logs/MomoiProject/GameView.request` | `Logs/MomoiProject/GameViewResults.txt` | 게임 뷰를 고정 해상도로 · 되돌리기(2-6) |
 
 - 요청 파일이 남아 있으면 아직 돌지 못한 것이다: 플레이 중 · 컴파일 중 · 모달 창(대응은 `Modules/Core.md` 1절) · Unity가 닫힘.
 - 새 DB 반영 스크립트의 `GameIds` 상수를 기다릴 때도 `RunTests.request`로 새로 읽기를 부른다(`Modules/Core.md` 10절 박자).
@@ -64,10 +66,16 @@ AI가 `Logs/MomoiProject/Play.request`에 한 줄에 단계 하나씩 적는다.
 | `capture <이름> [배]` | 게임 화면을 `Logs/MomoiProject/Captures/<이름>.png`로(이름을 비우면 시각, 크기는 게임 뷰). 배 = 2~4면 UI를 그 배수 해상도로 다시 그려 찍는다(얇은 선·작은 글을 볼 때 — 월드 장면은 빠진다) |
 | `record <이름> [초] [fps]` | 지금부터 게임 화면(UI 포함)을 녹화해 `Captures/<이름>.mp4`(2-3) |
 | `screens` | 열린 화면 목록을 결과에 |
+| `menu <메뉴 경로>` | 에디터 메뉴 누르기(예: `menu MomoiProject/DB` — 찍을 창을 연다). 없으면 `✗ 없는 메뉴` |
+| `capturewindow <이름> <창 제목>` | 에디터 창(DB · 모니터 · 프로젝트 도구 창)을 `Captures/<이름>.png`로 — 창이 그린 그대로(가린 것 없이). 창은 제목이 같은 것, 없으면 제목에 그 글이 든 것 |
+| `clickwindow <창 제목>/<요소>[@n]` | 에디터 창의 요소 누르기. 요소는 이름, 없으면 버튼 · 이름표의 글 |
+| `setwindow <창 제목>/<칸> = <값>` | 에디터 창의 칸에 값 넣기. 칸은 이름 또는 칸 이름표, 값은 글 · `on` · `off` · 숫자 |
 | `testpanel off` · `testpanel on` | 테스트 패널 숨기기 · 보이기(기본은 숨김 — 그림을 가리지 않게) |
 | `net test [지연] [봇 수]` · `net off` | 멀티 시험 모드를 켠다(`GameNet.StartTestMode` — 이 화면이 같은 프로그램 안 서버의 클라이언트가 되고, 메시지가 지연(기본 0.1초)을 두고 오간다. 봇 = 화면 없는 클라이언트 수) · 혼자 하기로(`Modules/Multiplayer.md` 10절) |
 
-**타이밍**: 첫 단계는 플레이에 들어가고 1.5초 뒤에 돈다. 단계 사이는 0.25초, `capture` 뒤는 0.5초. 더 기다릴 곳에는 `wait`.
+**타이밍**: 첫 단계는 플레이에 들어가고 1.5초 뒤에 돈다. 단계 사이는 0.25초, `capture` · `menu` 뒤는 0.5초, `capturewindow`는 창을 다시 그린 0.7초 뒤에 찍는다. 더 기다릴 곳에는 `wait`.
+
+**기본 화면의 버튼 이름**(`click`이 찾는다): 확인 `no` · `yes`, 고르기 `option-<후보 ID>` · `reroll` · `skip` · `ok`, 일시정지 `resume` · `settings` · `toTitle` · `quit`, 슬롯 `slot-<이름>` · `use` · `delete`, 설정 `nav-<n>` · `reset`, 닫기 `close`.
 
 **처리 순서**
 1. 새로 읽기. 코드가 다시 컴파일되면 프로젝트 UXML을 한 번 더 읽고(새 요소·속성을 모른 채 남지 않게), 아직 돌지 않은 DB 반영 스크립트도 먼저 돌린다(새 화면이 이 플레이에 들어가게). 컴파일 오류면 그렇게 쓰고 끝낸다.
@@ -77,7 +85,7 @@ AI가 `Logs/MomoiProject/Play.request`에 한 줄에 단계 하나씩 적는다.
 
 **`PlayResults.txt` 형식**
 - 첫 줄 `# 플레이 결과 — 시각`
-- 상태 줄: `상태: 끝남 — 모든 단계를 돌렸습니다.` · `상태: 끝남 — 실패한 단계가 있습니다(아래 ✗).` · 시작하지 못한 까닭(`컴파일 오류` · `열린 씬에 저장하지 않은 변경` · `씬이 없습니다` · `플레이에 들어가지 못했습니다`).
+- 상태 줄: `상태: 끝남 — 모든 단계를 돌렸습니다.` · `상태: 끝남 — 실패한 단계가 있습니다(아래 ✗).` · `상태: 중간에 멈춤 — n/m번 단계까지 …`(플레이가 바깥에서 멈춤 — 개발자 · 2-6) · 시작하지 못한 까닭(`컴파일 오류` · `열린 씬에 저장하지 않은 변경` · `씬이 없습니다` · `플레이에 들어가지 못했습니다`).
 - 이어서: 씬 · DB '적용 전' 건수 · 새로 읽을 때 난 오류(XML로 읽히지 않는 UXML은 경로와 함께) · 단계마다 `번호. 단계 — 결과`(실패는 `✗`) · 그동안의 콘솔 오류·경고(같은 것은 처음 한 번, 코드 자리와 함께).
 
 **둘러보기 기본**: 화면을 만든 뒤 화면마다 한 장, 상호작용(고르기 → 쓰기 → 대상)마다 앞뒤 한 장. PNG는 AI가 그림으로 읽는다.
@@ -123,6 +131,11 @@ UI 애니메이션 · 캐릭터·스킬 이펙트와 모션 · 파티클 같은 
 
 - `Packages/manifest.json`이 `packages-lock.json`보다 새로우면 Unity 창이 뒤에 있어도 GBible이 다시 푼다(2초마다, 요청 파일 처리 전에도). 다 들어온 뒤 요청을 이어서 한다. 코드가 컴파일되지 않아도 돈다.
 - `Logs/Editor.log`에 `[MomoiProject] Packages/manifest.json이 바뀌어 패키지를 다시 풉니다`가 남는다. 개발자에게 창을 눌러 달라고 하지 않는다.
+
+### 2-6. 플레이 멈추기 · 게임 뷰 해상도
+
+- **`Stop.request`**: 개발자가 켜 둔 플레이가 컴파일 · 테스트 · 플레이 요청을 막을 때 AI가 멈춘다. 내용은 비워도 되고, 적으면 결과에 까닭으로 남는다. 플레이 중이 아니면 아무것도 하지 않는다. 멈추면 그 플레이의 상태가 사라지므로 꼭 필요할 때만 쓰고 보고에 적는다.
+- **`GameView.request`**: 한 줄 `1920x1080`(그 크기의 고정 해상도로) 또는 `restore`(개발자가 쓰던 크기로). 게임 뷰가 작게 도킹돼 있어 캡처 · 녹화의 글이 읽히지 않을 때 찍기 전에 바꾸고, 찍은 뒤 되돌린다.
 
 ## 3. 테스트 씬 · 테스트 명령 · 테스트 상황 만들기
 

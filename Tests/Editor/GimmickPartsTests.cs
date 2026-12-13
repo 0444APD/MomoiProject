@@ -331,6 +331,44 @@ namespace GBible.Tests
         }
 
         [Test]
+        public void TryUse는_쓰지_못한_까닭을_돌려준다()
+        {
+            var gated = new AbilityDefinition { Id = "gated", FailText = "골드가 모자랍니다", When = new AllTrigger { triggers = { new UseTrigger(), new ConditionTrigger { condition = new PlayerDataCondition { key = "run", filter = new FieldFilter { path = "gold", op = FieldOp.AtLeast, value = "100" } } } } } };
+            gated.Outcomes.Add(new Log { text = "열림" });
+            _session.Abilities.Define(gated);
+            Assert.IsFalse(Game.TryUse("gated", Run.hero, out var why));
+            Assert.AreEqual("골드가 모자랍니다", why, "조건이 안 맞으면 그 글");
+
+            var strike = new AbilityDefinition { Id = "strike" };
+            strike.Outcomes.Add(new Log { text = "타격" });
+            _session.Abilities.Define(strike);
+            Assert.IsTrue(Game.TryUse("strike", Run.hero, out why));
+            Assert.IsNull(why, "썼으면 null");
+
+            // 봉인: 의도 '사용'을 막는다. 까닭을 적지 않으면 기본 글(FailureKeys.UseBlocked), 적으면 그 글.
+            var seal = new PassiveDefinition { Id = "seal", OwnerKey = "run", OwnerPath = "relics", When = new InterceptTrigger { intentType = typeof(UseIntent).FullName } };
+            seal.Outcomes.Add(new ModifyIntentOutcome { op = IntentOp.Cancel });
+            _session.Passives.Define(seal);
+            Do(g => g.Get<GpRun>("run").relics["seal"] = 1);
+            var before = Run.log.Count;
+            Assert.IsFalse(Game.TryUse("strike", Run.hero, out why));
+            Assert.AreEqual(before, Run.log.Count, "막히면 결과를 내지 않는다");
+            Assert.IsTrue(why.Contains("쓸 수 없습니다"), "기본 글: " + why);
+
+            var silence = new PassiveDefinition { Id = "silence", OwnerKey = "run", OwnerPath = "relics", When = new InterceptTrigger { intentType = typeof(UseIntent).FullName } };
+            silence.Outcomes.Add(new ModifyIntentOutcome { path = "reason", op = IntentOp.Set, value = "봉인되어 쓸 수 없습니다" });
+            silence.Outcomes.Add(new ModifyIntentOutcome { op = IntentOp.Cancel });
+            _session.Passives.Define(silence);
+            Do(g =>
+            {
+                g.Get<GpRun>("run").relics.Remove("seal");
+                g.Get<GpRun>("run").relics["silence"] = 1;
+            });
+            Assert.IsFalse(Game.TryUse("strike", Run.hero, out why));
+            Assert.AreEqual("봉인되어 쓸 수 없습니다", why, "막은 가로채기가 적은 까닭");
+        }
+
+        [Test]
         public void 지불_하한을_낮추면_빚을_낼_수_있다()
         {
             Assert.Throws<GameFailure>(() => Do(g => g.Pay("run", "gold", 8)));

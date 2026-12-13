@@ -39,6 +39,7 @@ namespace GBible.EditorTools.UI
 
         public static void Apply(VisualElement root)
         {
+            EditorFont.Apply(root);   // Pretendard(창마다 Unity 기본 글꼴과 OS 대체 글꼴이 섞이지 않게)
             AddSheet(root, "GsTheme");
             root.AddToClassList("gs-root");
             // 툴팁은 글 양에 맞춰 커지는 창 안의 상자로(기본 툴팁은 긴 글이 잘린다).

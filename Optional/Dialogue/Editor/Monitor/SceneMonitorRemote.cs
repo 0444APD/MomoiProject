@@ -72,12 +72,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Text;
 using GBible;
 using GBible.EditorTools.UI;
 using UnityEditor;
-using UnityEditorInternal;
 using UnityEngine;
 
 namespace GBible.Dialogue
@@ -800,107 +798,7 @@ namespace GBible.Dialogue
 
         // ── 창 찍기 ──────────────────────────────────────────────
 
-        // 창이 그린 것을 그대로 받아 PNG로 쓴다. 안 되면 화면에서 읽는다(창이 다른 창에 가려 있으면 가린 것이 찍힌다).
-        static string Capture(EditorWindow window, string name)
-        {
-            if (window == null) return "✗ 창이 없습니다";
-            Directory.CreateDirectory(Captures);
-            var path = $"{Captures}/{name}.png";
-            var scale = EditorGUIUtility.pixelsPerPoint;
-            var width = Mathf.RoundToInt(window.position.width * scale);
-            var height = Mathf.RoundToInt(window.position.height * scale);
-            Texture2D image = null;
-            var how = "";
-            try
-            {
-                image = Grab(window, width, height);
-                how = "창에서 받음";
-            }
-            catch (Exception exception)
-            {
-                how = "창에서 받지 못함(" + (exception.InnerException ?? exception).Message + ")";
-            }
-            if (image == null)
-            {
-                var pixels = InternalEditorUtility.ReadScreenPixel(window.position.position, width, height);
-                image = new Texture2D(width, height, TextureFormat.RGBA32, false);
-                image.SetPixels(pixels);
-                image.Apply();
-                how += " → 화면에서 읽음";
-            }
-            File.WriteAllBytes(path, image.EncodeToPNG());
-            var size = $"{image.width}×{image.height}";
-            UnityEngine.Object.DestroyImmediate(image);
-            return $"{path} ({size}, {how})";
-        }
-
-        // 그려진 곳만 남긴다(받은 그림은 화면 배율에 따라 왼쪽 위에만 그려지고 나머지는 비어 있다).
-        static Texture2D Crop(Color32[] pixels, int width, int height, Texture2D image)
-        {
-            int right = 0, bottom = 0;
-            for (int y = 0; y < height; y += 4)
-                for (int x = width - 1; x > right; x--)
-                    if (pixels[y * width + x].a != 0)
-                    {
-                        right = x;
-                        break;
-                    }
-            // 그림은 위에서부터 그려졌다(뒤집은 뒤의 배열은 아래 줄이 먼저다).
-            for (int y = 0; y < height; y++)
-            {
-                var row = y * width;
-                var any = false;
-                for (int x = 0; x <= right && !any; x += 4) any = pixels[row + x].a != 0;
-                if (any)
-                {
-                    bottom = y;
-                    break;
-                }
-            }
-            int w = right + 1, h = height - bottom;
-            if (w < 8 || h < 8)
-            {
-                image.SetPixels32(pixels);
-                image.Apply();
-                return image;
-            }
-            var cropped = new Color32[w * h];
-            for (int y = 0; y < h; y++) Array.Copy(pixels, (bottom + y) * width, cropped, y * w, w);
-            UnityEngine.Object.DestroyImmediate(image);
-            var result = new Texture2D(w, h, TextureFormat.RGBA32, false);
-            result.SetPixels32(cropped);
-            result.Apply();
-            return result;
-        }
-
-        static Texture2D Grab(EditorWindow window, int width, int height)
-        {
-            var parent = typeof(EditorWindow).GetField("m_Parent", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(window);
-            if (parent == null) throw new InvalidOperationException("창의 뷰가 없습니다");
-            MethodInfo grab = null;
-            for (var type = parent.GetType(); type != null && grab == null; type = type.BaseType)
-                grab = type.GetMethod("GrabPixels", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-            if (grab == null) throw new InvalidOperationException("GrabPixels가 없습니다");
-            var target = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-            var before = RenderTexture.active;
-            try
-            {
-                grab.Invoke(parent, new object[] { target, new Rect(0, 0, width, height) });
-                RenderTexture.active = target;
-                var image = new Texture2D(width, height, TextureFormat.RGBA32, false);
-                image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-                image.Apply();
-                // 받은 그림은 위아래가 뒤집혀 있다.
-                var pixels = image.GetPixels32();
-                var flipped = new Color32[pixels.Length];
-                for (int y = 0; y < height; y++) Array.Copy(pixels, y * width, flipped, (height - 1 - y) * width, width);
-                return Crop(flipped, width, height, image);
-            }
-            finally
-            {
-                RenderTexture.active = before;
-                RenderTexture.ReleaseTemporary(target);
-            }
-        }
+        // 창이 그린 것을 그대로 받아 PNG로 쓴다(GBible EditorWindowShots — 플레이 요청의 capturewindow와 같다).
+        static string Capture(EditorWindow window, string name) => GBible.EditorTools.EditorWindowShots.Capture(window, $"{Captures}/{name}.png");
     }
 }

@@ -58,12 +58,19 @@ namespace GBible
             };
         }
 
-        // 쓸 수 있으면 쓰고 참, 사용 조건이 안 맞으면 아무것도 하지 않고 거짓(실패를 던지지 않는다).
+        // 쓸 수 있으면 쓰고 참, 사용 조건이 안 맞거나 의도 '사용'이 막으면(봉인·침묵) 아무것도 하지 않고 거짓(실패를 던지지 않는다).
         // 조커·참·보드 유닛을 차례로 돌며 "되는 것만 발동"할 때. 조건을 한 번만 검사한다(확률 조건도 한 번 굴린다).
-        public bool TryUse(string ability, object user, params object[] targets)
+        public bool TryUse(string ability, object user, params object[] targets) => TryUse(ability, user, targets, out _);
+
+        // 쓰지 못했으면 reason = 까닭(지금 언어의 글 — 조건 글 · FailText, 또는 막은 가로채기의 UseIntent.reason). 썼으면 null.
+        //   if (!Game.TryUse("ability.heal", hero, out var why)) toast.Show(why);
+        public bool TryUse(string ability, object user, out string reason) => TryUse(ability, user, Array.Empty<object>(), out reason);
+
+        public bool TryUse(string ability, object user, object[] targets, out string reason)
         {
             var action = UseAction(ability, user, targets, quiet: true);
             Session.Do(action);
+            reason = action.used ? null : action.reason;
             return action.used;
         }
 

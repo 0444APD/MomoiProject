@@ -21,6 +21,7 @@ namespace MomoiProject
     [Database("패시브 효과", Group = "DB", Order = 37, IdPrefix = "passive")]
     public sealed class PassiveData : GameData, IPassiveData
     {
+        // 들일 때 고친다: 기본 가진 목록(run › relics)을 이 프로젝트의 것으로(새 항목이 이 값으로 만들어진다).
         [PlayerDataRef, FieldPathRoot(FieldPathRootKind.PlayerDataKey), FieldLabel("가진 목록(플레이어 데이터)"), Tooltip("이 ID가 들어 있으면 가진 것")] public string ownerKey = "run";
         [FieldPath(EmptyLabel = "값 전체"), FieldLabel("필드(목록·딕셔너리)"), Tooltip("ID 목록·id가 있는 객체 목록·ID → 레벨 딕셔너리. 앞마디에 []를 쓰면 가진 쪽이 여럿(party[].traits)")] public string ownerPath = "relics";
         [FieldLabel("일치 필드(객체 목록)"), Tooltip("객체 목록에서 요소의 이 필드(글자·글자 목록)에 이 패시브 효과 ID가 있으면 가진 것입니다(예: run.jokers의 joker, 유닛의 traits). 비우면 요소 자신(ID 글자)·요소의 id")] public string matchField = "";

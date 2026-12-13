@@ -85,6 +85,7 @@
 | 상태 효과 | `StatusData.cs.txt` → `StatusData.cs` | `IStatusData.ToDefinition()` | 상태 효과 · `status` | 중첩·지속이 있는 버프·디버프, 쿨다운, 잠깐 켜지는 행동 직전 이벤트(이번 턴 비용 0) |
 
 - 템플릿은 `Packages/com.momoi.gbible/Documentation~/AI/Templates/Elements/`에 있다. 들일 곳은 `Assets/MomoiProject/Code/Rules/Elements/<이름>.cs`, 네임스페이스는 그대로 `MomoiProject`.
+- 패시브 효과를 들이면 기본 가진 목록(`ownerKey` · `ownerPath` — 틀은 `run` › `relics`)을 이 프로젝트의 것으로 고친다.
 - 시스템 목록(단계 0)이 쓰기로 한 요소만 단계 1에서 들인다. 들이지 않은 요소는 탭도, 그 요소의 기본 Block·행동 직전 이벤트·이벤트도 고르는 목록에 보이지 않는다(`[Element]`).
   - 상태 효과가 없으면: 효과 `상태 효과 걸기`·`풀기`·`줄이기`, 조건 `상태 효과 검사`, 대상 `상태 효과로 거르기`, 행동 직전 이벤트 `상태 효과 걸기`, 이벤트 `상태 효과 걸림`·`끝남`이 없다.
   - 패시브 효과가 없으면: 결과 `빌려 쓰기`가 없다.
@@ -486,6 +487,7 @@ Game.Use("dash", hero, new Cell(2, 3));            // 격자 칸 대상
 if (!Game.CanUse("potion", hero, out var why)) potionButton.tooltip = why;
 bool ok = Game.CanUse("fireball", caster, new object[] { target }, out var reason);
 foreach (var joker in run.jokers.ToList()) Game.TryUse(joker.ability, joker);   // 행동 안에서: 되는 것만 발동
+var used = Game.TryUse(skill.ability, hero, out var why);   // 못 썼으면 why = 까닭(지금 언어의 글), 썼으면 null
 Game.Do(new UseAbility { ability = "fireball", user = "hero", targets = { "orc1" } });   // = Game.Use
 ```
 
@@ -496,6 +498,7 @@ Game.Do(new UseAbility { ability = "fireball", user = "hero", targets = { "orc1"
 
 **`TryUse`** — 조건이 맞으면 `Use`와 똑같이 쓰고 `true`, 안 맞으면 아무것도 하지 않고 `false`(실패를 던지지 않아 바깥 행동이 이어진다).
 - `UseIntent`가 막았거나 `times`를 0으로 만들어도 `false`. 없는 ID는 그대로 예외.
+- `out string reason`을 받는 겹(`TryUse(ID, 사용자, out reason)` · `TryUse(ID, 사용자, 대상들, out reason)`)은 못 쓴 까닭을 지금 언어의 글로 준다(썼으면 `null`): 조건이 안 맞으면 `Use`의 실패 글, '사용'이 막았으면 막은 쪽이 `UseIntent.reason`에 적은 글(텍스트 키 또는 글, `{ability}` 틀 — 결과 '행동 직전 이벤트 고치기'로 `reason` 값으로 바꾸기), 적지 않았으면 기본 글(`FailureKeys.UseBlocked`).
 - 조건을 한 번만 검사하고 `확률`도 한 번만 굴린다. `CanUse` 뒤 `Use`(두 번 검사)로 쓰지 않는다.
 - 행동 하나 안에서 부른다(점수 계산·턴 끝 행동). 밖에서 부르면 부를 때마다 행동 하나, Undo 한 단위가 된다(쓰지 못한 것도).
 - 확률이 든 액티브 효과는 `TryUse`로 쓴다. `Use`는 빗나가면 실패로 행동이 취소되고 난수도 돌아가, 같은 상태에서 다시 써도 또 빗나간다.

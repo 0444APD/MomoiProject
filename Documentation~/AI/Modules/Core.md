@@ -250,7 +250,7 @@ GBible.Unity ─ GBibleRuntime · DB(GameData 종류) · GameView · GameScreens
 
 | 폴더 | 어셈블리 · 담는 것 |
 |---|---|
-| `Assets/MomoiProject/Code/Rules` | `MomoiProject.Rules` — 게임 규칙 전부: 데이터 클래스(RunState·Profile·원본 클래스) · 행동 · 규칙 함수 · 이벤트·행동 직전 이벤트 · Block · `[BindTo]` · 등록 함수. 키워드 그룹은 `Rules/Keywords/`(데이터 클래스와 같은 어셈블리여야 참조된다), 선택 요소는 `Rules/Elements/` |
+| `Assets/MomoiProject/Code/Rules` | `MomoiProject.Rules` — 게임 규칙 전부: 데이터 클래스(RunState·Profile·원본 클래스) · 행동 · 규칙 함수 · 이벤트·행동 직전 이벤트 · Block · `[BindTo]` · 등록 함수. 키워드 그룹은 `Rules/Keywords/`(데이터 클래스와 같은 어셈블리여야 참조된다), 선택 요소는 `Rules/Elements/`, 재사용 Block(효과·대상·조건·결과)은 `Rules/Rules/<주제>Blocks.cs`(부르는 규칙 함수 옆) |
 | `Assets/MomoiProject/Code/Client` | 화면·입력·연출·사운드(`Client/Screens`, `Client/Bootstrap.cs`). 규칙은 바꾸지 않고 행동만 보낸다 |
 | `Assets/MomoiProject/Code/Editor` | 에디터 도구만(반영 스크립트 `Editor/Seeds/`) |
 | `Assets/MomoiProject/Code/Tests` | 규칙 테스트(EditMode) — `MomoiProject.Tests`가 Rules·GBible.Core·GBible.Unity를 참조하고 Client는 참조하지 않는다. 에디터 전용이라 `#if UNITY_EDITOR` 멤버(`GameData.EditorAssignId`)도 쓴다 |

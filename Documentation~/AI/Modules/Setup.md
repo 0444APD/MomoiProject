@@ -236,15 +236,15 @@ DB의 모든 ID를 C# 상수로 만든 생성 파일(네임스페이스 `GBible.
 |---|---|---|
 | `CLAUDE.md` | 세션마다 읽힌다. 두세 줄 + `@{{GBIBLE}}/Documentation~/AI/Index.md` 하나만 불러온다 — **늘 읽는 문서는 `AI/Index.md` 하나**이고, Index가 작업마다 읽을 문서를 고른다 | `<!-- MomoiProject:begin -->`~`end` 칸만 다시 쓴다. 칸 밖에 쓴 것은 그대로 |
 | `.claude/skills/think-momoi/SKILL.md` | 스킬 `/think-momoi`: 시작 확인 뒤 첫 프로젝트 단계 문서(`AI/Start/`)로 보낸다 | 통째로 |
-| `.claude/hooks/compile-check.ps1` · `.claude/settings.json` | 응답을 끝낼 때(Stop 훅) 프로젝트 코드를 컴파일하고 UXML을 XML로 읽어 본다. 오류가 있으면 고친 뒤 다시 끝낸다 | 스크립트는 통째로, settings.json은 훅 한 줄이 없을 때만 더한다 |
+| `.claude/hooks/compile-check.sh` · `compile-check.ps1` · `.claude/settings.json` | 응답을 끝낼 때(Stop 훅) 프로젝트 코드를 컴파일하고 UXML을 XML로 읽어 본다. 오류가 있으면 고친 뒤 다시 끝낸다 | 스크립트는 통째로, settings.json은 훅 한 줄이 없을 때만 더한다(예전 PowerShell 한 줄은 새 줄로 바꾼다) |
 | `Docs/PlanningSpec.md` | 기획 명세서 빈 양식 — `AI/Templates/PlanningSpec.md`에서 복사(AI가 자료로 채우고 묻는다. 개발자가 채워 와도 된다) | 없을 때만 |
 | `Docs/Decisions.md` | 결정 기록 — `AI/Templates/Decisions.md`에서(개발자의 답·승인으로 확정한 것 `D-n`, 답을 기다리는 추천은 '확인 기다리는 것') | 없을 때만 |
 
-- 템플릿은 패키지 `Documentation~/AI/Templates`(`CLAUDE.block.md`·`think-momoi.SKILL.md`·`PlanningSpec.md`·`Decisions.md`), 컴파일 검사 원본은 `Tools~/compile-check.ps1`이다. `{{GBIBLE}}` 자리에 프로젝트에서 본 패키지 경로(`Packages/com.momoi.gbible`)가 들어간다.
-- **컴파일 검사 훅은 지금 Windows 전용이다**(Stop 훅 명령이 `powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/compile-check.ps1`). macOS에서는 돌지 않으므로 Unity 콘솔·`Logs/Editor.log`로 확인한다.
-- **검사 내용**: Unity가 만든 `.csproj`의 참조·심볼을 빌려 `Assets` 아래 asmdef마다 그 폴더의 `.cs`를 직접 컴파일한다(Unity를 연 채로도, 방금 만든 파일도. asmdef 밖은 `Assembly-CSharp`·`-Editor`로). **디스크에 있는 그대로 보므로 아직 `GameIds.cs`에 없는 상수·아직 켜지지 않은 기능의 형식은 오류다**(8·9절). 마지막 통과 뒤 바뀐 파일이 없으면 바로 끝난다. Unity 폴더는 `ProjectVersion.txt`의 버전으로 Hub 폴더에서 찾고, 못 찾으면 환경 변수 `MOMOI_UNITY_EDITOR_DATA`(`…\Editor\Data`)를 쓴다. Unity·컴파일러를 못 찾으면 알리고 막지 않는다. csproj가 아직 없는 새 asmdef는 건너뛴다(Unity가 한 번 컴파일한 뒤부터).
+- 템플릿은 패키지 `Documentation~/AI/Templates`(`CLAUDE.block.md`·`think-momoi.SKILL.md`·`PlanningSpec.md`·`Decisions.md`), 컴파일 검사 원본은 `Tools~/compile-check.sh`(macOS — zsh) · `compile-check.ps1`(Windows)이다. `{{GBIBLE}}` 자리에 프로젝트에서 본 패키지 경로(`Packages/com.momoi.gbible`)가 들어간다.
+- **훅 한 줄은 `sh "$CLAUDE_PROJECT_DIR/.claude/hooks/compile-check.sh"`로 두 OS에서 같다.** Claude Code는 훅을 macOS에서 `sh`, Windows에서 Git Bash로 돌린다. `.sh`가 OS를 보고 macOS는 스스로(zsh · `xmllint`), Windows는 `.ps1`(PowerShell)로 넘긴다. Windows에 Git Bash가 없으면 훅이 돌지 않으므로 Unity 콘솔·`Logs/Editor.log`로 확인한다.
+- **검사 내용**: Unity가 만든 `.csproj`의 참조·심볼을 빌려 `Assets` 아래 asmdef마다 그 폴더의 `.cs`를 직접 컴파일한다(Unity를 연 채로도, 방금 만든 파일도. asmdef 밖은 `Assembly-CSharp`·`-Editor`로). **디스크에 있는 그대로 보므로 아직 `GameIds.cs`에 없는 상수·아직 켜지지 않은 기능의 형식은 오류다**(8·9절). 마지막 통과 뒤 바뀐 파일이 없으면 바로 끝난다. Unity 폴더는 `ProjectVersion.txt`의 버전으로 Hub 폴더에서 찾고, 못 찾으면 환경 변수 `MOMOI_UNITY_EDITOR_DATA`(Windows `…\Editor\Data` · macOS `…/Unity.app/Contents`)를 쓴다. Unity·컴파일러를 못 찾으면 알리고 막지 않는다. csproj가 아직 없는 새 asmdef는 건너뛴다(Unity가 한 번 컴파일한 뒤부터).
 - **UXML**: `Assets`·패키지 아래 모든 `.uxml`을 XML로 읽어 보고, 읽히지 않으면(흔히 주석 안의 `--`) 경로·줄과 함께 막는다. 그런 UXML은 Unity가 가져오지 못해 화면이 예전 모습이나 빈 채로 열린다. 같은 오류로 세 번 넘게 막지는 않는다.
-- 손으로 돌리기: `powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/compile-check.ps1 -Always`.
+- 손으로 돌리기: `sh .claude/hooks/compile-check.sh --always`(Windows PowerShell에서는 `powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/compile-check.ps1 -Always`).
 - **맞추지 않기**: 메뉴 `MomoiProject → 개발 → Claude Code 파일 맞추지 않기`(표시 `ProjectSettings/MomoiProject/ClaudeFiles.off`) — 켜면 만들지도 고치지도 않는다.
 - `.claude/settings.json`을 읽지 못하면(손으로 쓴 JSON 오류) 건드리지 않고 경고한다. 그때는 `hooks.Stop`에 위 명령을 직접 넣는다.
 

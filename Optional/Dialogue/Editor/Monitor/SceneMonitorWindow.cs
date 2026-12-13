@@ -112,9 +112,7 @@ namespace GBible.Dialogue
             _signature = null;
 
             _root = Gs.Col();
-            Gs.Apply(_root);
-            // 글꼴: Pretendard.
-            EditorFont.Apply(host);
+            Gs.Apply(_root);   // 글꼴(Pretendard)도 입힌다
             _root.style.flexGrow = 1;
             _root.style.paddingLeft = 24;
             _root.style.paddingRight = 24;

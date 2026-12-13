@@ -142,10 +142,11 @@ namespace GBible.EditorTools
             var ran = new List<string>();
             var staging = EditorDatabase.Staging;
             var addedBefore = staging.AddedNow();
-            var workingBefore = staging.WorkingNow();
             var removedBefore = staging.RemovedNow();
-            // 개발자가 고치던(저장 안 한) 작업본의 모습 — 반영 스크립트가 그것까지 고치면 AI 것만 떼어 적용할 수 없다.
-            var snapshots = workingBefore.ToDictionary(o => o, staging.Snapshot);
+            // 개발자가 고치던(저장 안 한) 작업본 — 돌기 전에 이미 원본과 달랐던 것만(상세 창에 열어 두기만 한 작업본은 개발자 것으로 세지 않는다).
+            // 그 모습을 남겨 둔다 — 반영 스크립트가 그것까지 고치면 AI 것만 떼어 적용할 수 없다.
+            var developerWorking = new HashSet<GameData>(staging.WorkingNow().Where(staging.HasPending));
+            var snapshots = developerWorking.ToDictionary(o => o, staging.Snapshot);
             foreach (var (key, version, method) in seeds)
             {
                 var done = !force && (Recorded(record, key) == version || pending.Contains(key + "@" + version));
@@ -164,12 +165,12 @@ namespace GBible.EditorTools
             if (ran.Count == 0) return 0;
             SessionState.SetString(PendingKey, string.Join("\n", pending.Concat(ran).Distinct()));
             staging.Touch();
-            // 이번에 새로 만든 항목 · 고친 항목(작업본 — ID 바꾸기 포함) · 지운 항목(돌기 전부터 있던 개발자의 작업본은 세지 않는다).
+            // 이번에 새로 만든 항목 · 고친 항목(작업본 — ID 바꾸기 포함) · 지운 항목(돌기 전부터 고치던 개발자의 작업본은 세지 않는다).
             var created = staging.AddedNow().Where(a => !addedBefore.Contains(a)).ToList();
-            var changed = staging.WorkingNow().Where(w => !workingBefore.Contains(w) && staging.HasPending(w)).ToList();
+            var changed = staging.WorkingNow().Where(w => !developerWorking.Contains(w) && staging.HasPending(w)).ToList();
             var deleted = staging.RemovedNow().Where(r => !removedBefore.Contains(r)).ToList();
-            // 개발자가 고치던 작업본을 반영 스크립트도 고쳤다(한 작업본에 섞임): 이번 고치기 · 지우기는 '적용 전'으로 남긴다(새 항목은 적용).
-            var mixed = workingBefore.Where(o => o != null && staging.WorkingCopyOf(o) != null && staging.Snapshot(o) != snapshots[o]).ToList();
+            // 개발자가 고치던 작업본을 반영 스크립트도 고쳤다(한 작업본에 섞임): 그 항목과 이번 고치기 · 지우기는 '적용 전'으로 남긴다(새 항목은 적용).
+            var mixed = developerWorking.Where(o => o != null && staging.WorkingCopyOf(o) != null && staging.Snapshot(o) != snapshots[o]).ToList();
             if (AutoApply && created.Count + changed.Count + deleted.Count > 0)
             {
                 var applyChanged = mixed.Count == 0 ? changed : new List<GameData>();
@@ -184,11 +185,14 @@ namespace GBible.EditorTools
                 var left = new HashSet<string>(created.Select(c => c.Id).Concat(changed.Select(c => (staging.WorkingCopyOf(c) ?? c).Id)).Concat(deleted.Select(d => d.Id)));
                 var applied = ids.Where(id => !left.Contains(id)).Distinct().ToList();
                 if (applied.Count > 0) Announce($"DB 반영 스크립트가 바꾼 것 {applied.Count}개를 적용했습니다", applied);
-                if (mixed.Count > 0)
-                    Debug.LogWarning("[MomoiProject] DB 반영 스크립트가 개발자가 고치던(저장 안 한) 항목도 고쳐 이번 고치기 · 지우기를 '적용 전'으로 남겼습니다: " +
-                                     string.Join(", ", mixed.Select(o => (staging.WorkingCopyOf(o) ?? o).Id)) + " — DB에서 보고 Ctrl+S로 적용하세요.");
             }
-            var edited = changed.Concat(deleted).ToList();
+            // 섞인 것은 바꾼 것이 그것뿐이어도 알린다(알리지 않으면 아무 말 없이 '적용 전'으로 남는다).
+            if (mixed.Count > 0)
+                Debug.LogWarning("[MomoiProject] DB 반영 스크립트가 개발자가 고치던(저장 안 한) 항목도 고쳤습니다: " +
+                                 string.Join(", ", mixed.Select(o => (staging.WorkingCopyOf(o) ?? o).Id)) +
+                                 (AutoApply ? " — 그 항목과 이번 고치기 · 지우기를 '적용 전'으로 남겼습니다." : "") + " DB에서 보고 Ctrl+S로 적용하세요.");
+            // 섞인 항목도 '적용 전'으로 남은 반영 스크립트의 고치기다 — 적용되기 전에는 돈 것으로 기록하지 않는다(버리면 다시 돈다).
+            var edited = changed.Concat(deleted).Concat(mixed).Distinct().ToList();
             // 남은 것(고치기·지우기·적용하지 못한 새 항목)이 없으면 이 버전은 돈 것 — 기다리면 매번 다시 돈다.
             // 적용 전 새 항목이 남아 있으면(예전에 돌았던 스크립트가 만든 것일 수 있다) 적용될 때(Ctrl+S) 기록한다 — 버리면 다시 돌게.
             if (edited.Count == 0 && created.Count == 0)

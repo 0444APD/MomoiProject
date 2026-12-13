@@ -26,7 +26,7 @@ GBible 저장소 자체를 고치는 세션(라이브러리 세션)과, 깃 관�
 - ScriptableObject · MonoBehaviour 클래스는 **파일 이름과 클래스 이름이 같아야** 한다(DB 종류마다 파일 하나).
 - 정적 참조로 **파괴된 Unity 오브젝트를 만지지 않는다**(Unity null 비교를 쓴다 — 플레이 모드 뒤 에디터 업데이트가 로그를 수 GB로 채운다).
 - 필드 이름 `position`은 `GraphNode.position`과 겹친다(효과의 화면 위치는 `screenPosition`).
-- UXML 주석 안에 `--`를 쓰지 않는다. XML로 읽히지 않으면 Unity는 콘솔에 파일 이름 없이 한 번 남기고 예전 가져오기를 쓴다 — 컴파일 검사 훅(`Tools~/compile-check.ps1`)이 UXML도 XML로 읽어 막는다.
+- UXML 주석 안에 `--`를 쓰지 않는다. XML로 읽히지 않으면 Unity는 콘솔에 파일 이름 없이 한 번 남기고 예전 가져오기를 쓴다 — 컴파일 검사 훅(`Tools~/compile-check.sh` · `.ps1` — 둘은 같은 검사다. 한쪽을 고치면 다른 쪽도)이 UXML도 XML로 읽어 막는다.
 
 ## 4. 검증 절차
 

@@ -1,4 +1,4 @@
-// 에디터 도구 창의 글꼴: Pretendard(GBible에 든 원본 — Regular · SemiBold · Bold). 창을 만들 때 EditorFont.Apply(rootVisualElement).
+// 에디터 도구 창의 글꼴: Pretendard(GBible에 든 원본 — Regular · SemiBold · Bold). Gs.Apply가 입힌다(디자인 시스템을 쓰는 창은 모두).
 // 글꼴을 정하지 않은 에디터 창은 Unity 기본 글꼴(영문 Inter)에 한글만 OS의 대체 글꼴이 섞여 그려진다.
 // 프로젝트의 글꼴 에셋(게임 화면용 — 새 글자를 그릴 때마다 파일이 바뀐다)을 건드리지 않게, 원본 글꼴로 메모리에만 있는 글꼴 에셋을 만들어 쓴다.
 using System.Collections.Generic;
@@ -9,7 +9,7 @@ using UnityEngine.TextCore.LowLevel;
 using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
 
-namespace GBible.Dialogue
+namespace GBible.EditorTools.UI
 {
     public static class EditorFont
     {

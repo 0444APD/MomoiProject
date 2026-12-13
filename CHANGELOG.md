@@ -18,6 +18,31 @@ GBible을 쓰는 모든 프로젝트의 AI가 **세션을 시작할 때** 읽는
 
 ---
 
+## 0.9.0 — 2026-12-13
+
+**바뀐 것**
+- **컴파일 검사 훅이 macOS에서도 돈다.** 새 원본 `Tools~/compile-check.sh`(macOS는 zsh로 직접 검사, Windows는 Git Bash에서 `compile-check.ps1`로 넘김). 훅 한 줄이 두 OS 공통 `sh "$CLAUDE_PROJECT_DIR/.claude/hooks/compile-check.sh"`로 바뀌고, 시작 설정이 예전 PowerShell 한 줄을 새 줄로 바꾼다. 이유: Mac과 Windows를 오가는 프로젝트에서 Mac일 때 훅이 돌지 않았다(아스트라에 요청).
+- **AI 요청 파일 둘을 더한다**: `Stop.request`(개발자가 켜 둔 플레이를 멈춘다 → `StopResults.txt`) · `GameView.request`(게임 뷰를 `1920x1080` 같은 고정 해상도로 · `restore`로 되돌림 → `GameViewResults.txt`). 플레이 요청이 바깥에서 멈추면 결과가 `상태: 중간에 멈춤 — n/m번 단계까지`다. 이유: 켜 둔 플레이가 컴파일 · 테스트를 막았고, 작게 도킹된 게임 뷰로는 캡처의 글이 읽히지 않았다(아스트라에에서 만들어 쓰던 것).
+- **플레이 요청이 에디터 창을 다룬다**: 단계 `menu` · `capturewindow` · `clickwindow` · `setwindow`(창 찍기 공용 코드 `EditorWindowShots` — 씬 모니터 원격도 이것을 쓴다). 이유: DB · 모니터 · 프로젝트 도구 창을 찍고 눌러 볼 길이 없었다.
+- 기본 화면(확인 · 고르기 · 일시정지)의 버튼에 이름: `yes` · `no` · `ok` · `skip` · `reroll` · `option-<ID>` · `resume` · `settings` · `toTitle` · `quit`(`ScreenUi.Button`에 `name` 인자). 이유: 플레이 요청의 `click`이 이름으로만 찾아 '예'를 누를 수 없었다.
+- 에디터 UI 키트(`Gs.Apply`)가 창에 Pretendard를 입힌다(`EditorFont`가 다이얼로그 모듈에서 코어 `GBible.EditorTools.UI`로). 이유: DB · 모니터 창이 Unity 기본 글꼴에 한글만 OS 대체 글꼴이 섞여 그려졌다.
+- `Game.TryUse(…, out string reason)` 겹: 못 쓴 까닭(조건 글 · '사용'을 막은 쪽이 `UseIntent.reason`에 적은 글 · 기본 글 `FailureKeys.UseBlocked`). 이유: 막히면 부른 쪽이 알 수 없었다.
+- DB 반영 스크립트 바로 적용: 열어 두기만 한 작업본은 개발자 것으로 세지 않는다. 개발자가 고치던 작업본을 반영 스크립트도 고쳤으면 그것만으로도 경고하고, 적용될 때까지 그 스크립트를 돈 것으로 기록하지 않는다. 이유: 아무 알림 없이 '적용 전'으로 남고 다시 돌지 않았다.
+- DB › 시작 파일의 이벤트 칸(판 저장 · 판 끝 · Undo 끊는 이벤트)이 켜진 선택 기능의 이벤트도 고른다. 이유: 다이얼로그를 켜면 넣는 판 저장 이벤트(`StoryNodeEntered` · `StoryEnded`)가 '찾을 수 없음'으로 보였다(동작은 맞았다).
+- `package.json` 의존성에 `com.unity.modules.screencapture`. 이유: URP 빈 템플릿에는 없어 처음 여는 프로젝트가 컴파일 오류로 시작했다.
+- 템플릿 `Templates/Elements/PassiveData.cs.txt`: 기본 가진 목록(`run` › `relics`)을 들일 때 고친다는 줄. 새 틀 `Templates/OpenQuestions.md`(답 기다리는 질문).
+- 문서: 답 기다리는 질문 파일 `Docs/OpenQuestions.md`(`Start/Flow.md` 6절) · 눈에 보이는 것을 만들면 찍은 그림을 붙여 그림 기준으로 설명(7절) · 재사용 Block 자리(`Modules/Core.md` 5절) · 명세서 용어와 이름 문서가 다를 때(`Modules/Naming.md` 1절) · Painter2D 둥근 면 칠하기 함정(`Modules/UI-Design.md` 3-9).
+
+**알아 둘 것**
+- 다시 읽을 절: `Modules/Testing-Assets.md` 2절 표 · 2-2(새 단계 · 버튼 이름 · 상태 줄) · 2-6 · `Start/Flow.md` 6 · 7절 · `Modules/Setup.md` 12절(훅) · `Modules/Stats-Abilities.md` 7-3.
+- 개발자가 켜 둔 플레이는 `Stop.request`로 멈출 수 있다 — 그 플레이의 상태가 사라지므로 꼭 필요할 때만 쓰고 보고에 적는다.
+
+**프로젝트에서 할 일**
+- 에디터를 한 번 열면 훅 한 줄 · 스크립트가 저절로 바뀐다. 확인: `.claude/settings.json`의 Stop 훅이 `sh "$CLAUDE_PROJECT_DIR/.claude/hooks/compile-check.sh"`이고 `.claude/hooks/`에 `.sh` · `.ps1`이 둘 다 있다.
+- 프로젝트에 같은 일을 하는 도구(플레이 멈춤 요청 · 게임 뷰 해상도 요청 · 확인 창 버튼에 이름 붙이기)를 따로 두었으면 지운다(같은 요청 파일을 두 번 처리한다).
+- `Packages/manifest.json`에 `com.unity.modules.screencapture`를 직접 더했으면 그대로 두어도 된다.
+- `Docs/OpenQuestions.md`가 없고 '확인 기다리는 것'에 질문이 있으면 틀로 만들어 옮긴다.
+
 ## 0.8.0 — 2026-12-13
 
 **바뀐 것**

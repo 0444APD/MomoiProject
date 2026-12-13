@@ -23,6 +23,10 @@ namespace GBible.EditorTools
     //     speed <배속>            게임 속도
     //     capture <이름> [배]     게임 화면을 Logs/MomoiProject/Captures/<이름>.png 로(게임 뷰 크기. 배 = 2~4면 UI를 그 배수 해상도로 다시 그려 찍는다 — 얇은 선·작은 글을 볼 때, 월드 장면은 빠짐)
     //     screens                 열린 화면 목록을 결과에 적기
+    //     menu <메뉴 경로>         에디터 메뉴 누르기(예: menu MomoiProject/DB — 찍을 창을 연다)
+    //     capturewindow <이름> <창 제목>   에디터 창(DB · 모니터 · 프로젝트 도구 창)을 Captures/<이름>.png 로(창이 그린 그대로 — EditorWindowShots)
+    //     clickwindow <창 제목>/<요소>[@n]  에디터 창의 요소 누르기(요소 = 이름, 없으면 버튼 · 이름표의 글)
+    //     setwindow <창 제목>/<칸> = <값>    에디터 창의 칸에 값 넣기(칸 = 이름 또는 칸 이름표, 값 = 글 · on · off · 숫자)
     //     net test [지연] [봇 수]  멀티 시험 모드(GameNet.StartTestMode — 이 화면이 같은 프로그램 안 서버의 클라이언트가 된다, 지연 기본 0.1초 · 봇 기본 0) · net off(혼자 하기로)
     //     testpanel off|on        테스트 씬의 패널을 숨기기·보이기(찍을 때 HUD를 가리지 않게 — 기본은 숨김)
     //     record <이름> [초] [fps]  지금부터 게임 화면을 녹화해 Captures/<이름>.mp4(기본 2초 · 30fps, 너비 1280까지) — 다음 단계는 녹화와 함께 돈다.
@@ -35,6 +39,7 @@ namespace GBible.EditorTools
     //   AI는 결과 파일과 PNG(그림을 읽는다)로 화면을 확인하고 고친다. 개발자가 Unity에서 작업 중이면 요청하지 않는다(플레이에 들어간다).
     //   창을 띄우지 않는다(답할 사람이 없으면 Unity가 멈춘다): DB의 '적용 전' 변경이 있어도 묻지 않고 적용된 데이터로 돌며, 결과에 그 건수를 적는다.
     //   플레이에 들어가지 못하면(다른 도구가 막음) 몇 초 뒤 결과에 까닭을 쓰고 요청을 지운다.
+    //   단계를 다 돌기 전에 플레이가 바깥에서 멈추면(개발자 · 멈춤 요청 StopRequests) 결과 첫머리에 '중간에 멈춤 — n번 단계까지'.
     //   개발자가 다른 창을 보고 있어도 게임이 돈다(이 플레이 동안만 Run In Background — 꺼져 있으면 Unity 창이 포커스를 잃은 동안 화면이 그려지지 않는다).
     [InitializeOnLoad]
     public static class PlayRequests
@@ -81,6 +86,9 @@ namespace GBible.EditorTools
 
         // AI의 플레이 요청으로 플레이에 들어가는 중(DB의 '적용 전' 확인 창을 띄우지 않는다 — CodexStaging).
         public static bool IsStarting => State == "starting";
+
+        // AI의 플레이 요청이 도는 중(들어가는 중 · 단계를 도는 중 · 나오는 중).
+        public static bool IsRunning => State != "";
 
         static void Update()
         {
@@ -214,6 +222,14 @@ namespace GBible.EditorTools
                     if (!string.IsNullOrEmpty(back) && File.Exists(back)) EditorSceneManager.OpenScene(back, OpenSceneMode.Single);
                     var log = SessionState.GetString(LogKey, "");
                     var failed = log.Contains("✗ ");
+                    _windowShot = null;
+                    if (State == "running")
+                    {
+                        // 단계를 다 돌기 전에 바깥에서 멈췄다(개발자가 멈춤 · 멈춤 요청).
+                        var total = SessionState.GetString(StepsKey, "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).Length;
+                        Finish($"상태: 중간에 멈춤 — {SessionState.GetInt(IndexKey, 0)}/{total}번 단계까지 돌렸습니다(플레이가 바깥에서 멈췄습니다)." + (failed ? " 실패한 단계가 있습니다(아래 ✗)." : ""), log);
+                        break;
+                    }
                     Finish(failed ? "상태: 끝남 — 실패한 단계가 있습니다(아래 ✗)." : "상태: 끝남 — 모든 단계를 돌렸습니다.", log);
                     break;
             }
@@ -225,6 +241,13 @@ namespace GBible.EditorTools
         {
             if (EditorApplication.timeSinceStartup < _nextStep) return;
             if (!_hooked) HookLog();   // 도메인을 다시 읽은 뒤
+            if (_windowShot != null)
+            {
+                // 다시 그린 뒤 한 박자 쉬고 찍는다(capturewindow).
+                var (window, path) = _windowShot.Value;
+                _windowShot = null;
+                Append("   → " + EditorWindowShots.Capture(window, path));
+            }
             var steps = SessionState.GetString(StepsKey, "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
             var index = SessionState.GetInt(IndexKey, 0);
             if (index < steps.Length && steps[index].StartsWith("record", StringComparison.Ordinal) && _grabber != null) return;   // 앞 녹화가 끝날 때까지
@@ -286,11 +309,21 @@ namespace GBible.EditorTools
                     return TestScene.Hidden ? "테스트 패널 숨김" : "테스트 패널 보임";
                 case "screens":
                     return "열린 화면: " + string.Join(", ", GameScreens.All.Select(s => s.Id));
+                case "menu":
+                    wait = Math.Max(wait, 0.5);
+                    return EditorApplication.ExecuteMenuItem(arg) ? "누름" : "✗ 없는 메뉴";
+                case "capturewindow":
+                    wait = Math.Max(wait, 0.7);
+                    return CaptureWindow(arg);
+                case "clickwindow":
+                    return ClickWindow(arg);
+                case "setwindow":
+                    return SetWindow(arg);
                 case "net":
                     wait = Math.Max(wait, 1.0);   // 서버 · 클라이언트 세션이 서고 처음 모습을 받을 때까지
                     return Net(arg);
                 default:
-                    return "✗ 모르는 단계(scene·scenario·wait·command·open·close·back·click·speed·capture·record·screens·testpanel·net)";
+                    return "✗ 모르는 단계(scene·scenario·wait·command·open·close·back·click·speed·capture·record·screens·testpanel·net·menu·capturewindow·clickwindow·setwindow)";
             }
         }
 
@@ -358,6 +391,57 @@ namespace GBible.EditorTools
             }
             return "누름";
         }
+
+        // ── 에디터 창 ─────────────────────────────────────────
+
+        static (EditorWindow window, string path)? _windowShot;
+
+        static string CaptureWindow(string arg)
+        {
+            var space = arg.IndexOf(' ');
+            if (space < 0) return "✗ capturewindow <이름> <창 제목> 으로 적으세요";
+            var name = arg.Substring(0, space);
+            var window = EditorWindowShots.Find(arg.Substring(space + 1).Trim());
+            if (window == null) return "✗ 열린 창이 없음(menu로 먼저 연다)";
+            var path = $"{CaptureFolder}/{name}.png";
+            if (File.Exists(path)) File.Delete(path);
+            window.Repaint();
+            _windowShot = (window, path);
+            return $"찍는 중 — {window.titleContent.text}";
+        }
+
+        // "<창 제목>/<요소>[@n]" → 창 · 요소.
+        static string WindowElement(string target, out VisualElement element)
+        {
+            element = null;
+            var slash = target.IndexOf('/');
+            if (slash < 0) return "✗ <창 제목>/<요소> 로 적으세요";
+            var window = EditorWindowShots.Find(target.Substring(0, slash).Trim());
+            if (window == null) return "✗ 열린 창이 없음(menu로 먼저 연다)";
+            var name = target.Substring(slash + 1).Trim();
+            var nth = 0;
+            var at = name.LastIndexOf('@');
+            if (at > 0 && int.TryParse(name.Substring(at + 1), out var n))
+            {
+                nth = n;
+                name = name.Substring(0, at);
+            }
+            element = EditorWindowShots.FindElement(window, name, nth);
+            if (element == null) return "✗ 요소가 없음";
+            window.Repaint();
+            return null;
+        }
+
+        static string ClickWindow(string arg) => WindowElement(arg, out var element) ?? EditorWindowShots.Click(element);
+
+        static string SetWindow(string arg)
+        {
+            var equals = arg.IndexOf(" = ", StringComparison.Ordinal);
+            if (equals < 0) return "✗ setwindow <창 제목>/<칸> = <값> 으로 적으세요";
+            return WindowElement(arg.Substring(0, equals), out var element) ?? EditorWindowShots.SetValue(element, arg.Substring(equals + 3).Trim());
+        }
+
+        // ── 게임 화면 찍기 ─────────────────────────────────────
 
         static string Capture(string arg)
         {

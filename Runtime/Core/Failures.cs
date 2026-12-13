@@ -48,6 +48,8 @@ namespace GBible
         public const string ChoiceGone = "momoi.fail.choiceGone";
         // {ability}: 액티브 효과·아이템 이름, {condition}: 사용 조건 글 — Game.Use
         public const string CannotUse = "momoi.fail.cannotUse";
+        // {ability}: 액티브 효과·아이템 이름 — 의도 '사용'의 가로채기가 막았고(봉인·침묵) 막은 까닭(UseIntent.reason)을 적지 않았을 때. Game.TryUse의 까닭
+        public const string UseBlocked = "momoi.fail.useBlocked";
         // {steps}: 되감으려는 지점 수, {marks}: 남은 지점 수 — Game.Rewind
         public const string RewindTooFar = "momoi.fail.rewindTooFar";
         // 다른 플레이어에게 온 선택에 답하려 함(멀티플레이)

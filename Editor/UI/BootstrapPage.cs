@@ -65,8 +65,9 @@ namespace GBible.EditorTools.UI
                 return;
             }
 
+            // 프로젝트의 이벤트 + 켜진 선택 기능의 이벤트(다이얼로그의 '이야기 노드에 들어섬' — 판 저장 이벤트로 고른다).
             var events = TypeCache.GetTypesWithAttribute<GameEventAttribute>()
-                .Where(t => !t.IsAbstract && ClassCatalog.IsDeveloperClass(t))
+                .Where(t => !t.IsAbstract && (ClassCatalog.IsDeveloperClass(t) || GameFeatures.IsEnabled(GameFeatures.Of(t))))
                 .OrderBy(t => t.Name, StringComparer.Ordinal).ToList();
             var undoBoundary = database.UndoBoundaryEvent ?? "";
             var continueAtStart = database.ContinueOnStart;

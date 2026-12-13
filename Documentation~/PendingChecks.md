@@ -336,6 +336,33 @@ GBible에는 고르기 창·슬롯 화면·연출·씬 전환 페이드·키 바
 - 정상: 3에 `PlayerData.cs`가 새로 생기지 않고(`RunData.cs` 하나), Console에 컴파일 오류('… 이미 정의되어 있습니다' CS0101)가 없다. 플레이어 데이터는 `run`·`profile` 그대로이고 새 줄이 생기지 않는다.
 - 이상하면: Console 첫 오류 줄, 시작 설정 창의 '적용함' 목록.
 
+### 에디터 글꼴 — DB · 모니터 창이 Pretendard
+준비: 아무 프로젝트. Play 멈춤.
+1. 메뉴 `MomoiProject › DB`와 `MomoiProject › 모니터`를 연다.
+2. 사이드바 · 탭 · 버튼의 한글과 영문을 본다.
+- 정상: 한글과 영문이 같은 글꼴(Pretendard)로 굵기가 고르게 보인다. 프로젝트의 글꼴 에셋 파일(`Assets/…/Fonts`)은 바뀌지 않는다(Git 변경 없음).
+- 이상하면: 창의 스크린숏, Console의 `[MomoiProject]` 경고.
+
+### AI 요청 — 에디터 창 찍기 · 누르기(플레이 요청)
+준비: 아무 프로젝트. Play 멈춤. 메뉴 `MomoiProject › DB`를 연다.
+1. AI에게 "DB 창을 찍고 사이드바의 다른 탭을 눌러 다시 찍어 줘"라고 한다(단계 `capturewindow` · `clickwindow`).
+2. `Logs/MomoiProject/PlayResults.txt`와 `Captures/`의 두 PNG를 본다.
+- 정상: 두 PNG가 DB 창 그대로(다른 창에 가린 것 없이)이고, 둘째 그림은 누른 탭이 열려 있다. 결과에 ✗가 없다.
+- 이상하면: 결과 파일 전문, 두 PNG.
+
+### AI 요청 — 켜 둔 플레이 멈추기
+준비: 테스트 씬. Play를 켜 둔다.
+1. AI에게 "켜 둔 플레이를 멈춰 줘"라고 한다(`Stop.request`).
+- 정상: 1초 안에 플레이가 멈추고 `Logs/MomoiProject/StopResults.txt`에 '플레이를 멈췄습니다'.
+- 이상하면: 결과 파일, Console 첫 오류 줄.
+
+### 컴파일 검사 훅 — Windows(Git Bash)
+준비: Windows PC, Git for Windows 설치, 이 프로젝트를 Unity로 한 번 연 뒤(훅 한 줄이 `sh "$CLAUDE_PROJECT_DIR/.claude/hooks/compile-check.sh"`로 바뀐다).
+1. AI에게 아무 코드에 일부러 컴파일 오류를 낸 뒤 답을 끝내 보라고 한다.
+2. 오류를 지우게 한 뒤 다시 끝내게 한다.
+- 정상: 1에서 훅이 `error CS…` 줄과 함께 막고, 2에서 그냥 끝난다.
+- 이상하면: Claude Code 화면의 훅 메시지 전문.
+
 ## 2. 빌드·Steam·다른 컴퓨터
 
 ### Steam(에디터)
