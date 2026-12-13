@@ -12,6 +12,9 @@ namespace GBible
     //   Game.Do(new MoveUnit{…}) 행동 실행(Undo 한 단위)   Game.Use("ability.fireball", 사용자, 대상들)
     // 행동·효과 안에서 꺼낸 객체는 필드를 그냥 고치면 된다(시스템이 바뀐 곳을 찾아 기록한다: Undo·Journal·저장).
     // 오래 들고 있을 것은 객체가 아니라 id로(Undo·불러오기 뒤에는 다른 인스턴스일 수 있다).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class GameApi
     {
         public GameSession Session { get; }
@@ -815,6 +818,9 @@ namespace GBible
     }
 
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     static class BlockNames
     {
         static readonly Dictionary<Type, string> Names = new Dictionary<Type, string>();

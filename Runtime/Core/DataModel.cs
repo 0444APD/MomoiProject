@@ -191,6 +191,9 @@ namespace GBible
         public object Find(long id) => _live.TryGetValue(id, out var weak) ? weak.Target : null;
     }
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class DataModel
     {
         static readonly Dictionary<Type, DataType> Cache = new Dictionary<Type, DataType>();
@@ -1409,6 +1412,9 @@ namespace GBible
 
         static string Join(string path, string name) => string.IsNullOrEmpty(path) ? name : path + "." + name;
 
+#if UNITY_6000_7_OR_NEWER
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
         sealed class ReferenceEqualityComparer : IEqualityComparer<object>
         {
             public static readonly ReferenceEqualityComparer Instance = new ReferenceEqualityComparer();

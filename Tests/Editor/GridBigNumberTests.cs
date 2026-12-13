@@ -6,6 +6,9 @@ using NUnit.Framework;
 namespace GBible.Tests
 {
     // 격자(Grid)·큰 수(BigNumber)·밸런싱 값 합·개수.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public class GridBigNumberTests
     {
         [Serializable] public class GbRun { public BigNumber cookies; public List<BigNumber> history = new List<BigNumber>(); }

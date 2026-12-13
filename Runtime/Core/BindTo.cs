@@ -69,6 +69,9 @@ namespace GBible
     }
 
     // [BindTo]로 연결된 코드 목록(처음 쓸 때 한 번 모은다 — 리플렉션은 여기서만).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class BoundOutcomes
     {
         static Dictionary<string, List<BoundCode>> _byId;

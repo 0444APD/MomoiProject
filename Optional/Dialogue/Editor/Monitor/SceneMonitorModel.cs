@@ -1136,6 +1136,9 @@ namespace GBible.Dialogue
         public virtual void Record(MonitorTable table, GameApi game) { }
     }
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class SceneMonitorExtensions
     {
         static readonly List<SceneMonitorExtension> List = new List<SceneMonitorExtension>();

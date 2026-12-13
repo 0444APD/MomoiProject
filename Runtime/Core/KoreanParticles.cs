@@ -10,6 +10,9 @@ namespace GBible
     //  · 영문 약어·한 글자: 알파벳 이름(L=엘 → ㄹ, M=엠, N=엔, R=알, 나머지는 받침 없음).
     //  · 영문 단어: 끝소리가 분명한 경우만(…ng, …m, …n, …l → 받침 / 모음·s·x·z·f·v → 없음). 애매하면 '을(를)'처럼 둘 다 적는다.
     //  · 판단이 틀리는 단어는 Overrides에 직접 등록한다(예: "HP" → 받침 없음).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class KoreanParticles
     {
         // (받침 있을 때, 받침 없을 때, ㄹ 받침이면 '없을 때' 형태를 쓰는지)

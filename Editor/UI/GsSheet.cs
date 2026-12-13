@@ -16,6 +16,9 @@ namespace GBible.EditorTools.UI
 
     // 좁은 칸에 정보를 담는 시트. 셀은 읽기 전용이고(한 번 클릭으로 값이 바뀌는 위험 없음), 행을 더블클릭하면 상세 패널을 연다.
     // 칸보다 긴 글자는 끝이 행 배경색으로 흐리게 가려진다. 머리줄 경계를 끌어 열 폭을 바꾼다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class GsSheet : VisualElement
     {
         const float MinColumnWidth = 60;

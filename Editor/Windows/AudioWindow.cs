@@ -106,6 +106,9 @@ namespace GBible.EditorTools
 
     // 에디터에서 소리 내기: 플레이 중이 아닐 때도 GameAudio가 돌도록 시간을 흘리고, 플레이 모드에 들어가면 정리한다.
     [InitializeOnLoad]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class AudioPreview
     {
         static double _last;

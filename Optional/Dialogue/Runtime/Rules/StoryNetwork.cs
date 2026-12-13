@@ -11,6 +11,9 @@ using GBible;
 
 namespace GBible.Dialogue
 {
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class StoryNetwork
     {
         sealed class ClientState

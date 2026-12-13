@@ -363,6 +363,18 @@ GBible에는 고르기 창·슬롯 화면·연출·씬 전환 페이드·키 바
 - 정상: 1에서 훅이 `error CS…` 줄과 함께 막고, 2에서 그냥 끝난다.
 - 이상하면: Claude Code 화면의 훅 메시지 전문.
 
+### 컴파일 검사 훅 — macOS · Unity 6.7
+준비: Mac, Unity 6.7(6000.7)로 만든 프로젝트를 한 번 연 뒤. 6.7에서는 `dotnet`을 `Unity.app/Contents/Resources/Scripting/DotNetSdk/dotnet`에서 찾는다고 보고 고쳤다(Windows의 `Editor\Data\DotNetSdk\dotnet.exe`에서 미룬 자리 — Mac 폴더는 보지 못했다).
+1. 위 '컴파일 검사 훅 — Windows' 1 · 2와 같이 한다.
+- 정상: 같다. "C# 컴파일러를 찾지 못해 건너뜁니다"가 나오면 이상이다.
+- 이상하면: `ls "/Applications/Unity/Hub/Editor/<버전>/Unity.app/Contents/Resources/Scripting"`의 결과.
+
+### 씬 모니터 — 연출 프리셋의 부가 효과 목록(Unity 6.7)
+준비: 다이얼로그 시스템을 켜고 씬 모니터 › 연출 탭, 연출 프리셋 노드 하나를 고른다.
+1. 부가 효과 칸(여러 개를 켜는 칸)을 누른다.
+- 정상: 칸 아래에 목록이 글자 폭에 맞춰 뜨고, 하나씩 켜고 끌 수 있다(6.7에서는 목록 크기 방식을 `DropdownMenuSizeMode.Content`로 고쳤다).
+- 이상하면: 목록의 모양(폭이 칸보다 좁거나 넓은지)과 Console 첫 줄.
+
 ## 2. 빌드·Steam·다른 컴퓨터
 
 ### Steam(에디터)

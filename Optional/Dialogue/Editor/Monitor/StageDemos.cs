@@ -4,6 +4,9 @@ using System;
 
 namespace GBible.Dialogue
 {
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class StageDemos
     {
         public delegate NodeGraph LooseMap(string name, out SceneMapNode node);

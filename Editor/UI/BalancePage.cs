@@ -17,6 +17,9 @@ namespace GBible.EditorTools.UI
     //   - 줄에 마우스를 올리면 오른쪽에 입력 칸이 뜬다(입력 칸 주석이 있으면 칸 안에 흐리게). 목록 칸만 새 창에서 고친다.
     //   - 줄 맨 오른쪽 ✎: 표시 이름 · 입력 칸 주석 · 메모를 고친다(ID는 코드가 쓰는 이름이라 바꾸기는 AI에게).
     // 바꾼 것은 DB의 다른 변경처럼 저장(Ctrl+S)할 때 적용한다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class BalancePage : CodexPage
     {
         public const string PageKey = "balance";

@@ -6,6 +6,9 @@ using UnityEngine.UIElements;
 namespace GBible.EditorTools.UI
 {
     // 디자인 시스템 진입점: 스타일시트 적용, 분류 팔레트, 요소 생성 도우미.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class Gs
     {
         // 분류용 팔레트: 쨍한 파스텔. OKLCH 명도·채도를 맞추고 색상만 달리했다(포인트 컬러와 구분).

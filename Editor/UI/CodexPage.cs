@@ -27,6 +27,9 @@ namespace GBible.EditorTools.UI
 
     // 시트·카드 대신 쓰는 DB 탭 화면. [Database(Page = "키")]가 붙은 종류의 탭에서 쓰인다(TypeCache로 찾는다).
     // 이 화면에서의 변경도 EditorDatabase.Staging에 모아 두고, 저장(Ctrl+S)할 때 적용한다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public abstract class CodexPage
     {
         public abstract string Key { get; }

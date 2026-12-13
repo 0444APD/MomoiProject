@@ -16,6 +16,9 @@ namespace GBible
     //
     // 고정 틱: 세션은 배속을 모르고 deltaTime만 받으므로, 한 프레임에 따라잡는 틱 한도(GameSession.HostSpeed)를 배속에 맞춰 준다
     // (×16이면 보통 프레임에도 틱이 16배 들어온다 — 한도가 그대로면 규칙 시간만 ×8로 늦어진다).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class GameTime
     {
         public const float MinSpeed = 0.05f;

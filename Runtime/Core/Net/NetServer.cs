@@ -40,6 +40,9 @@ namespace GBible
     //   · 묶음(Batch): 마지막으로 보낸 뒤 바뀐 곳(Mirror 앞으로 기록·단순 값)과 그 사이 이벤트를, 키의 공개 범위(DataVisibility)대로 사람마다 골라 보낸다.
     //   · 늦게 들어오거나 새로 보이게 된 키는 그 사람에게만 처음 모습을 보낸다.
     // 행동 밖에서 바뀐 것(시간 규칙·개발 명령·Undo)도 다음 묶음에 들어간다. 미리보기·실패한 행동의 이벤트는 보내지 않는다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class NetServer : IDisposable
     {
         sealed class Peer

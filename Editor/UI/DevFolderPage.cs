@@ -11,6 +11,9 @@ namespace GBible.EditorTools.UI
     // 개발자 폴더 탭(DevFolders): Assets/Dev/<이름> 안의 모든 에셋. 하위 폴더는 접는 묶음(클래스 탭과 같은 모양).
     // 줄을 누르면 Project 창에서 고르고(인스펙터에 보인다), DB 항목이면 상세가 열린다. '열기'는 씬·프리팹·스크립트를 연다.
     // 정리(옮기기·이름 바꾸기·지우기)는 Project 창에서 한다 — 이 탭은 끌어 옮기지 않는다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class DevFolderPage : CodexPage
     {
         public const string Prefix = "dev:";

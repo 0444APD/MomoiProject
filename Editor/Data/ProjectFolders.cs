@@ -14,6 +14,9 @@ namespace GBible.EditorTools
     //     Scenes/     AI가 만드는 씬(테스트 씬 Test.unity)
     //   Assets/Dev/           개발자가 노는 곳 — 바로 아래 폴더 = DB 'Dev' 탭. 게임 씬(Dev/Scenes)·에셋 가져오기·넣을 에셋 자리도 여기.
     // 폴더·파일 이름은 영어(AI/Modules/Naming.md 3절).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class ProjectFolders
     {
         public const string Root = "Assets/MomoiProject";

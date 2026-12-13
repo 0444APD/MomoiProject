@@ -35,6 +35,9 @@ namespace GBible
     }
 
     // 알림 전용 이벤트 버스. 구독자는 이벤트를 읽기만 한다(값 수정 파이프라인은 별도 Modifiers 층의 몫).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class EventBus
     {
         // 구독자는 타입을 모르는 호출(PublishObject)에서도 부를 수 있게 object 래퍼로 보관한다.

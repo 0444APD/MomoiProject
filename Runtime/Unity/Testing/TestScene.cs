@@ -24,6 +24,9 @@ namespace GBible
     // 에디터와 개발 빌드에서만 돈다(출시 빌드에서는 아무것도 하지 않는다). 다른 컴포넌트보다 먼저 돈다.
     [DefaultExecutionOrder(-10000)]
     [AddComponentMenu("MomoiProject/테스트 씬")]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class TestScene : MonoBehaviour
     {
         [Tooltip("시작할 테스트 상황(Assets/MomoiProject/Data/Tests — 개발 빌드에도 같이 들어간다). 비우거나 불러오지 못하면 새 판")] public string scenario = "";

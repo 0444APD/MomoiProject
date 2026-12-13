@@ -10,6 +10,9 @@ using UnityEngine.UIElements;
 namespace GBible.EditorTools
 {
     // 런타임 모니터: 통합 기록(인과 추적), 데이터, 도전과제, 수치, 행동(Undo), 디버그 명령.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class MonitorWindow : EditorWindow
     {
         // 모니터에서 달성시키면 게임과 같은 길이라 Steam이 붙어 있으면 Steam 도전과제에도 간다(이 계정에 남는다).

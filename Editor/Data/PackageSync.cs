@@ -13,6 +13,9 @@ namespace GBible.EditorTools
     //   manifest 하나(고친 시각)에 한 번만 부른다 — 풀어도 lock 파일이 바뀌지 않는 경우(내용이 같음)에 되풀이하지 않게.
     //   플레이 중 · 컴파일 중 · 에셋을 읽는 중에는 기다린다. 컴파일이 깨져 있어도 돈다(GBible 에디터 어셈블리는 프로젝트 코드와 따로).
     [InitializeOnLoad]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class PackageSync
     {
         const string HandledKey = "MomoiProject.PackageSync.Handled";

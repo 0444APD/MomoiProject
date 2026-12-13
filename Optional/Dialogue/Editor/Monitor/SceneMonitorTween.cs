@@ -659,6 +659,9 @@ namespace GBible.Dialogue
     }
 
     // 장면 에셋을 고친다(연출 화면의 조작). 안 되면 까닭, 되면 null.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class TweenEdit
     {
         static List<TweenKind> _kinds;

@@ -12,6 +12,9 @@ namespace GBible.Dialogue
         void Set(bool on);
     }
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class StageLook
     {
         // 무대 카메라가 생길 때 부른다(보정을 걸어 돌려준다).

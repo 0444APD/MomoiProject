@@ -15,6 +15,9 @@ namespace GBible
     //   "materials[book]"  딕셔너리의 키 하나(키는 글자로, 없으면 비어 있음 — 쓰면 그 키가 생긴다)
     //   "units[hero].hp"   목록에서 id가 hero인 요소(글자 목록이면 그 글자) 하나
     // 딕셔너리는 값들을 요소로 본다. 필드 외에 읽을 수 있는 공개 속성도 따라간다(이벤트 클래스용).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class FieldPaths
     {
         public const string Each = "[]";

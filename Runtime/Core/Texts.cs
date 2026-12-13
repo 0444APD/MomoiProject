@@ -236,6 +236,9 @@ namespace GBible
     }
 
     // 값 인자 만들기 도우미.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class TextArgs
     {
         public static IReadOnlyDictionary<string, object> From(params (string name, object value)[] args)
@@ -295,6 +298,9 @@ namespace GBible
     //   Texts.Get("reward.gain", ("item", "dragonArmor"), ("count", 3))
     //   Texts.Get("reward.gain", new { item = "dragonArmor", count = 3 })
     //   Texts.Language = "en";
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class Texts
     {
         public static TextCatalog Catalog { get; set; } = new TextCatalog();

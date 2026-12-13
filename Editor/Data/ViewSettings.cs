@@ -41,6 +41,9 @@ namespace GBible.EditorTools
     }
 
     // 타입의 저장되는 필드 목록(Unity 직렬화 기준 + 실제 타입은 리플렉션으로 보충). 타입당 한 번 만들고 캐시한다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class FieldCatalog
     {
         static readonly Dictionary<Type, List<FieldEntry>> Cache = new Dictionary<Type, List<FieldEntry>>();
@@ -164,6 +167,9 @@ namespace GBible.EditorTools
     }
 
     // 프로젝트 공용 저장: ProjectSettings/MomoiProject/DatabaseViews.json (Assets를 어지럽히지 않고 팀과 공유된다).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class ViewSettings
     {
         const string FilePath = "ProjectSettings/MomoiProject/DatabaseViews.json";

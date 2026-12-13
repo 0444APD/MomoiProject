@@ -81,6 +81,9 @@ using UnityEngine;
 namespace GBible.Dialogue
 {
     [InitializeOnLoad]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     static class SceneMonitorRemote
     {
         const string Request = "Logs/MomoiProject/Monitor.request";

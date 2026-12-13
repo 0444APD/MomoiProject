@@ -7,6 +7,9 @@ namespace GBible.Dialogue.Tests
 {
     // 프로젝트가 더한 흐름 노드의 예: 이야기 값으로 두 갈래.
     [Serializable, StoryNode("부자인가", Category = "흐름")]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class RichGateNode : CustomFlowNode
     {
         public const string RichPort = "rich";

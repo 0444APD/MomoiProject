@@ -10,6 +10,9 @@ namespace GBible
     //   화면 안의 패널: 패널 요소에 클래스 momoi-motion(+ --left·--right·--down — 오는 쪽, 없으면 아래에서)을 붙이면 화면과 함께 움직이고,
     //   열린 화면 안에서 패널 하나를 보이고 숨길 때는 ScreenMotion.Show(요소, 참거짓).
     //   translate로 가운데 맞춘 요소에는 붙이지 않는다(움직이는 동안 translate를 덮는다 — margin으로 가운데 맞춘다).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class ScreenMotion
     {
         public const float InSeconds = 0.189f;   // 개발자 2026-10-13: 0.14초는 짧고 1.5배는 과해 1.35배

@@ -13,6 +13,9 @@ namespace GBible.EditorTools
     // 스프라이트 틀 굽기: 원본 일러 + 맞춤(중심·배율, 크기마다 예외 촬영) → 틀의 크기마다 잘라 PNG 스프라이트로 저장한다.
     // 잘라 내기는 GPU로 하므로 원본 텍스처에 읽기 권한(Read/Write)이 없어도 된다.
     // 틀의 크기가 바뀌면 그 크기를 다시 굽고, 예외 촬영이 걸린 것은 '확인 필요'로 표시한다. 틀에서 뺀 크기의 구운 파일은 백업으로 옮긴다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class SpriteSpecEditor
     {
         public const string RegistryPath = EditorDatabase.DataRoot + "/Resources/MomoiProject/SpriteSpecs.asset";

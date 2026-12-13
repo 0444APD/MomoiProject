@@ -18,6 +18,9 @@ namespace GBible.Dialogue
         void Clear();
     }
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class SceneTransitions
     {
         // 지금 전환. 비우면 전환 없이 바로 바뀐다.

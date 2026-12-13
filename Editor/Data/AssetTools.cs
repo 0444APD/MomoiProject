@@ -31,6 +31,9 @@ namespace GBible.EditorTools
     //   쓰는 곳 · 안 쓰는 것(Assets/Dev/_Unused로 옮김, 지우지 않음) · 폴더 정돈(종류별 폴더로 옮김, GUID 그대로).
     //   안 쓰는 것·정돈은 개발자 폴더(Assets/Dev) 안에서만 옮긴다 — 시스템 폴더(Assets/MomoiProject)·패키지·Plugins·에셋 스토어 폴더는 건드리지 않는다.
     //   옮긴 것은 원래 경로 → 새 경로를 MomoiProjectBackups/<시각>-tidy|unused/moves.tsv에 남기고, UndoMoves로 되돌린다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class AssetTools
     {
         public const string UnusedFolder = ProjectFolders.Dev + "/_Unused";

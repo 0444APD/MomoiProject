@@ -62,6 +62,9 @@ namespace GBible.Tests
 
     // 끝까지 검증: DB에서 정의할 것(수치 규칙·도전과제 조건식·플레이어 데이터·인스턴스)을 데이터로 만들고,
     // 행동 → 이벤트 → 수치 → 조건식 → 달성·보상 → Undo → 저장·이어하기가 코드 추가 없이 맞물리는지 확인한다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public class ScenarioTests
     {
         const string Inventory = "player.inventory";

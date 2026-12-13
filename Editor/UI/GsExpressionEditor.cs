@@ -18,6 +18,9 @@ namespace GBible.EditorTools.UI
     //
     // 저장 형식은 그대로다(AND·OR·NOT 블럭의 트리). 이 편집기는 트리를 한 줄 식으로 펼쳐 보이고,
     // 고칠 때마다 식 전체를 트리로 다시 짜서 넣는다. 조건(Condition)과 값 조건(ValueFilter)에 함께 쓴다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class GsExpressionEditor : VisualElement
     {
         // 한 종류의 조건식에서 AND·OR·NOT에 해당하는 블럭 형식과 그 안의 필드 이름.

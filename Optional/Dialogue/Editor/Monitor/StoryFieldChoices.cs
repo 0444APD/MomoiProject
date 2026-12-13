@@ -12,6 +12,9 @@ using UnityEngine;
 
 namespace GBible.Dialogue
 {
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class StoryFieldChoices
     {
         // owner = 표정처럼 다른 칸에 딸린 목록이면 그 칸의 값(인물 ID). into에 (값, 보일 이름)을 채운다.
@@ -51,6 +54,9 @@ namespace GBible.Dialogue
 
     // 인물 · 표정 목록: IStoryCharacter를 구현한 DB 종류(보통 '캐릭터'). 이름은 원문 표의 '<ID>.name'(없으면 ID만).
     [InitializeOnLoad]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     static class CharacterChoices
     {
         static Dictionary<string, string> _names;

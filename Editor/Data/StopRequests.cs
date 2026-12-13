@@ -12,6 +12,9 @@ namespace GBible.EditorTools
     //   멈추면 그 플레이의 상태(플레이 중에 바꾼 씬 값 포함)는 사라진다 — Unity가 원래 그렇다. AI는 꼭 필요할 때만 쓰고 보고에 적는다.
     //   AI의 플레이 요청이 도는 중에 멈추면 그 요청은 멈춘 때까지의 결과로 끝난다(PlayResults.txt에 '중간에 멈춤').
     [InitializeOnLoad]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class StopRequests
     {
         public const string RequestPath = "Logs/MomoiProject/Stop.request";

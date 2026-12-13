@@ -21,6 +21,9 @@ namespace GBible.EditorTools
     //   치우거나 덮어쓴 것은 모두 MomoiProjectBackups/<시각>/에 옮겨 두므로 되돌리기를 되돌릴 수 있다(영구 삭제 없음).
     //   끝나면 Unity를 다시 연다(ProjectSettings·패키지를 깨끗이 다시 읽도록).
     // 기록이 없으면 시스템이 만든 것만(Assets/MomoiProject 전체, ProjectSettings/MomoiProject, 위의 프로젝트 폴더 시스템 파일, GBIBLE_ 심볼, 저장) 치울 수 있다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class ProjectReset
     {
         public const string BaselineFolder = "MomoiProjectBaseline";

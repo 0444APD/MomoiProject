@@ -19,6 +19,9 @@ namespace GBible.EditorTools
     //   → Logs/MomoiProject/TestResults.txt 에 결과(통과·실패 수, 실패한 테스트의 메시지·호출 위치)를 쓰고 요청 파일을 지운다.
     //   플레이 중이면 플레이가 끝날 때까지 기다린다. Test Framework 패키지가 없으면 결과 파일에 그렇게 쓴다.
     [InitializeOnLoad]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class TestRequests
     {
         public const string RequestPath = "Logs/MomoiProject/RunTests.request";

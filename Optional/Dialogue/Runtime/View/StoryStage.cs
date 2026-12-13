@@ -16,6 +16,9 @@ using UnityEngine;
 
 namespace GBible.Dialogue
 {
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class StoryStage : MonoBehaviour, IStoryStage
     {
         // 기준 평면(거리 0)에서 보이는 화면 높이(월드 단위). 화면 비율 좌표(0~1)는 이 길이로 바뀐다.

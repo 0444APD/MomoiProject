@@ -13,6 +13,9 @@ namespace GBible.EditorTools
     // 화면(DB › 화면 설정 '글꼴 에셋' — ScreenSetup.Ensure가 넣는다)에 쓴다(대화 화면도 화면이라 같은 글꼴을 쓴다).
     // 글꼴 에셋은 패키지가 아니라 프로젝트(Assets/MomoiProject/UI/Fonts)에 둔다 — 동적 에셋은 새 글자를 그릴 때마다 파일이 바뀌어, 패키지에 두면 GBible 저장소가 프로젝트마다 바뀐다.
     // 프로젝트가 글꼴을 바꾸면(Replace — 개발자 요청) GBible 기본 에셋은 Fonts/Default로 빼 두고(더미 — 지우지 않는다) 새 글꼴이 Fonts/를 덮는다. Restore가 되돌린다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class FontSetup
     {
         public const string PackageFonts = "Packages/com.momoi.gbible/Fonts/Pretendard";

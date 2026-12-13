@@ -322,6 +322,9 @@ namespace GBible.EditorTools.UI
     }
 
     // 시작 파일(Bootstrap.cs, 판·프로필 데이터 클래스) 찾기와 열기.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class StartFiles
     {
         // 판·프로필 바로가기: (보일 이름, 플레이어 데이터 ID, 시작 설정이 만든 클래스 이름).

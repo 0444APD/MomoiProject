@@ -9,6 +9,9 @@ using UnityEngine.SceneManagement;
 namespace GBible.Dialogue
 {
     [InitializeOnLoad]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class PreviewStage
     {
         static Scene _scene;

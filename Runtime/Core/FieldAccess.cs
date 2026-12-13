@@ -53,6 +53,9 @@ namespace GBible
     // 형식별 멤버 읽기·쓰기 목록. Mirror 생성 코드가 게임 시작 때 등록한다(Mirror.Initialize).
     // 필드 경로(조건·필터·플레이어 데이터에 주기), 이벤트 값 읽기(로그에 기록), 이벤트 기록 문장이 이것으로 읽는다.
     // 생성 대상: [Serializable]·[PlayerData]·[GameEvent] 형식. 그 밖의 형식은 리플렉션으로 읽고 한 번 경고한다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class FieldAccess
     {
         sealed class Table

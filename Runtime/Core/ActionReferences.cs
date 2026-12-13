@@ -9,6 +9,9 @@ namespace GBible
     // 프로그래머는 객체를 넣고(Game.Do(new PlayCard { card = deckCard })), 기록·전송에는 그 객체의 id만 쓴다.
     // 실행 직전에 id로 지금 데이터에서 다시 찾아 필드에 넣는다 — Undo·불러오기 뒤의 옛 객체, 다른 컴퓨터의 객체를 넣어도 Run에서는 지금 객체다.
     // 어느 필드가 참조인지는 형식마다 한 번 정해 둔다(게임이 켜질 때 PrepareAll로 미리, 빠진 형식은 처음 쓸 때).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class ActionReferences
     {
         sealed class Field

@@ -18,6 +18,22 @@ GBible을 쓰는 모든 프로젝트의 AI가 **세션을 시작할 때** 읽는
 
 ---
 
+## 0.9.2 — 2026-12-13
+
+**바뀐 것**
+- 컴파일 검사 훅이 Unity 6.7에서도 돈다: `dotnet`을 `NetCoreRuntime`에 없으면 `DotNetSdk`에서 찾는다(`compile-check.ps1` · `.sh`). 이유: 6.7에는 `NetCoreRuntime` 폴더가 없어 검사가 매번 "C# 컴파일러를 찾지 못해 건너뜁니다"로 끝났다(게임 프로젝트 요청).
+- 컴파일 검사 훅(Windows)이 빈칸이 든 프로젝트 경로에서도 돈다: 출력 경로를 따옴표로 감싼다. 이유: `C:\Unity\새 폴더`처럼 빈칸이 있으면 모든 어셈블리가 CS2001로 막혔다.
+- Unity 6.7 경고 0: 정적 값을 가진 형식 122개에 `[NoAutoStaticsCleanup]`(6.7 이상에서만 — `#if UNITY_6000_7_OR_NEWER`). 6.7의 정적 값 자동 정리는 쓰지 않고 지금처럼 GBible이 플레이 시작 때 직접 비운다(동작은 그대로). 폐기된 API(`FindFirstObjectByType` → `FindAnyObjectByType`, `FindObjectsSortMode`, 씬 모니터 부가 효과 칸의 `GenericDropdownMenu.DropDown(…, bool)`)를 바꾸고, 다이얼로그의 형식 찾기가 `AppDomain` 대신 `GameAssemblies`를 쓴다. 이유: 6.7의 새 분석기 경고(UAL0010 · UAL0013 · UAC0005)와 폐기 경고 860여 개가 콘솔을 덮었다(게임 프로젝트 요청).
+- 문서: 검증한 Unity 버전에 6000.7.0f1(README · `Modules/Setup.md` 2절), 라이브러리 코드 규칙에 정적 값 형식의 어트리뷰트(`Maintain/LibraryDev.md` 8절).
+
+**알아 둘 것**
+- 없음.
+
+**프로젝트에서 할 일**
+- 없음(에디터를 열면 `.claude/hooks/compile-check.ps1` · `.sh`가 저절로 새 것으로 바뀐다).
+
+---
+
 ## 0.9.1 — 2026-12-13
 
 **바뀐 것**

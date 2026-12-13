@@ -15,7 +15,7 @@ GBible을 Unity 프로젝트에 넣고, 시작 설정이 무엇을 만드는지,
 ## 2. 설치와 시작 설정
 
 1. (개발자) 저장소를 `Packages/com.momoi.gbible`에 받는다(embedded 패키지 — 원격 `https://github.com/0444APD/MomoiProject`, 배포 브랜치 `master`): `git clone https://github.com/0444APD/MomoiProject.git Packages/com.momoi.gbible`. 게임 프로젝트가 git 저장소면 `git submodule add`로 같은 자리에. Package Manager의 git URL 설치는 쓰지 않는다(`Library/PackageCache/…@<해시>`에 읽기 전용으로 들어가 AI가 읽는 문서 경로가 업데이트마다 바뀐다). 업데이트는 그 폴더에서 `git pull`.
-2. Unity 6(6000.6.3f1에서 확인)으로 연다. `com.unity.nuget.mono-cecil`은 `package.json` 의존성이라 저절로 들어온다(없으면 플레이어 데이터 비교가 예전 방식(리플렉션)으로 돌고 경고가 남는다). 외부 에셋(Odin·DOTween)은 필요 없다.
+2. Unity 6(6000.6.3f1 · 6000.7.0f1에서 확인)으로 연다. `com.unity.nuget.mono-cecil`은 `package.json` 의존성이라 저절로 들어온다(없으면 플레이어 데이터 비교가 예전 방식(리플렉션)으로 돌고 경고가 남는다). 외부 에셋(Odin·DOTween)은 필요 없다.
 3. 시작 설정 창(메뉴 `MomoiProject → 개발 → 시작 설정`)이 저절로 열린다. 개발자는 Product Name·언어만 고르고 적용한다. **쓸 기능(9절)과 Undo 방식(5절)은 고르지 않는다** — AI가 단계 0의 기획 질문(명세서 1절 시간·되돌리기, 6절 부가 기능)으로 정해 단계 1에서 넣는다.
 4. (개발자) 자료를 `Docs/Source`에 넣고 Claude Code에서 `/think-momoi`로 시작한다.
 5. 플레이하면 DontDestroyOnLoad 아래에 `[MomoiProject]`(세션 진행)과 `[오디오]` 오브젝트가 생긴다.

@@ -8,6 +8,9 @@ namespace GBible
 {
     // 플레이 시작 시 세션을 만들고, 데이터베이스를 읽어 수치·도전과제를 정의하고, 매 프레임 세션을 진행시킨다.
     // Session은 싱글 게임용 기본 인스턴스다. 멀티플레이·테스트는 GameSession을 직접 만든다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class GBibleRuntime
     {
         public static GameSession Session { get; private set; }
@@ -823,6 +826,9 @@ namespace GBible
     }
 
     [AddComponentMenu("")]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     sealed class GBibleHost : MonoBehaviour
     {
         // 연출 대기열(GameView.Present)의 코루틴을 돌리는 오브젝트.

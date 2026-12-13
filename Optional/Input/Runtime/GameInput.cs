@@ -9,6 +9,9 @@ namespace GBible
     //   설정 화면: GameInput.BindingText(action, i) 로 보이고, 누르면 GameInput.Rebind(action, i, result => …)
     //   되돌리기: GameInput.ResetBindings() / ResetBindings(action)
     // 입력을 읽는 것은 Input System 그대로다(action.WasPressedThisFrame() …). 게임 규칙은 입력이 아니라 행동(Game.Do)으로 바뀐다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class GameInput
     {
         const string SettingsKey = "momoi.input";

@@ -90,9 +90,10 @@ if (Test-Path $secondary) { try { $p = Get-Content $secondary -Raw | ConvertFrom
 $unity = $roots | ForEach-Object { Join-Path $_ "$ver\Editor\Data" } | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $unity -and $env:MOMOI_UNITY_EDITOR_DATA) { $unity = $env:MOMOI_UNITY_EDITOR_DATA }
 if (-not $unity) { "MomoiProject 컴파일 검사: Unity $ver 설치 폴더를 찾지 못해 건너뜁니다(환경 변수 MOMOI_UNITY_EDITOR_DATA에 …\Editor\Data를 넣으면 쓴다)."; exit 0 }
-$dotnet = Join-Path $unity "NetCoreRuntime\dotnet.exe"
+# dotnet.exe: 6.6까지는 NetCoreRuntime, 6.7부터는 DotNetSdk에 있다.
+$dotnet = "NetCoreRuntime\dotnet.exe", "DotNetSdk\dotnet.exe" | ForEach-Object { Join-Path $unity $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
 $csc = Get-ChildItem (Join-Path $unity "DotNetSdkRoslyn"), (Join-Path $unity "DotNetSdk") -Recurse -Filter csc.dll -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
-if (-not (Test-Path $dotnet) -or -not $csc) { "MomoiProject 컴파일 검사: Unity의 C# 컴파일러를 찾지 못해 건너뜁니다."; exit 0 }
+if (-not $dotnet -or -not $csc) { "MomoiProject 컴파일 검사: Unity의 C# 컴파일러를 찾지 못해 건너뜁니다."; exit 0 }
 
 # asmdef: 이름 → 폴더·참조. GUID 참조도 읽는다.
 $infos = @{}
@@ -164,7 +165,7 @@ function Invoke-Compile($name, $src, $package = $false) {
     $refs = @($refs | Where-Object { Test-Path $_ } | Sort-Object -Unique)
     $rsp = Join-Path $out "$name.rsp"
     $lines = @("-nologo", "-nostdlib+", "-noconfig", "-target:library", "-langversion:$lang", "-nowarn:0169,1701,1702",
-               "-out:$(Join-Path $out "$name.dll")", "-define:$defines") + ($refs | ForEach-Object { "-r:`"$_`"" }) + ($src | ForEach-Object { "`"$_`"" })
+               "-out:`"$(Join-Path $out "$name.dll")`"", "-define:$defines") + ($refs | ForEach-Object { "-r:`"$_`"" }) + ($src | ForEach-Object { "`"$_`"" })
     [IO.File]::WriteAllLines($rsp, $lines)
     $o = & $dotnet $csc "@$rsp" 2>&1 | ForEach-Object { "$_" }
     $script:checked++

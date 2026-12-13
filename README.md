@@ -10,7 +10,7 @@
 
 ## 요구 사항
 
-- Unity 6 (6000.6.3f1에서 검증)
+- Unity 6 (6000.6.3f1 · 6000.7.0f1에서 검증)
 - 외부 에셋 의존 없음(Odin Inspector, DOTween을 쓰지 않는다). 함께 필요한 Unity 패키지 `com.unity.nuget.mono-cecil`은 `package.json`의 의존성이라 저절로 들어온다.
 - git(설치 · 업데이트에 쓴다).
 - 함께 넣은 글꼴: Pretendard(Regular · SemiBold · Bold — SIL Open Font License 1.1, `Fonts/Pretendard/LICENSE.txt`). 원본 그대로 두며, 화면 · 다이얼로그의 기본 글꼴이다(`Documentation~/AI/Modules/UI-Design.md` 3-3).

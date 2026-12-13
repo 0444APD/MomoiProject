@@ -21,6 +21,9 @@ namespace GBible.Dialogue
     }
 
     // 캐릭터 ID → 항목. GameDatabase(Resources)에서 읽는다. 항목 목록이 바뀌면(수 · 못 찾음) 다시 모은다. 읽기 캐시라 게임 값이 아니다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class StoryCharacters
     {
         static GameDatabase _database;

@@ -9,6 +9,9 @@ namespace GBible.Tests
     [Serializable] public class TbUnit { public string id; public string team; public int x, y; public int hp = 30; }
     [Serializable] public class TbBoard { public List<TbUnit> units = new List<TbUnit>(); public int turn; }
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class TbBoundUse
     {
         public static object User;

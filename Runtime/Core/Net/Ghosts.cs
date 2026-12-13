@@ -33,6 +33,9 @@ namespace GBible
         public string createdAt = ""; // 올린 시각(UTC, ISO)
     }
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class Ghosts
     {
         // 지금 쓰는 저장소. 기본은 이 기기 안 파일(경로는 Unity 쪽이 플레이를 시작할 때 정한다 — FileGhostStore.Folder).
@@ -40,6 +43,9 @@ namespace GBible
     }
 
     // 기본 저장소: 이 기기 안의 파일(갈래마다 하나, 최근 Limit개). 고르기는 범위 안에서 무작위(System.Random — 규칙 밖, 받은 결과가 행동에 기록된다).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class FileGhostStore : IGhostStore
     {
         public static string Folder = Path.Combine(Path.GetTempPath(), "MomoiProject", "ghosts");

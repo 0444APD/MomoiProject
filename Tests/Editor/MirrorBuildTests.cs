@@ -135,6 +135,9 @@ namespace GBible.Tests
     }
 
     // 등록이 실패하는 형식(손으로 쓴 등록 메서드 — 시험에서만 실패시킨다).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class MbBrokenRegister
     {
         public static bool Fail;

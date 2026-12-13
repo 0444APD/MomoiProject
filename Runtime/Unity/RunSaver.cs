@@ -15,6 +15,9 @@ namespace GBible
     //                 다른 플레이어 행동이 판 데이터(세션 구역)를 바꾸면(= 새 판 시작) 다시 저장한다. 판 끝 행동을 Undo하면 판이 이어진다.
     //   판이 살아 있을 때만 판을 저장한다(Live): 판을 불러왔거나, 새 판을 시작했거나, 성공한 행동이 판 데이터를 바꿨을 때.
     //   타이틀에서 판을 읽지 않고 끄거나 슬롯을 바꿔도 저장된 판을 빈 판으로 덮지 않는다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     sealed class RunSaver
     {
         readonly GameSession _session;

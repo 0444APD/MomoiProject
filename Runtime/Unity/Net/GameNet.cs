@@ -21,6 +21,9 @@ namespace GBible
     //   TokenSource  입장 표(인증 티켓)를 얻는 곳     기본: 없음(이름 = 계정)        Steam: Steam 웹 API용 인증 티켓
     //   Rooms        방 생성·참가·초대                기본: 직접 접속(주소 복사)       Steam: Steam 로비 + 릴레이(친구 초대)
     // 서버 쪽(인증 확인·매칭·저장)은 NetHub의 INetAuthenticator·INetMatchmaker·INetPlayerStore로 바꾼다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class GameNet
     {
         // 직접 접속의 기본 포트.

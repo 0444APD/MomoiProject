@@ -47,6 +47,9 @@ namespace GBible.Data
 
     // 게임 코드용: 원본 스프라이트의 크기별 구운 이미지. 없으면 원본을 돌려준다.
     //   image.sprite = SpriteSpecs.Get(item.portrait, GameIds.SpriteSize.Character.Icon);
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class SpriteSpecs
     {
         static SpriteSpecDatabase _database;

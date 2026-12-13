@@ -11,6 +11,9 @@ namespace GBible
     //   GameAudio.PlayUi(clip);             // UI 소리: 튼 만큼 동시에
     //   GameAudio.SetVolume(AudioChannel.Bgm, 0.5f);   // 채널 음량(저장됨), 전체는 AudioChannel.Master
     // 시간은 게임 시간과 상관없이 흐른다(일시정지 중에도 페이드·재생 계속).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class GameAudio
     {
         static GameAudioHost _host;

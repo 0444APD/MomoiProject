@@ -94,6 +94,9 @@ namespace GBible.Tests
 
     // [BindTo]: 코드로 쓴 결과를 DB 항목에 연결한다(그 항목의 결과 칸 대신).
     [BindTo("bound.achievement")]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class MtBoundReward : Reward
     {
         public static int Granted;
@@ -213,6 +216,9 @@ namespace GBible.Tests
     {
     }
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class MtBoundFunctions
     {
         public static int Calls;

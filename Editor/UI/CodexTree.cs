@@ -12,6 +12,9 @@ namespace GBible.EditorTools.UI
     //   · 끌어 놓기: 요소나 폴더를 끌어 다른 폴더 위에 놓으면 그 폴더 안으로 옮긴다. 순서는 따로 두지 않는다.
     //   · 정렬: 한 폴더 안에서 폴더들 먼저, 그다음 요소들. 각각 이름순.
     // 폴더가 무엇인지(디스크 폴더·정리용 폴더·키워드 그룹)는 쓰는 쪽이 정하고, 옮기기도 쓰는 쪽(MoveItem·MoveFolder)이 한다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class CodexTree
     {
         const float DragThreshold = 5f;

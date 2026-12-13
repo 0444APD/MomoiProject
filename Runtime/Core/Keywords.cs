@@ -63,6 +63,9 @@ namespace GBible
     }
 
     // 코드에 정의된 키워드 그룹·키워드 목록. 처음 쓸 때(게임 시작·에디터 컴파일 뒤) 한 번 모은다(리플렉션은 여기서만).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class Keywords
     {
         static List<KeywordGroupInfo> _groups;

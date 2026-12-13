@@ -11,6 +11,9 @@ namespace GBible.EditorTools
     // AI는 Unity 창(DB 사이드바의 '경고 n건')을 볼 수 없으므로, 에디터가 다시 읽을 때(컴파일 뒤)와 DB가 바뀔 때(1초 모아서) 이 파일을 다시 쓴다.
     // DB 창이 닫혀 있어도 된다. 시각 줄을 뺀 내용이 같으면 쓰지 않는다. 콘솔에는 남기지 않는다(경고가 콘솔을 덮지 않게).
     [InitializeOnLoad]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class DbStatusReport
     {
         public const string Path = "Logs/MomoiProject/DbStatus.txt";

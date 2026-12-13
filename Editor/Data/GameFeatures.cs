@@ -59,6 +59,9 @@ namespace GBible.EditorTools
 
     // 선택 기능 목록과 켜짐 상태. 상태는 ProjectSettings/MomoiProject/Features.json에 두고(팀 공유),
     // 스크립팅 심볼은 그 파일에 맞춰 자동으로 넣고 뺀다 — 고른 플랫폼·PC·서버(Dedicated Server)에, 플랫폼을 바꾸는 순간 그 플랫폼에도.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class GameFeatures
     {
         public const string SettingsPath = "ProjectSettings/MomoiProject/Features.json";

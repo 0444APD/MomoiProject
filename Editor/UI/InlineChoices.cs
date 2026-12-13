@@ -19,6 +19,9 @@ namespace GBible.EditorTools.UI
         string Placeholder { get; }
     }
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class InlineChoices
     {
         static List<IInlineChoiceProvider> _providers;

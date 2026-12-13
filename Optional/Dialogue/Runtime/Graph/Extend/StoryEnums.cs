@@ -40,6 +40,9 @@ namespace GBible.Dialogue
         public Type Type;
     }
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class StoryEnums
     {
         public const int FirstProjectValue = 100;
@@ -144,6 +147,9 @@ namespace GBible.Dialogue
     }
 
     // 스토리 그래프를 쓰는 어셈블리의 형식들(출구를 찾을 때 — 한 번만 훑는다). 시험 어셈블리는 뺀다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class StoryTypes
     {
         static List<Type> _all;
@@ -154,16 +160,13 @@ namespace GBible.Dialogue
             _all = new List<Type>();
             var core = typeof(GraphNode).Assembly;
             var name = core.GetName().Name;
-            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (var assembly in GameAssemblies.All())
             {
                 var references = assembly.GetReferencedAssemblies();
                 if (assembly != core && references.All(r => r.Name != name)) continue;
                 // 시험 어셈블리(NUnit을 쓰는 것)의 형식은 게임 · 편집 화면에 끼지 않게 찾지 않는다.
                 if (references.Any(r => r.Name == "nunit.framework")) continue;
-                Type[] types;
-                try { types = assembly.GetTypes(); }
-                catch (ReflectionTypeLoadException e) { types = e.Types.Where(t => t != null).ToArray(); }
-                _all.AddRange(types);
+                _all.AddRange(GameAssemblies.TypesOf(assembly));
             }
             return _all;
         }

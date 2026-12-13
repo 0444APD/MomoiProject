@@ -14,6 +14,9 @@ namespace GBible
     //   GameSettings.Changed += id => { if (id == GameIds.Setting.BattleSpeed) … };
     // 설정 화면: GameSettings.All(분류별로 묶어 그린다) · Label(id) · ChoicesOf(id) · Reset(id) · ResetAll(분류).
     // 모듈·라이브러리의 기기별 값(입력 바인딩·마지막 슬롯 …)은 Raw/SetRaw로 같은 파일에 둔다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class GameSettings
     {
         public static event Action<string> Changed;

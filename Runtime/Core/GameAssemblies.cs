@@ -11,6 +11,9 @@ namespace GBible
     // 게임 코드를 훑는 곳(Mirror 비교 코드 · [BindTo] · 키워드 · 행동 참조)이 볼 어셈블리.
     // 게임을 플레이할 때(GBibleRuntime)는 테스트 어셈블리(NUnit을 참조)를 뺀다 — 테스트용 형식이 게임에 섞여 경고를 내지 않게.
     // 테스트를 돌릴 때는 그대로 본다(SkipTests 거짓 — 테스트가 자기 형식을 훑어야 한다).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class GameAssemblies
     {
         const string Core = "GBible.Core";

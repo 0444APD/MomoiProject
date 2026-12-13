@@ -19,6 +19,9 @@ namespace GBible
     //   같은 ID로 DB › 화면 항목을 만들면 기본 화면 대신 그 화면이 열린다.
     // 모든 화면은 한 UIDocument(DB › 화면 설정의 Panel Settings) 안의 층(바탕 → 창 → 팝업 → 알림)에 뜬다. 같은 층에서는 나중에 연 것이 위.
     // 화면은 플레이어 데이터를 읽기만 하고, 값을 바꾸는 입력은 모두 행동으로 보낸다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class GameScreens
     {
         // 기본 화면 ID.
@@ -571,7 +574,7 @@ namespace GBible
         // 테스트 씬이면 그 씬이 복사해 온 게임 씬(TestScene.sourceScene)의 이름으로도 본다 — 게임 씬의 HUD가 테스트 씬에서도 열린다.
         static void ShowForScene(string scene)
         {
-            var test = UnityEngine.Object.FindFirstObjectByType<TestScene>();
+            var test = UnityEngine.Object.FindAnyObjectByType<TestScene>();
             var source = test != null ? test.sourceScene : null;
             foreach (var screen in Data.Values.Where(s => s.scenes.Count > 0).ToList())
             {

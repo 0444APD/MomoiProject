@@ -468,6 +468,9 @@ namespace GBible.EditorTools.UI
     }
 
     // 조건·보상 블록 하나. 비어 있으면 "선택" 버튼, 차 있으면 카드 + 내부 필드.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class BlockEditor : VisualElement
     {
         // 접힌 그룹 블록(에셋·경로별). 창을 다시 그려도 유지된다.

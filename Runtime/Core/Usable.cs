@@ -15,6 +15,9 @@ namespace GBible
     // 개수 줄이기 같은 뒤처리는 게임 코드가 한다(예: inventory.TryRemove).
     [Serializable]
     [BlockInfo("사용", Category = "기능", Description = "쓰는 순간의 결과(대상에게 효과·플레이어 데이터에 주기 …). 게임 코드는 Game.Use(인스턴스 ID, 사용자, 대상들).")]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class Usable
     {
 #if UNITY_2020_1_OR_NEWER

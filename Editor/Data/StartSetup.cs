@@ -20,6 +20,9 @@ namespace GBible.EditorTools
     // 쓸 기능(선택 모듈)과 Undo 방식은 고르지 않는다 — AI가 단계 0(흡수)의 기획 질문으로 정해 단계 1에서
     // Features.json · DB › Bootstrap(지금 값이 기본값일 때만)에 넣는다(개발자 2026-10-17).
     [InitializeOnLoad]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class StartSetup
     {
         public const string CodeRoot = ProjectFolders.Code;

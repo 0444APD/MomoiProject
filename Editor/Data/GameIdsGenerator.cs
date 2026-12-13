@@ -20,6 +20,9 @@ namespace GBible.EditorTools
     // 파일 위치: 처음 만들 때 플레이어 데이터의 값 형식이 들어 있는 어셈블리(asmdef) 폴더의 Generated/ 아래 — 그래야 그 형식을 참조할 수 있다.
     // 형식이 없거나 Assembly-CSharp에 있으면 Assets/MomoiProject/Generated/. asmdef 어셈블리 안에 한 번 만든 뒤에는 저절로 옮기지 않는다(옮기려면 설정 파일의 folder).
     // 상수 이름: ID에서 만들고(player.inventory → PlayerInventory), 겹치면 뒤에 _2 … 를 붙인다. 이미 있던 상수는 지난 파일의 이름을 그대로 쓴다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class GameIdsGenerator
     {
         public const string FileName = "GameIds.cs";

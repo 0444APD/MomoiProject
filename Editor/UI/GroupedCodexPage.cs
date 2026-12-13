@@ -15,6 +15,9 @@ namespace GBible.EditorTools.UI
     // 모든 변경은 DB의 적용 대기 목록에 모이고, 저장(Ctrl+S)할 때 적용한다.
     //
     // 끌어서 순서를 바꾸던 예전 화면(IOrderedData.Order)은 지우지 않고 숨겨 두었다: ManualOrder를 켜면 돌아온다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public abstract class GroupedCodexPage : CodexPage
     {
         const float DragThreshold = 5f;

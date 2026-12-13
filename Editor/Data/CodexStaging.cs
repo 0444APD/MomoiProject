@@ -34,6 +34,9 @@ namespace GBible.EditorTools
     // EditorDatabase.All은 이 변경을 덮어씌운 모습을 돌려주므로, DB의 모든 화면(목록·드롭다운·검증)이 적용 전 상태를 그대로 본다.
     // 생성 코드(GameIds)·런타임 목록 동기화는 EditorDatabase.Committed(실제 에셋)만 본다.
     [InitializeOnLoad]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class CodexStaging
     {
         readonly Dictionary<GameData, GameData> _working = new Dictionary<GameData, GameData>();

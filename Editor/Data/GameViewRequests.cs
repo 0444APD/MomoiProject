@@ -11,6 +11,9 @@ namespace GBible.EditorTools
     //   요청: Logs/MomoiProject/GameView.request 한 줄 — "1920x1080"(그 크기로) 또는 "restore"(되돌리기). 결과: Logs/MomoiProject/GameViewResults.txt
     //   Unity 내부 형식(GameView · GameViewSizes)을 리플렉션으로 쓴다(개발 도구) — Unity가 바꾸면 결과에 실패를 적고 아무것도 바꾸지 않는다.
     [InitializeOnLoad]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class GameViewRequests
     {
         public const string RequestPath = "Logs/MomoiProject/GameView.request";

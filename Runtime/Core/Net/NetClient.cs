@@ -30,6 +30,9 @@ namespace GBible
     //   · session.Data.Get·Changed·DataChanged → 서버가 보낸 값(행동 밖 변경으로 적용·알림).
     //   · 이벤트 → SubscribeAfterAction으로 받는다(서버에서 일어난 이벤트를 차례대로). Subscribe(규칙 쪽)에는 오지 않는다.
     //   · session.LocalPlayer = 서버가 준 플레이어 번호.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class NetClient : IDisposable
     {
         readonly GameSession _session;

@@ -13,6 +13,9 @@ namespace GBible
     // 연출이 재생 중이면 끝난 뒤에 연다(같은 프레임에 목록이 넣은 사라지는 연출까지). 여는 동안은 연출 대기열의 한 칸이라 GameView.Busy가 참(입력이 막힌다).
     // 전환 연출: GameScenes.Transition = load => FadeAround(load)  (load를 감싸는 코루틴: 페이드 아웃 → yield return load → 페이드 인).
     //   전환 연출이 씬을 열지 않고 끝나면(예외·yield return load를 빠뜨림) 경고하고 전환 없이 연다. Loaded는 씬이 열렸을 때만 쏜다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class GameScenes
     {
         static IDisposable _watch;

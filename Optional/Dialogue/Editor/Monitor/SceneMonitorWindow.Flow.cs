@@ -71,6 +71,9 @@ namespace GBible.Dialogue
         public bool drop;
     }
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed partial class SceneMonitorWindow
     {
         const int MaxPanes = 4;

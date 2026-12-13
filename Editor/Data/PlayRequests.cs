@@ -42,6 +42,9 @@ namespace GBible.EditorTools
     //   단계를 다 돌기 전에 플레이가 바깥에서 멈추면(개발자 · 멈춤 요청 StopRequests) 결과 첫머리에 '중간에 멈춤 — n번 단계까지'.
     //   개발자가 다른 창을 보고 있어도 게임이 돈다(이 플레이 동안만 Run In Background — 꺼져 있으면 Unity 창이 포커스를 잃은 동안 화면이 그려지지 않는다).
     [InitializeOnLoad]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class PlayRequests
     {
         public const string RequestPath = "Logs/MomoiProject/Play.request";
@@ -471,7 +474,12 @@ namespace GBible.EditorTools
         static bool StartUiCapture(string path, int scale)
         {
             if (_uiCapture != null) FinishUiCapture(force: true);
-            var panels = UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+#if UNITY_6000_7_OR_NEWER
+            var documents = UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Exclude);
+#else
+            var documents = UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+#endif
+            var panels = documents
                 .Select(d => d.panelSettings).Where(p => p != null && p.targetTexture == null).Distinct().ToList();
             if (panels.Count == 0) return false;
             var texture = new RenderTexture(Screen.width * scale, Screen.height * scale, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default);

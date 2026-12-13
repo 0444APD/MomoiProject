@@ -7,6 +7,9 @@ using GBible;
 
 namespace GBible.Dialogue
 {
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class StoryHost : IDisposable
     {
         readonly GameSession _session;

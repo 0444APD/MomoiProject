@@ -20,6 +20,9 @@ namespace GBible.EditorTools
     // 같은 줄·같은 에셋이다(반영 스크립트가 다시 돌아도 임시 파일·줄을 새로 만들지 않는다).
     // 넣었는지 = GUID의 에셋이 맞는 종류이고 AI가 만든 임시 파일과 내용이 다르다(경로·확장자와 상관없이).
     // 목록: Assets/MomoiProject/Data/AssetRequests.json(프로젝트와 함께 커밋).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class AssetRequests
     {
         public const string FilePath = ProjectFolders.Data + "/AssetRequests.json";

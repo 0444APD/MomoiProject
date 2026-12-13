@@ -28,6 +28,9 @@ namespace GBible
     // 3) 화면 오브젝트 찾기: 데이터 객체(id) ↔ 화면 오브젝트. ViewList가 자동으로 등록한다.
     //      var enemyView = GameView.Find<EnemyView>(e.targetId);
     //    UI Toolkit 화면의 요소는 ElementList가 등록한다: GameView.FindElement(e.targetId)(피해 숫자를 그 칸 위에).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class GameView
     {
         sealed class Watch : IDisposable

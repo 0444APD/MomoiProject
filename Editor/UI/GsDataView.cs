@@ -83,6 +83,9 @@ namespace GBible.EditorTools.UI
     }
 
     // 타입별 배치 저장(프로젝트 공유: ProjectSettings/MomoiProject/Layouts.json).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class DataLayouts
     {
         public const int Columns = 12;
@@ -193,6 +196,9 @@ namespace GBible.EditorTools.UI
         Title = 16,
     }
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public abstract class GsLayoutBlock
     {
         public virtual BlockSettings Settings => BlockSettings.None;

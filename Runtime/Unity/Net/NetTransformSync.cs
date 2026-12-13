@@ -12,6 +12,9 @@ namespace GBible
     //   스폰할 때: var sync = go.AddComponent<NetTransformSync>(); sync.entityId = "hero:" + playerId; sync.owner = playerId;
     // entityId는 모든 프로그램에서 같은 글자여야 한다(같은 물체). 싱글(멀티 아님)에서는 아무것도 하지 않는다.
     [AddComponentMenu("MomoiProject/실시간 위치 맞추기")]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class NetTransformSync : MonoBehaviour
     {
         [Tooltip("모든 프로그램에서 같은 이름(비우면 오브젝트 이름)")] public string entityId = "";

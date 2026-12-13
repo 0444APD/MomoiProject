@@ -29,6 +29,9 @@ namespace GBible.EditorTools
     }
 
     // 데이터베이스 등록 판별: GameData를 상속한 구체 클래스만(명시적 참여).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class DataTypes
     {
         static List<DataTypeInfo> _cache;

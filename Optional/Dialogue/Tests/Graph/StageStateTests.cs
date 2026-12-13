@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace GBible.Dialogue.Tests
 {
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class StageStateTests : StoryGraphFixture
     {
         static readonly EffectContext Context = new EffectContext { Speaker = "aria" };

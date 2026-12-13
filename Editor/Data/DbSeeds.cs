@@ -43,6 +43,9 @@ namespace GBible.EditorTools
     }
 
     [InitializeOnLoad]
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class DbSeeds
     {
         public const string RecordPath = "ProjectSettings/MomoiProject/DbSeeds.json";

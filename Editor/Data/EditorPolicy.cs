@@ -14,6 +14,9 @@ namespace GBible.EditorTools
     //     기능 필드 붙이기·떼기, 로직 쪽 DB 항목 추가·삭제·ID 바꾸기, 키워드 만들기·지우기, 코드를 고치는 연결([Hide]·키워드 그룹).
     //   열린 것: 위 밖의 모든 값. 개발자가 만드는 종류([Database(DeveloperAuthored = true)] — 다이얼로그·스프라이트 규격 …)는 추가·삭제도.
     // 라이브러리를 고치거나 급할 때: 메뉴 'MomoiProject › 개발 › 구조 편집 열기'(이 컴퓨터에만, EditorPrefs).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class EditorPolicy
     {
         const string AuthoringKey = "GBible.EditorPolicy.Authoring";

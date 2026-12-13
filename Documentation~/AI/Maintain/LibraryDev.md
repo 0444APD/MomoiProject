@@ -157,6 +157,7 @@ Unity 6000.6.3f1(Unity 6.6)에서 개발한다. PC 전용(모바일은 고려하
 
 - 전용 네임스페이스(`GBible` …)에 둔다. 전역 네임스페이스 금지. 샘플 · 시험용 형식은 본체와 분리한다(시험이 만든 Block은 에디터 목록에서 숨는다 — `BlockTypes`).
 - Core는 UnityEngine을 참조하지 않는다. 새 코어 코드는 서버 조건 컴파일(4절)을 통과해야 한다.
+- 정적 필드 · 자동 속성 · 이벤트를 가진 형식에는 `#if UNITY_6000_7_OR_NEWER` / `[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]` / `#endif`를 붙인다(Unity 6.7 분석기 UAL0010 · UAL0013 경고 — 정적 값은 GBible이 플레이 시작 때 직접 비운다). 어셈블리에는 붙일 수 없다.
 - 외부 에셋 의존 최소화: Odin Inspector · DOTween을 쓰지 않는다(프로젝트에 설치되어 있어도 — 내 코드 범위에서 저절로 빠진다). 연출은 자체 트윈(다이얼로그 효과 · UI 모션). 스파인은 직접 참조하지 않고 리플렉션 어댑터. 외부 패키지 들이기는 내려받기라 먼저 묻는다.
 - 메뉴: 맨 위(`MomoiProject › …`)에는 개발자가 쓰는 창만, 드물게 쓰는 것은 `개발 ›` 아래. 저절로 되거나 AI가 코드로 하는 일(식별자 코드 만들기 · 화면 준비 · 템플릿 만들기 …)에는 메뉴를 두지 않는다. 실전 기능이 아닌 메뉴는 `MomoiProject` 밖 `Tests` 메뉴로.
 - 기능을 넣거나 바꾸면 함께: 테스트 · 해당 모듈 문서 · 사람용 가이드와 그 예시 코드(4절) · Unity에서만 볼 수 있는 것은 `PendingChecks.md` · 업데이트 기록 '다음 배포'(`Maintain/GBibleUpdate.md` 5절).

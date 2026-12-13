@@ -57,7 +57,11 @@ namespace GBible.Dialogue
                 var bit = option.bit;
                 menu.AddItem(option.label, (_value & bit) == bit, () => Set(_value ^ bit));
             }
+#if UNITY_6000_7_OR_NEWER
+            menu.DropDown(worldBound, this, DropdownMenuSizeMode.Content);
+#else
             menu.DropDown(worldBound, this, false);
+#endif
         }
 
         void Set(int next)

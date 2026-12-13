@@ -50,6 +50,9 @@ namespace GBible.Dialogue
         Button Make(StoryChoice choice, bool small, Action<StoryChoice> pick);
     }
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class ChoiceUi
     {
         public static readonly Dictionary<ChoicePresentation, IChoicePresenter> Presenters = new Dictionary<ChoicePresentation, IChoicePresenter>

@@ -38,6 +38,9 @@ namespace GBible
     {
     }
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class Intents
     {
         static readonly Dictionary<Type, string> Names = new Dictionary<Type, string>();

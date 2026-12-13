@@ -102,6 +102,7 @@ if [[ -z $contents ]]; then
   exit 0
 fi
 dotnet=$contents/Resources/Scripting/NetCoreRuntime/dotnet
+[[ -x $dotnet ]] || dotnet=$contents/Resources/Scripting/DotNetSdk/dotnet   # 6.7부터는 DotNetSdk에 있다
 csc=$(find $contents/Resources/Scripting/DotNetSdkRoslyn $contents/Resources/Scripting/DotNetSdk -name csc.dll -print -quit 2>/dev/null)
 if [[ ! -x $dotnet || -z $csc ]]; then
   print -r -- "MomoiProject 컴파일 검사: Unity의 C# 컴파일러를 찾지 못해 건너뜁니다."

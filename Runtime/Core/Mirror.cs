@@ -18,6 +18,9 @@ namespace GBible
     //   5. Apply는 앞으로 기록을 다른 쪽 값에 적용(동기화), Undo는 뒤로 기록을 거꾸로 적용(되돌리기)한다.
     //
     // 생성 코드가 없는 형식([Serializable]이 없는 클래스 등)은 Supports가 false라 저장소가 예전 비교 방식(DataModel)을 쓴다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class Mirror
     {
         static readonly object Gate = new object();
@@ -1379,6 +1382,9 @@ namespace GBible
 
     // 값 형식 하나의 비교·쓰기·읽기. 숫자·글자·enum·DateTime 등은 기본 제공, [Serializable] 구조체는 생성 코드가 등록,
     // Unity 구조체(Vector3 …)는 Unity 층이 등록한다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class ValueOps<T>
     {
         public static MirrorEqualFn<T> Equal;
@@ -1399,11 +1405,17 @@ namespace GBible
     }
 
     // 딕셔너리 키를 경로에 쓸 때(상자에 담긴 키).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     static class KeyOps<T>
     {
         public static readonly Action<MirrorWriter, object> WriteBoxed = (w, o) => ValueOps<T>.Write(w, (T)o);
     }
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     static class MirrorValues
     {
         static readonly Dictionary<Type, (Action<MirrorWriter, object> write, Func<MirrorReader, object> read)> Boxed =
@@ -1566,6 +1578,9 @@ namespace GBible
     public delegate object MirrorGetFn(object target, int member);
     public delegate void MirrorSetFn(object target, int member, object value);
 
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     sealed class RefEq : IEqualityComparer<object>
     {
         public static readonly RefEq Instance = new RefEq();

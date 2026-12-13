@@ -12,6 +12,9 @@ namespace GBible
 {
     // 데이터에 문자열로 저장된 타입 이름·필드 경로를 실제 코드로 연결한다.
     // 이 연결은 에디터 검증기가 저장·빌드 시점에 확인한다(이름이 바뀌면 빨간 글씨로 표시).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class TypeResolver
     {
         static readonly Dictionary<string, Type> Cache = new Dictionary<string, Type>(StringComparer.Ordinal);

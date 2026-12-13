@@ -46,6 +46,9 @@ namespace GBible
     // Steam 인증(매칭큐 출시): 클라이언트가 보낸 인증 티켓(입장 표 = 16진 글자)을 Steam Web API로 확인한다 → 계정 키 "steam:<SteamID>".
     // 클라이언트 쪽 티켓은 Steam 모듈이 GameNet.TokenSource로 채운다(GetAuthTicketForWebApi(DefaultIdentity)).
     // 퍼블리셔 웹 API 키는 서버에만 둔다(클라이언트 빌드에 넣지 않는다). Steamworks 계정·앱이 준비되면 붙인다(그 전에는 확인하지 못함).
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class SteamWebAuthenticator : INetAuthenticator
     {
         // 티켓을 만들 때와 확인할 때 같은 글이어야 한다(이 서버용 티켓이라는 표시).

@@ -22,6 +22,9 @@ namespace GBible.Dialogue
     }
 
     // 집중선 그리기: 진행도로 나타나고 사라지며, frame.Time으로 떨린다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class SpeedLinesLayer : IStageLayer
     {
         public const int Count = 56;

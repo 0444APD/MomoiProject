@@ -12,6 +12,9 @@ namespace GBible.EditorTools.UI
     //        요소
     //        요소
     //        (꼬리: 연결된 필드 등)
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class GsGroupSection : VisualElement
     {
         const string FoldKey = "GBible.Codex.Folded";

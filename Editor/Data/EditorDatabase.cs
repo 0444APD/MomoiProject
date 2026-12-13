@@ -11,6 +11,9 @@ using UnityEngine;
 namespace GBible.EditorTools
 {
     // 에디터에서 GameData 에셋 전체를 다루는 창구: 조회, 생성, ID 부여, 이름 조회, GameDatabase 동기화.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class EditorDatabase : INameResolver
     {
         public const string DataRoot = ProjectFolders.Data;
@@ -685,6 +688,9 @@ namespace GBible.EditorTools
     }
 
     // GameData 에셋이 추가·삭제·이동되면 자동으로 동기화한다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     sealed class EditorDatabasePostprocessor : AssetPostprocessor
     {
         static bool _scheduled;

@@ -10,6 +10,9 @@ using UnityEngine.UIElements;
 namespace GBible.EditorTools
 {
     // 공용 DB 창: GameData를 상속한 모든 타입을 시트·카드로 보고, 검색·추가·수정한다.
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class DatabaseWindow : EditorWindow
     {
         // 예전 목록(시트·카드 보기와 보기 설정). 지우지 않고 숨겨 두었다: true면 전용 화면이 없는 종류가 다시 시트·카드로 보인다.
