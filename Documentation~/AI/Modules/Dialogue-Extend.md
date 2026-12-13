@@ -1,6 +1,6 @@
 # 다이얼로그 확장 — 새 노드 · 무대 층 · 선택지 방식 · 게임과 잇기
 
-다이얼로그 시스템(`Modules/Dialogue.md`)에 새 기능을 더할 때 이 문서만 읽는다: 움직임 속도 · 페이드 · 카툰 컷 · 장면 안 전환 · 화면 효과 · 선택지 방식 · 흐름 노드 · 지도 노드 · 게임과 잇기. 모듈 코드를 읽지 않아도 되게 썼다(형식 · 이름은 14절). 여기 적힌 출구로 안 되는 일이면 모듈 코드(`Optional/Dialogue`)를 고치지 말고, 무엇이 막혔는지 보고한다(GBible 수정 요청 — `Maintain/GBibleUpdate.md`).
+다이얼로그 시스템(`Modules/Dialogue.md`)에 새 기능을 더할 때 이 문서만 읽는다: 움직임 속도 · 페이드 · 카툰 컷 · 장면 안 전환 · 화면 효과 · 선택지 방식 · 흐름 노드 · 지도 노드 · 게임과 잇기. 모듈 코드를 읽지 않아도 되게 썼다(형식 · 이름은 13절). 여기 적힌 출구로 안 되는 일이면 모듈 코드(`Optional/Dialogue`)를 고치지 말고, 무엇이 막혔는지 보고한다(GBible 수정 요청 — `Maintain/GBibleUpdate.md`).
 
 ## 0. 큰 그림
 
@@ -147,7 +147,7 @@ public sealed class ElasticEase : IStoryEase
 - 번호는 **100부터**, 프로젝트 안에서 겹치지 않게(겹치면 먼저 찾은 것만 쓰고 경고). 칸에 저장되는 것은 번호다 — 한 번 쓴 번호는 바꾸지 않는다.
 - `Evaluate`: 0 → 0, 1 → 1. 사이는 넘쳐도 된다. 위치 · 크기 · 카메라는 넘친 만큼 넘치고, 투명도 · 색은 0~1로 잘린다.
 - 코드에서는 `(Ease)100`, 값 계산은 `Easing.Apply(ease, t)`. 기본 곡선(0~5): `Linear` · `InQuad` · `OutQuad` · `InOutQuad` · `OutBack` · `OutBounce`.
-- 같은 방식의 열린 목록: `ChoicePresentation` · `ChoiceLook`(8절). 도구는 14절의 `StoryEnums`.
+- 같은 방식의 열린 목록: `ChoicePresentation` · `ChoiceLook`(8절). 도구는 13절의 `StoryEnums`.
 
 ## 5. 무대 층 `IStageLayer` — 새 모습 · 효과를 그린다
 
@@ -173,7 +173,7 @@ public sealed class ScreenTintLayer : IStageLayer
 
 ### 5.1 약속
 
-- `IStageLayer`를 구현한(빈 생성자) 클래스는 무대마다 하나씩 만들어져, 무대가 기본 그림을 그린 뒤 **매번** `Draw(frame, canvas)`로 불린다. 게임 · 연출 탭 미리보기 둘 다.
+- `IStageLayer`를 구현한(빈 생성자) 클래스는 무대마다 하나씩 만들어져, 무대가 기본 그림을 그린 뒤 **매번** `Draw(frame, canvas)`로 불린다. 게임 · 연출 탭 미리보기 둘 다. `frame`(`State` · `Before` · `After`)은 읽기만 한다.
 - 부품은 `canvas.Part<T>(key, space)`로 받는다 — key마다 하나, 처음이면 만든다. **이번 Draw에서 부르지 않은 부품은 무대가 치운다** → 안 보일 때는 그냥 부르지 않는다. 부품의 위치 · 회전 · 크기 · 색 · 순서는 매번 다 적는다.
 - `T`: `SpriteRenderer` · `SpriteMask` · `TextMesh`(무대 글꼴이 들어 있다) · `LineRenderer` · `TrailRenderer` 같은 컴포넌트. `Transform`이면 빈 오브젝트(부품을 묶는 뿌리 — 그 아래 자식은 직접 만들고 지운다).
 - 코드로 만든 그림(`Texture2D` · `Sprite`)은 한 번 만들어 static으로 두고 다시 쓴다(`hideFlags = HideFlags.HideAndDontSave`).
@@ -187,7 +187,7 @@ public sealed class ScreenTintLayer : IStageLayer
 | `StageSpace.Overlay` | 화면에 붙음 — 카메라 앞 고정 평면(+x 오른쪽 · +y 위) | `canvas.OverlayPoint(화면 비율)` | `canvas.OverlaySize`(그 평면에서 화면 전체 가로 · 세로) |
 
 - 회전은 `localRotation = Quaternion.Euler(0, 0, 도)`(시계 반대 방향이 +). `canvas.White`: 1×1 흰 네모(가운데 기준).
-- `canvas.FigureOf(id)`: 지금 그려진 인물 · 소품 · 카툰 프레임의 뿌리(Transform, 없으면 null). **무대 안 부품과 같은 좌표계**다. 인물의 뿌리는 발 가운데, 소품 · 프레임은 가운데. 그려진 크기는 뿌리 아래 켜진 `Renderer`들의 `bounds`를 합쳐 읽는다. 그림 속 얼굴 같은 자리는 무대가 모른다 — 높이 비율로 어림한다(인물이면 위에서 약 30%가 얼굴 쪽). `canvas.TargetPoint(state, id, up, out point)`: 대상의 한 점(자료에서 셈 — up 0 바닥 · 1 꼭대기).
+- `canvas.FigureOf(id)`: 지금 그려진 인물 · 소품 · 카툰 프레임의 뿌리(Transform, 없으면 null). **무대 안 부품과 같은 좌표계**다. 인물의 뿌리는 발 가운데, 소품 · 프레임은 가운데. 그려진 크기는 뿌리 아래 켜진 `Renderer`들의 `bounds`를 합쳐 읽는다 — 그 밖에 뿌리와 자식을 이름 · 구조로 뒤지거나 고치지 않는다. 그림 속 얼굴 같은 자리는 무대가 모른다 — 높이 비율로 어림한다(인물이면 위에서 약 30%가 얼굴 쪽). `canvas.TargetPoint(state, id, up, out point)`: 대상의 한 점(자료에서 셈 — up 0 바닥 · 1 꼭대기).
 - 화면 비율 ↔ 월드: `canvas.Camera.WorldToViewportPoint(월드 위치)`의 x · y.
 - `frame.Time`(그 순간의 시각 — 반복 무늬는 이것과 고정 해시로). `canvas.LiveOutput`: 소리 · 프리팹을 내도 되는가(미리보기는 거짓 — 그림만).
 
@@ -200,7 +200,7 @@ public sealed class ScreenTintLayer : IStageLayer
 ### 5.4 진행 중인 효과 읽기
 
 - 한 번짜리: `foreach (var live in frame.Live) if (live.Clip.Node is 내효과 e) …` — `live.Progress`(0~1 시간), `live.Eased`(곡선 적용), 대상은 `live.Clip.Context.Resolve(e.actor)`.
-- 상태 효과가 바뀌는 중: `frame.Moving`의 항목(`TweenLive`)에 `Before`(이 효과가 섞기 시작한 모습) · `After`(끝 모습)가 있다. `frame.State`는 그 사이를 `Eased`만큼 섞은 것 — 그림 · ID는 이미 끝 모습이라, 배경을 바꾸는 효과면 무대는 **새 배경**을 그리고 있다. 기본 섞기로 안 되는 전환은 `Before`의 것을 그 위에 덮고 진행도대로 걷어 낸다. 둘 다 읽기만 한다.
+- 상태 효과가 바뀌는 중: `frame.Moving`의 항목(`TweenLive`)에 `Before`(이 효과가 섞기 시작한 모습) · `After`(끝 모습)가 있다. `frame.State`는 그 사이를 `Eased`만큼 섞은 것 — 그림 · ID는 이미 끝 모습이라, 배경을 바꾸는 효과면 무대는 **새 배경**을 그리고 있다. 기본 섞기로 안 되는 전환은 `Before`의 것을 그 위에 덮고 진행도대로 걷어 낸다.
 - `frame.Moving`은 **시작한 순서**다. 같은 종류가 겹치면 뒤의 것을 위에(순서를 더 높게) 그린다. 겹칠 수 있는 수만큼 순서 칸을 미리 잡고, 넘치면 그리지 않는다.
 - 앞 배경 다시 그리기: `canvas.FitBackground(부품, live.Before)` — 무대 안 `SpriteRenderer` 부품을 그 모습의 배경과 같은 거리 · 자리 · 크기 · 그림 · 색으로 맞춘다(투명도는 그 뒤에 `color.a`에 곱한다). 앞 모습에 배경이 없으면 거짓을 돌려주고 부품을 비운다.
 
@@ -337,13 +337,7 @@ Assert.AreEqual(1, frame.Moving.Count);
 
 - **시험 장면** `StageDemos`(편집기): `Scenes`(이름 → 메모리의 장면) · `Maps`(이름 → 그 장면을 품은 지도 — 이어받기를 보일 때) · `Commands`(원격 명령 `stage …`). 걸면 연출 탭의 '@이름'과 원격 명령으로 에셋 없이 새 노드 · 층을 열어 보고 찍는다. 미리보기 무대는 `PreviewStage`.
 
-## 13. 하지 말 것
-
-- 코어 enum(`Ease` · `ChoicePresentation` · `ChoiceLook`)에 값을 더하거나, `StageState` · 무대 코드 · 실행기를 고치지 않는다 — 열린 목록 · 프로젝트 값 · 무대 층으로.
-- 층에서 앞 프레임 · 실제 시간 · `Update`에 기대지 않는다. `frame.State` · `Before` · `After`와 `FigureOf`가 준 뿌리를 바꾸지 않는다. 무대가 그린 것의 자식을 이름 · 구조로 뒤지거나 고치지 않는다(그려진 크기를 읽는 `Renderer.bounds`만 예외).
-- 미리보기(`LiveOutput` 거짓)에서 소리 · 프리팹을 내지 않는다.
-
-## 14. 형식 한눈에
+## 13. 형식 한눈에
 
 ```csharp
 [StoryNode(string name)]  { string Category; GraphKinds Graphs = Scene; int Order; string Color; bool Hidden; }   // GraphKinds: Scene · Preset · SceneAndPreset · Map

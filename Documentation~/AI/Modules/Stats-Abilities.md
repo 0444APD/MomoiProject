@@ -351,7 +351,7 @@ session.Triggers.Register("rule.halfDamage",
 | `확률` | `ChanceIntent` | `Game.Chance`·조건 `확률`이 굴리기 직전 |
 | `효과 배율` | `PowerIntent` | 액티브 효과를 쓸 때(`사용`을 지난 뒤 한 번) · 패시브 효과가 결과를 낼 때마다(가진 쪽마다·주기마다·빌려 쓸 때) |
 
-**`사용`(`UseIntent`)**: `ability`·`userId`(거르기용 — `ability`를 바꿔도 다른 액티브 효과가 되지 않는다) · `times`(결과를 몇 번 내나, 기본 1. 더하기 1 = 두 번 발동, 0이면 내지 않는다) · `cancelled`(막기 = 봉인·침묵. 실패를 던지지 않고 조용히 끝난다).
+**`사용`(`UseIntent`)**: `ability`·`userId`(거르기용 — `ability`를 바꿔도 다른 액티브 효과가 되지 않는다) · `times`(결과를 몇 번 내나, 기본 1. 더하기 1 = 두 번 발동, 0이면 내지 않는다) · `cancelled`(막기 = 봉인·침묵. 실패를 던지지 않고 조용히 끝난다) · `reason`(막은 까닭 — 텍스트 키 또는 글, `{ability}` 틀. `TryUse`의 `out reason`이 이것을 준다. 비우면 기본 글 `FailureKeys.UseBlocked`. Block으로는 결과 '행동 직전 이벤트 고치기'의 `reason` 값).
 
 - `times`가 2면 결과 목록 전체를 두 번 낸다. 대상 Block도 매번 다시 고른다(`무작위 n개`는 횟수마다 새로 뽑는다). 결과 안의 `비용 내기`도 횟수만큼 낸다(한 번만 낼 비용은 `Game.Use`를 부르는 행동이 먼저 낸다).
 - `액티브 효과 사용` 이벤트는 한 번, `Times`에 낸 횟수가 실린다. 막히면 결과도 이벤트도 없다(화면이 "봉인됨"을 보이려면 받는 쪽이 따로 이벤트를 쏘거나 상태 효과를 본다).
@@ -487,7 +487,7 @@ Game.Use("dash", hero, new Cell(2, 3));            // 격자 칸 대상
 if (!Game.CanUse("potion", hero, out var why)) potionButton.tooltip = why;
 bool ok = Game.CanUse("fireball", caster, new object[] { target }, out var reason);
 foreach (var joker in run.jokers.ToList()) Game.TryUse(joker.ability, joker);   // 행동 안에서: 되는 것만 발동
-var used = Game.TryUse(skill.ability, hero, out var why);   // 못 썼으면 why = 까닭(지금 언어의 글), 썼으면 null
+var used = Game.TryUse(skill.ability, hero, out var why);   // 못 썼으면 why = 까닭
 Game.Do(new UseAbility { ability = "fireball", user = "hero", targets = { "orc1" } });   // = Game.Use
 ```
 
@@ -498,7 +498,7 @@ Game.Do(new UseAbility { ability = "fireball", user = "hero", targets = { "orc1"
 
 **`TryUse`** — 조건이 맞으면 `Use`와 똑같이 쓰고 `true`, 안 맞으면 아무것도 하지 않고 `false`(실패를 던지지 않아 바깥 행동이 이어진다).
 - `UseIntent`가 막았거나 `times`를 0으로 만들어도 `false`. 없는 ID는 그대로 예외.
-- `out string reason`을 받는 겹(`TryUse(ID, 사용자, out reason)` · `TryUse(ID, 사용자, 대상들, out reason)`)은 못 쓴 까닭을 지금 언어의 글로 준다(썼으면 `null`): 조건이 안 맞으면 `Use`의 실패 글, '사용'이 막았으면 막은 쪽이 `UseIntent.reason`에 적은 글(텍스트 키 또는 글, `{ability}` 틀 — 결과 '행동 직전 이벤트 고치기'로 `reason` 값으로 바꾸기), 적지 않았으면 기본 글(`FailureKeys.UseBlocked`).
+- `out string reason` 겹은 못 쓴 까닭을 지금 언어의 글로 준다(썼으면 `null`) — 조건이 안 맞으면 `Use`의 실패 글, '사용'이 막았으면 `UseIntent.reason`(5-6).
 - 조건을 한 번만 검사하고 `확률`도 한 번만 굴린다. `CanUse` 뒤 `Use`(두 번 검사)로 쓰지 않는다.
 - 행동 하나 안에서 부른다(점수 계산·턴 끝 행동). 밖에서 부르면 부를 때마다 행동 하나, Undo 한 단위가 된다(쓰지 못한 것도).
 - 확률이 든 액티브 효과는 `TryUse`로 쓴다. `Use`는 빗나가면 실패로 행동이 취소되고 난수도 돌아가, 같은 상태에서 다시 써도 또 빗나간다.
