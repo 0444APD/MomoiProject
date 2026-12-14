@@ -141,6 +141,19 @@ namespace GBible
             return files;
         }
 
+        // 계정 값 각자 PC 보관(친구 방 협동 — 기획 결정). 켜면 방장 · 화면 없는 서버 · 시험 모드의 서버가 참가자의 계정 값을 그 사람이 가져온 값으로 읽고
+        // 서버 저장소에 남기지 않는다(NetServerOptions.ClientAccounts). 참가자는 들어갈 때 이 PC의 계정 값을 가져가고, 받은 자기 값을 이 PC에 쓴다
+        // (바뀌었으면 2초마다 · 끊길 때 · 나갈 때). 이 PC의 계정 = 계정 저장소(위 — 기본은 이 PC 파일)의 NetServer.LocalAccount(이름):
+        // 이 PC에서 같은 이름으로 방장을 하거나 1인 방(혼자 하기 — Host(new NullServerTransport(), 이름))을 열 때와 같은 계정이다.
+        // 클라이언트가 보낸 값을 믿으므로 치트를 막지 못한다(협동 · 유료 판매 전 단계용 — 자체 서버로 가면 끄고 저장소를 서버 DB로). Bootstrap의 Hook에서 켠다.
+        public static bool ClientAccounts;
+        const double OwnAccountSaveSeconds = 2;
+        static INetPlayerStore _ownStore;
+        static string _ownAccount;
+        static string _ownName;
+        static Dictionary<string, string> _ownSaved;
+        static double _ownSaveAt;
+
         // 매칭큐 서버의 매칭을 만드는 곳(비우면 LocalMatchmaker { PlayersPerMatch = 인원 }). 명령줄 -momoi-matchserver · 테스트 패널의 매칭큐 서버도 이것을 쓴다 —
         // 종류(모드)마다 정원이 다른 매칭은 여기서: GameNet.CreateMatchmaker = players => new MyMatchmaker(players);
         public static Func<int, INetMatchmaker> CreateMatchmaker;
@@ -166,6 +179,12 @@ namespace GBible
             MatchEnded = null;
             CreateMatchmaker = null;
             CreateAccountStore = null;
+            ClientAccounts = false;
+            _ownStore = null;
+            _ownAccount = null;
+            _ownName = null;
+            _ownSaved = null;
+            _ownSaveAt = 0;
             TokenSource = null;
             TokenWaitSeconds = 10;
             Rooms = new DirectRoomProvider();
@@ -187,7 +206,7 @@ namespace GBible
         // 이 게임의 기본 서버 옵션(개발 빌드면 개발 명령 허용 · 게임 버전이 다르면 입장 거절). maxPlayers가 0이면 기본 인원.
         public static NetServerOptions ServerOptions(int maxPlayers = 0)
         {
-            var options = new NetServerOptions { AllowDeveloperCommands = Debug.isDebugBuild, GameVersion = Application.version };
+            var options = new NetServerOptions { AllowDeveloperCommands = Debug.isDebugBuild, GameVersion = Application.version, ClientAccounts = ClientAccounts };
             if (maxPlayers > 0) options.MaxPlayers = maxPlayers;
             return options;
         }
@@ -331,7 +350,7 @@ namespace GBible
             var net = _testNet = new MemoryNetwork { Latency = Math.Max(0, latency), Jitter = Math.Max(0, jitter) };
             IsTestMode = true;
             var serverSession = GBibleRuntime.CreateSession();
-            Server = new NetServer(serverSession, net.Server(), new NetServerOptions { AllowDeveloperCommands = true, GameVersion = Application.version }) { Store = AccountStore() };
+            Server = new NetServer(serverSession, net.Server(), new NetServerOptions { AllowDeveloperCommands = true, GameVersion = Application.version, ClientAccounts = ClientAccounts }) { Store = AccountStore() };
             WireServer(Server);
             StartServer();
             if (prepareServer != null) prepareServer(serverSession);
@@ -369,6 +388,7 @@ namespace GBible
             Replay = null;
             if (Client != null)
             {
+                SaveOwnAccount(Client);
                 Client.Dispose();
                 Client = null;
             }
@@ -387,6 +407,8 @@ namespace GBible
             IsTestMode = false;
             _testNet = null;
             Address = null;
+            _ownAccount = null;
+            _ownSaved = null;
         }
 
         // ── 클라이언트 · 입장 표 · 다시 접속 ────────────────────
@@ -427,6 +449,7 @@ namespace GBible
         static NetClient CreateClient(GameSession session, INetClientTransport transport, Link link, bool resume)
         {
             var client = new NetClient(session, transport, link.Name, null, link.Version) { ClearOnJoin = resume, Device = DeviceId };
+            if (ClientAccounts) client.Accounts = LoadOwnAccount(link.Name);
             // 시험 모드는 서버 쪽 녹화가 맡는다(같은 녹화에 두 번 쌓이지 않게).
             if (RecordReplays && !IsTestMode) client.StartRecording(resume ? _recording : null);
             if (!resume) RemapDeveloperCommands(session);
@@ -443,8 +466,61 @@ namespace GBible
             client.MatchFound += found => { if (client == Client) MatchFound?.Invoke(found); };
             client.MatchCancelled += (reason, requeued) => { if (client == Client) MatchCancelled?.Invoke(reason, requeued); };
             client.MatchEnded += end => { if (client == Client) MatchEnded?.Invoke(end); };
-            client.Closed += reason => OnClientClosed(client, reason);
+            client.Closed += reason =>
+            {
+                SaveOwnAccount(client);   // 끊겨도 마지막으로 받은 내 계정 값은 이 PC에
+                OnClientClosed(client, reason);
+            };
             return client;
+        }
+
+        // 계정 값 각자 PC 보관: 들어갈 때 가져갈 이 PC의 내 계정 값. 읽지 못하면(디스크 오류) 가져가지 않고 이번 접속 동안 이 PC에 쓰지 않는다.
+        static Dictionary<string, string> LoadOwnAccount(string name)
+        {
+            _ownAccount = null;
+            _ownName = name;
+            _ownSaved = null;
+            try
+            {
+                _ownStore ??= AccountStore();
+                var id = NetServer.LocalAccount(name);
+                var values = _ownStore.Load(id)?.values;
+                _ownAccount = id;
+                return values == null ? null : new Dictionary<string, string>(values, StringComparer.Ordinal);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[MomoiProject] 이 PC의 계정 값을 읽지 못해 가져가지 않습니다(이번 접속 동안 이 PC에 쓰지 않습니다): {e.Message}");
+                return null;
+            }
+        }
+
+        // 계정 값 각자 PC 보관: 서버에서 받은 내 계정 값을 이 PC에 쓴다(서버가 맡겼고 바뀌었을 때만).
+        static void SaveOwnAccount(NetClient client)
+        {
+            if (!ClientAccounts || client == null || _ownAccount == null || _ownStore == null) return;
+            var values = client.ExportAccounts();
+            if (values == null || SameValues(values, _ownSaved)) return;
+            try
+            {
+                var account = _ownStore.Load(_ownAccount) ?? new NetAccount { id = _ownAccount, name = _ownName };
+                account.values ??= new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var pair in values) account.values[pair.Key] = pair.Value;
+                _ownStore.Save(account);
+                _ownSaved = values;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[MomoiProject] 내 계정 값을 이 PC에 쓰지 못했습니다(다음에 다시 씁니다): {e.Message}");
+            }
+        }
+
+        static bool SameValues(Dictionary<string, string> a, Dictionary<string, string> b)
+        {
+            if (a == null || b == null || a.Count != b.Count) return false;
+            foreach (var pair in a)
+                if (!b.TryGetValue(pair.Key, out var other) || other != pair.Value) return false;
+            return true;
         }
 
         // 입장 표를 얻어(TokenSource) 접속한다. 표를 직접 넘겼으면 그것으로.
@@ -707,6 +783,11 @@ namespace GBible
             }
             Client?.Update(deltaTime);
             foreach (var extra in Extras) extra.Update(deltaTime);
+            if (ClientAccounts && Client != null && Now >= _ownSaveAt)
+            {
+                _ownSaveAt = Now + OwnAccountSaveSeconds;
+                SaveOwnAccount(Client);
+            }
             UpdateLink();
             if (Replay != null)
             {

@@ -68,6 +68,13 @@ namespace GBible
         // 기기 번호(Hello에 실린다 — 서버가 계정 키를 기기 + 이름으로). GameNet이 이 기기의 번호를 넣는다. 비우면 이름만.
         public string Device { get; set; } = "";
         public string GameVersion { get; }
+        // 계정 값 각자 PC 보관: 들어갈 때 가져가는 이 사람의 계정 값(키 → 그 몫의 저장 트리 JSON — 이 PC의 계정 저장소에서 읽은 것). GameNet이 넣는다.
+        // 서버가 NetServerOptions.ClientAccounts일 때만 쓰인다(아니면 서버 계정의 값). 접속 전에 바꿔도 된다(Hello를 보낼 때 읽는다).
+        public Dictionary<string, string> Accounts { get; set; }
+        // 서버가 이 사람 계정 값을 이 PC에 맡겼다(Welcome) — 받은 값을 이 PC에 쓴다(ExportAccounts). 서버가 가져간 값을 읽지 못했으면 거짓(처음 값으로 파일을 덮지 않게).
+        public bool AccountsHere { get; private set; }
+        // 들어간 뒤 첫 묶음(그 사람 계정 값이 든 처음 모습)을 받았다 — 그 전의 판 데이터는 처음 값이라 쓰지 않는다.
+        bool _accountsSynced;
         // 서버가 거절했거나 서버가 끊었다(다시 접속해도 소용없다). 거짓인데 끊겼으면 네트워크 문제 — 다시 접속해 볼 만하다.
         public bool ServerClosed { get; private set; }
         // 서버에 닿은 적이 있다(로비나 방에 들어갔다).
@@ -246,6 +253,20 @@ namespace GBible
         public Func<double> Clock;
         double Now => Clock?.Invoke() ?? _watch.Elapsed.TotalSeconds;
 
+        // 계정 값 각자 PC 보관: 이 PC에 쓸 내 계정 값(키 → 그 몫의 저장 트리 JSON — 서버에서 받은 마지막 값).
+        // 서버가 맡기지 않았거나(AccountsHere 거짓) 들어간 뒤 첫 묶음을 아직 못 받았으면 null. 끊긴 뒤에도 마지막으로 받은 값을 돌려준다.
+        public Dictionary<string, string> ExportAccounts()
+        {
+            if (!AccountsHere || !_accountsSynced || PlayerId <= 0) return null;
+            var values = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var key in _session.Data.AccountKeys)
+            {
+                var json = _session.Data.ExportAccountValue(key, PlayerId);
+                if (json != null) values[key] = json;
+            }
+            return values.Count > 0 ? values : null;
+        }
+
         // ── 보내기 ─────────────────────────────────────────────
 
         void SendHello()
@@ -257,6 +278,7 @@ namespace GBible
             w.Str(GameVersion);
             w.Str(Device ?? "");
             NetProtocol.WriteStrings(w, Mirror.TypeTable());
+            NetProtocol.WriteAccounts(w, Accounts);
             _transport.Send(w.Data, w.Length);
         }
 
@@ -454,6 +476,8 @@ namespace GBible
             if (missing.Count > 0)
                 _session.Journal.Append(JournalKind.Warning, "Net", $"서버에는 있고 이 게임에는 없는 형식 {missing.Count}개: {string.Join(", ", missing.GetRange(0, Math.Min(3, missing.Count)))}{(missing.Count > 3 ? " …" : "")} — 버전이 다를 수 있습니다.");
             ReadPlayers(r);
+            AccountsHere = !r.AtEnd && r.Bool();
+            _accountsSynced = false;
             _session.LocalPlayer = PlayerId;
             State = NetClientState.Joining;
             _session.Journal.Append(JournalKind.System, "Net", $"서버에 들어갔습니다(플레이어 #{PlayerId}).");
@@ -465,6 +489,7 @@ namespace GBible
             _replica.ApplyBatch(r);
             if (State == NetClientState.Joining)
             {
+                _accountsSynced = true;
                 State = NetClientState.Joined;
                 _nextPing = Now;
                 Joined?.Invoke();

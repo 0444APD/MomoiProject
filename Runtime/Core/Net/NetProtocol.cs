@@ -55,7 +55,7 @@ namespace GBible
     public static class NetProtocol
     {
         // 메시지 규격 버전. 바뀌면 서로 다른 버전은 Hello에서 거절한다.
-        public const int Version = 3;   // 2: Hello에 기기(Device) · 3: 계정 방(AccountRoom · LeaveRoom)
+        public const int Version = 4;   // 2: Hello에 기기(Device) · 3: 계정 방(AccountRoom · LeaveRoom) · 4: 계정 값 각자 PC 보관(Hello의 계정 값 · Welcome의 맡김 표시)
 
         // ── 덩어리(길이 + 바이트) ──────────────────────────────
 
@@ -123,6 +123,44 @@ namespace GBible
             var items = new string[count];
             for (var i = 0; i < count; i++) items[i] = r.Str();
             return items;
+        }
+
+        // ── 가져온 계정 값(계정 값 각자 PC 보관 — Hello 끝) ────────
+
+        // 받는 키 수의 한도(DB의 '방이 끝나도 서버에 남김' 키는 이만큼 많지 않다).
+        public const int MaxAccountKeys = 256;
+
+        public static void WriteAccounts(MirrorWriter w, Dictionary<string, string> values)
+        {
+            var count = 0;
+            if (values != null)
+                foreach (var pair in values)
+                    if (!string.IsNullOrEmpty(pair.Key) && pair.Value != null) count++;
+            w.UVar((ulong)count);
+            if (count == 0) return;
+            foreach (var pair in values)
+            {
+                if (string.IsNullOrEmpty(pair.Key) || pair.Value == null) continue;
+                w.Str(pair.Key);
+                w.Str(pair.Value);
+            }
+        }
+
+        // 가져온 것이 없으면 null.
+        public static Dictionary<string, string> ReadAccounts(MirrorReader r)
+        {
+            if (r.AtEnd) return null;
+            var count = r.Count();
+            if (count > MaxAccountKeys) throw new FormatException($"[MomoiProject] 계정 값 키 수({count})가 한도({MaxAccountKeys})를 넘습니다(받은 데이터가 깨졌거나 잘못되었습니다).");
+            if (count == 0) return null;
+            var values = new Dictionary<string, string>(StringComparer.Ordinal);
+            for (var i = 0; i < count; i++)
+            {
+                var key = r.Str();
+                var json = r.Str();
+                if (!string.IsNullOrEmpty(key) && json != null) values[key] = json;
+            }
+            return values;
         }
 
         // ── 단순 값(플레이어 데이터의 단순 값 칸: 숫자는 double로 맞춰져 있다) ──
@@ -225,6 +263,8 @@ namespace GBible
         public string GameVersion;
         // 기기 번호(이 기기에 한 번 만들어 두는 무작위 글자 — GameNet이 넣는다). 입장 확인이 계정을 정하지 않으면 기기 + 이름이 계정 키다.
         public string Device;
+        // 가져온 계정 값(키 → 그 몫의 저장 트리 JSON — 계정 값 각자 PC 보관). 서버가 NetServerOptions.ClientAccounts일 때만 쓴다. 없으면 null.
+        public Dictionary<string, string> Accounts;
     }
 
     // 입장 확인 결과.

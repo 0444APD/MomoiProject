@@ -27,6 +27,10 @@ namespace GBible
         public int MaxMessagesPerSecond = 300;
         // 계정 저장소(NetServer.Store)가 있을 때: 바뀐 계정 값을 이 간격(초)마다 쓴다(나갈 때 · 닫을 때는 바로). 0이면 간격 저장 없음.
         public double AccountSaveSeconds = 10;
+        // 계정 값 각자 PC 보관(친구 방 협동): 참가자(이 프로그램의 플레이어가 아닌 사람)의 계정 값을 그 사람이 들어올 때 가져온 값(NetHello.Accounts)으로 읽고,
+        // 서버 저장소(Store)에는 쓰지 않는다 — 참가자가 받은 자기 값을 자기 PC에 쓴다(NetClient.ExportAccounts). 방장 자신의 계정은 Store 그대로.
+        // 나갔다 다시 오면 가져온 값을 다시 읽는다(그 사이 그 사람 PC에서 바뀐 값). 클라이언트가 보낸 값을 믿으므로 치트를 막지 못한다(협동용).
+        public bool ClientAccounts;
     }
 
     // 서버 중개(4블록의 [서버 중개]): 이 세션(서버 권한)의 행동을 받아 실행하고, 바뀐 곳·이벤트를 클라이언트에 보낸다.
@@ -133,23 +137,43 @@ namespace GBible
 
         HashSet<string> AccountKeySet => _accountKeys ??= new HashSet<string>(_session.Data.AccountKeys, StringComparer.Ordinal);
 
-        // 들어올 때: 그 사람 계정의 값을 그 사람 몫에 넣는다(한 번만 — 다시 접속하면 서버에 남은 값 그대로). 읽지 못하면 그 사람 계정에는 쓰지 않는다.
-        void ReadAccount(NetPlayer player)
+        // 이 사람 계정 값은 그 사람 PC가 맡는다(계정 값 각자 PC 보관 — 참가자만).
+        bool HeldByClient(NetPlayer player) => Options.ClientAccounts && player != null && !player.IsLocal;
+
+        // Welcome에 싣는 표시: 그 사람 PC가 받은 계정 값을 쓴다(가져온 값을 다 읽었을 때만 — 못 읽은 값을 처음 값으로 덮지 않게).
+        bool AccountsHereFor(NetPlayer player) => HeldByClient(player) && AccountKeySet.Count > 0 && _accountRead.Contains(player.Id) && !_accountUnread.Contains(player.Id);
+
+        // 들어올 때: 그 사람 계정의 값을 그 사람 몫에 넣는다(한 번만 — 다시 접속하면 서버에 남은 값 그대로. 각자 PC 보관이면 나갈 때 잊고 다시 읽는다).
+        // 읽지 못하면 그 사람 계정에는 쓰지 않는다. hello: 들어온 연결의 Hello(각자 PC 보관이면 가져온 값을 여기서 읽는다).
+        void ReadAccount(NetPlayer player, NetHello hello = null)
         {
-            if (Store == null || player == null || string.IsNullOrEmpty(player.Account) || !_accountRead.Add(player.Id)) return;
-            if (AccountKeySet.Count == 0 || _session.Data.InTransaction) return;
-            NetAccount account;
-            try { account = Store.Load(player.Account); }
-            catch (Exception e)
+            if (player == null || string.IsNullOrEmpty(player.Account)) return;
+            var fromClient = HeldByClient(player);
+            if ((!fromClient && Store == null) || !_accountRead.Add(player.Id)) return;
+            if (AccountKeySet.Count == 0) return;
+            if (_session.Data.InTransaction)
             {
-                _accountUnread.Add(player.Id);
-                _session.Journal.Append(JournalKind.Error, "Net", $"{player}의 계정 값을 읽지 못해 처음 값으로 둡니다(이 사람 계정에는 쓰지 않습니다): {e.Message}");
+                if (fromClient) _accountUnread.Add(player.Id);
                 return;
+            }
+            Dictionary<string, string> values;
+            if (fromClient) values = hello?.Accounts;
+            else
+            {
+                NetAccount account;
+                try { account = Store.Load(player.Account); }
+                catch (Exception e)
+                {
+                    _accountUnread.Add(player.Id);
+                    _session.Journal.Append(JournalKind.Error, "Net", $"{player}의 계정 값을 읽지 못해 처음 값으로 둡니다(이 사람 계정에는 쓰지 않습니다): {e.Message}");
+                    return;
+                }
+                values = account?.values;
             }
             foreach (var key in AccountKeySet)
             {
                 // 계정에 없는 값은 처음 값으로(그 번호의 몫에 남아 있던 다른 사람 값이 넘어가지 않게).
-                if (account?.values == null || !account.values.TryGetValue(key, out var json))
+                if (values == null || !values.TryGetValue(key, out var json))
                 {
                     _session.Data.ResetKey(PlayerDataStore.KeyFor(key, player.Id));
                     continue;
@@ -163,6 +187,12 @@ namespace GBible
 
         void WriteAccount(NetPlayer player)
         {
+            // 각자 PC 보관: 그 사람 PC가 받은 값을 쓴다(서버 저장소에는 남기지 않는다).
+            if (HeldByClient(player))
+            {
+                _accountDirty.Remove(player.Id);
+                return;
+            }
             if (Store == null || player == null || string.IsNullOrEmpty(player.Account) || !_accountRead.Contains(player.Id) || _accountUnread.Contains(player.Id)) return;
             if (AccountKeySet.Count == 0) return;
             try
@@ -216,10 +246,13 @@ namespace GBible
             _session.Journal.Append(JournalKind.System, "Net", $"서버를 열었습니다({_transport.Address ?? "주소 없음"}).");
         }
 
+        // 이 PC의 계정 키(방장 자신 · 계정 값 각자 PC 보관의 참가자가 이 PC 저장소에서 읽고 쓰는 계정). 이 PC에서 같은 이름이면 같은 계정.
+        public static string LocalAccount(string name) => "local:" + name;
+
         // 서버와 같은 프로그램의 플레이어(방장). 이 프로그램의 화면은 서버 세션을 그대로 쓴다(session.LocalPlayer = 그 번호).
         public NetPlayer AddLocalPlayer(string name)
         {
-            var player = new NetPlayer { Id = _nextPlayerId++, Name = string.IsNullOrEmpty(name) ? "방장" : name, Account = "local:" + name, Connection = -1, Connected = true, IsLocal = true };
+            var player = new NetPlayer { Id = _nextPlayerId++, Name = string.IsNullOrEmpty(name) ? "방장" : name, Account = LocalAccount(name), Connection = -1, Connected = true, IsLocal = true };
             _players.Add(player);
             _session.LocalPlayer = player.Id;
             // 플레이어마다 데이터: 혼자 하기 세션이 방이 되면 방장이 혼자 하기의 몫(0번)을 이어받는다(방장 번호의 몫으로 옮김).
@@ -571,6 +604,7 @@ namespace GBible
             var version = (int)r.UVar();
             var hello = new NetHello { Name = NetProtocol.CleanName(r.Str()), Token = r.Str(), GameVersion = r.Str(), Device = r.Str(), Connection = peer.Connection };
             var table = NetProtocol.ReadStrings(r, NetProtocol.MaxTypeTable);
+            if (version == NetProtocol.Version) hello.Accounts = NetProtocol.ReadAccounts(r);
             if (version != NetProtocol.Version) { Refuse(peer, $"멀티플레이 규격 버전이 다릅니다(서버 {NetProtocol.Version}, 클라이언트 {version})."); return; }
             if (!string.IsNullOrEmpty(Options.GameVersion) && hello.GameVersion != Options.GameVersion) { Refuse(peer, $"게임 버전이 다릅니다(서버 {Options.GameVersion}, 클라이언트 {hello.GameVersion})."); return; }
 
@@ -618,21 +652,23 @@ namespace GBible
             if (missing.Count > 0)
                 _session.Journal.Append(JournalKind.Warning, "Net", $"{player}의 게임에는 있고 서버에는 없는 형식 {missing.Count}개: {string.Join(", ", missing.Take(3))}{(missing.Count > 3 ? " …" : "")}");
 
+            // 플레이어마다 따로인 데이터 · 투영 키는 들어오는 사람 몫을 만들어 둔다(처음 모습이 다음 묶음에 간다).
+            // 방장이 없는 서버(화면 없는 서버)가 혼자 하기 세션에서 열렸으면 그 0번 몫은 첫 사람이 들어올 때 지운다(없는 플레이어가 끼지 않게).
+            // 계정 값은 Welcome보다 먼저 읽는다(Welcome이 '그 사람 PC가 맡는다'를 싣는다).
+            if (!_session.Data.InTransaction && !_players.Any(p => p.IsLocal)) _session.Data.RemovePlayer(0);
+            _session.Data.AddPlayer(player.Id);
+            ReadAccount(player, hello);
             Send(peer.Connection, w =>
             {
                 NetProtocol.Begin(NetMessage.Welcome, w);
                 w.UVar((ulong)player.Id);
                 NetProtocol.WriteStrings(w, Mirror.TypeTable());
                 WritePlayers(w);
+                w.Bool(AccountsHereFor(player));
             });
             peer.Joined = true;
             peer.NeedsScan = true;
             _session.Journal.Append(JournalKind.System, "Net", $"{player}이(가) 들어왔습니다.");
-            // 플레이어마다 따로인 데이터 · 투영 키는 들어오는 사람 몫을 만들어 둔다(처음 모습이 다음 묶음에 간다).
-            // 방장이 없는 서버(화면 없는 서버)가 혼자 하기 세션에서 열렸으면 그 0번 몫은 첫 사람이 들어올 때 지운다(없는 플레이어가 끼지 않게).
-            if (!_session.Data.InTransaction && !_players.Any(p => p.IsLocal)) _session.Data.RemovePlayer(0);
-            _session.Data.AddPlayer(player.Id);
-            ReadAccount(player);
             foreach (var key in _projections.Keys.ToList()) RefreshProjection(key, player.Id);
             PlayerJoined?.Invoke(player);
             BroadcastPlayers();
@@ -820,6 +856,12 @@ namespace GBible
             peer.Player.Connection = -1;
             _session.Journal.Append(JournalKind.System, "Net", $"{peer.Player}이(가) 나갔습니다{(string.IsNullOrEmpty(reason) ? "" : ": " + reason)}.");
             WriteAccount(peer.Player);   // 나가면 그 사람 계정 값을 바로 쓴다(다시 오면 서버에 남은 값으로 이어 간다)
+            if (HeldByClient(peer.Player))
+            {
+                // 각자 PC 보관: 다시 오면 가져온 값을 다시 읽는다(그 사이 그 사람 PC에서 바뀌었을 수 있다 — 없는 동안 서버가 바꾼 것은 남지 않는다).
+                _accountRead.Remove(peer.Player.Id);
+                _accountUnread.Remove(peer.Player.Id);
+            }
             // 게임 코드의 오류가 받기(남은 메시지)·이어받기(새 연결의 입장)를 멈추지 않게.
             try { PlayerLeft?.Invoke(peer.Player); }
             catch (Exception e) { _session.Journal.Append(JournalKind.Error, "Net", $"PlayerLeft 처리 중 오류({peer.Player}): {e.Message}"); }

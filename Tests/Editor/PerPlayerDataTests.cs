@@ -253,6 +253,76 @@ namespace GBible.Tests
         }
 
         [Test]
+        public void 각자_PC_보관이면_참가자가_가져온_계정_값을_읽고_받은_값을_돌려주며_서버_저장소에는_쓰지_않는다()
+        {
+            var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "momoi-acct-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var store = new FilePlayerStore(folder);
+                GameSession WithGems(GameSession s)
+                {
+                    s.Data.DefinePerPlayer("gems", DataZone.Session, typeof(int), 0, "보석", account: true);
+                    return s;
+                }
+                var session = WithGems(NewSession());
+                var net = new MemoryNetwork { Manual = true, Latency = 0.01 };
+                var server = new NetServer(session, net.Server(), new NetServerOptions { ClientAccounts = true }) { Store = store };
+                server.Start();
+                var clients = new List<NetClient>();
+                NetClient Join(string name, string device, string gems)
+                {
+                    var client = new NetClient(WithGems(NewSession()), net.Client(), name) { Device = device, Accounts = new Dictionary<string, string> { ["gems"] = gems } };
+                    clients.Add(client);
+                    client.Connect();
+                    return client;
+                }
+                void Pump()
+                {
+                    for (var i = 0; i < 20; i++)
+                    {
+                        net.Advance(0.01);
+                        server.Update(0.01);
+                        foreach (var c in clients) c.Update(0.01);
+                    }
+                }
+
+                var b = Join("철수", "pcB", "7");
+                Assert.IsNull(b.ExportAccounts(), "들어가기 전에는 이 PC에 쓸 값이 없다(처음 값으로 파일을 덮지 않는다)");
+                Pump();
+                var key = PlayerDataStore.KeyFor("gems", b.PlayerId);
+                Assert.AreEqual(7, session.Data.Get<int>(key), "가져온 값으로 읽는다");
+                Assert.IsTrue(b.AccountsHere, "서버가 이 사람 계정 값을 그 PC에 맡긴다");
+                session.Do(new Edit { actorId = b.PlayerId, run = g => g.Session.Data.Set("gems", g.Session.Data.Get<int>("gems") + 5) });
+                Pump();
+                Assert.AreEqual("12", b.ExportAccounts()["gems"], "받은 값을 이 PC에 쓴다");
+                var playerId = b.PlayerId;
+                b.Dispose();
+                clients.Remove(b);
+                Pump();
+                Assert.IsNull(store.Load("device:pcB/철수"), "서버 저장소에는 쓰지 않는다");
+                Assert.AreEqual("12", b.ExportAccounts()["gems"], "끊긴 뒤에도 마지막으로 받은 값");
+
+                var again = Join("철수", "pcB", "20");
+                Pump();
+                Assert.AreEqual(playerId, again.PlayerId, "같은 계정은 같은 자리");
+                Assert.AreEqual(20, session.Data.Get<int>(key), "다시 오면 가져온 값을 다시 읽는다(그 사이 그 PC에서 바뀐 값)");
+
+                var broken = Join("영희", "pcC", "true");
+                Pump();
+                Assert.IsFalse(broken.AccountsHere, "가져온 값을 읽지 못하면 맡기지 않는다");
+                Assert.IsNull(broken.ExportAccounts(), "그래서 그 PC는 처음 값으로 파일을 덮지 않는다");
+
+                Assert.IsFalse(new NetServerOptions().ClientAccounts, "기본은 꺼짐 — 서버 계정 그대로");
+                foreach (var c in clients) c.Dispose();
+                server.Dispose();
+            }
+            finally
+            {
+                try { System.IO.Directory.Delete(folder, true); } catch (Exception) { }
+            }
+        }
+
+        [Test]
         public void 서버의_도전과제는_사람마다_달고_그_사람에게만_알린다()
         {
             var session = NewSession();
