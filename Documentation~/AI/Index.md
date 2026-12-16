@@ -11,6 +11,7 @@ GBible(MomoiProject)로 Unity 게임을 만든다. 로직 · DB 항목 · 화면
 | GBible 자체를 고침(라이브러리 개발) | 패키지 `HANDOVER.md` → `Maintain/LibraryDev.md` |
 | 코드 · DB 항목을 만들거나 고침 | `Modules/Core.md`를 세션에 한 번 끝까지 → 쓰는 기능의 모듈 문서(그 기능을 처음 쓸 때) |
 | 화면을 만들거나 고침 | `Modules/UI-Design.md` |
+| 3D 배경 위에 2D 스프라이트를 세우는 필드(지형 · 물 · 전장의 안개 · 그림자 · 투과) | `Modules/Field-3D.md` |
 | 개발자에게 보이는 이름을 지음 | `Modules/Naming.md` |
 | 멀티플레이 프로젝트 | 단계 1 전에 `Modules/Multiplayer.md` |
 
@@ -18,7 +19,7 @@ GBible(MomoiProject)로 Unity 게임을 만든다. 로직 · DB 항목 · 화면
 
 - 뼈대: `Core`(공통 규칙 · 지도) · `Naming`(이름) · `Gimmicks`(기믹 갈래 · 메인 룰) · `Setup`(설치 · 시작 설정)
 - 규칙: `Data` · `Actions-Time` · `Triggers-Outcomes` · `Progress-Balance` · `Stats-Abilities` · `Statuses-Choices` · `Custom-Features` · `Save-Settings` · `Grid-Placement`
-- 화면: `UI-Design` · `UI-Screens` · `View-Scenes` · `Text` · `Dialogue`(+ 확장 `Dialogue-Extend`) · `Inventory` · `Audio`
+- 화면: `UI-Design` · `UI-Screens` · `View-Scenes` · `Field-3D` · `Text` · `Dialogue`(+ 확장 `Dialogue-Extend`) · `Inventory` · `Audio`
 - 도구 · 온라인: `DB-Editor` · `Testing-Assets` · `Multiplayer` · `Steam`
 
-경로는 이 파일이 있는 폴더(`Documentation~/AI/`) 기준이다. 템플릿은 `Templates/`(명세서 · 결정 기록 양식 · 선택 요소 `Elements/` · UI 키트 `UI/` · 대화 화면 `Dialogue/`).
+경로는 이 파일이 있는 폴더(`Documentation~/AI/`) 기준이다. 템플릿은 `Templates/`(명세서 · 결정 기록 양식 · 선택 요소 `Elements/` · UI 키트 `UI/` · 3D 필드 키트 `Field3D/` · 대화 화면 `Dialogue/`).

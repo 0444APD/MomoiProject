@@ -1,0 +1,585 @@
+// 3D 필드: 타일 지도(바닥 칸 · 벽 칸)를 로우폴리 메시로 세운다 — GBible의 3D 필드 키트(Documentation~/AI/Templates/Field3D)에서 온 틀이다.
+// 기법의 설명 · 쓰는 법은 GBible 문서 Modules/Field-3D.md. 색 · 재질 · 분위기는 여기 없다 — 메시와 꼭짓점 색(재질의 바탕 색에 곱하는 배율)만 만든다.
+//
+// 좌표: floor[x, y]는 가로 x · 세로 y(위 = 북쪽에서 아래로 센다). 칸 (x, y)는 월드 x = x × tile … (x + 1) × tile, z = (height − y − 1) × tile … (height − y) × tile.
+// 만드는 것(없으면 null):
+//   floor     — 바닥. 칸마다 네모 한 장(완만한 높낮이). 꼭짓점 색 = 바닥 색 배율, 알파 = 1 − 타일 톤(붓 터치 셰이더가 그 칸의 채도 · 밝기를 바꾼다)
+//   carpet    — 바닥 위에 조금 솟은 다른 타입의 바닥(불규칙한 덩어리)과 그 가장자리의 낮은 덩어리들
+//   wallFaces — 벽면(돌): 바닥 칸의 변이 벽과 닿는 곳마다. 벽 속(안개) 쪽 안벽 · 벽 밑 돌멩이 포함
+//   wallTops  — 벽 위(풀): 바닥에 닿은 벽 칸(모서리 포함 — 벽은 그 한 칸 두께의 틀이다)의 윗면과, 옆면 윗부분으로 흘러내린 자락 · 덤불 · 연잎
+//   fog       — 벽 틀의 속과 맵 바깥을 덮는 어두운 면(전장의 안개). 벽 위보다 조금 낮다 — 벽의 두께가 보인다. 가장자리가 조금 밝다
+//   waterBed  — 물이 된 안쪽 벽 덩어리의 물가 절벽과 물 밑 바닥(가운데로 갈수록 깊다)
+//   water     — 그 위의 물 면(반투명 물 셰이더용 — 평평하다)
+// 걷는 판정은 타일로 한다(메시에 충돌체를 붙이지 않는다): waterTiles(물이 된 벽 칸) · raisedTiles(솟은 바닥 칸) · raise(솟은 높이).
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace MomoiProject
+{
+    // 모양 값(미터 · 비율). 색은 재질이 가진다.
+    public sealed class FieldShape
+    {
+        public float wallHeight = 2f;
+        public float groundBump = 0.05f;    // 바닥 높낮이의 최대 폭 — 층이 없는 평지면 작게
+        public float wallBump = 0.16f;      // 벽면 · 벽 위 꼭짓점이 어긋나는 최대 폭(면의 속에 크게, 모서리 선에는 조금만 쓴다)
+        public float fogDrop = 0.4f;        // 벽 속을 덮는 면이 벽 위보다 낮은 정도
+        public float waterChance = 0f;      // 바닥에 둘러싸인 안쪽 벽 덩어리가 물이 될 확률(0이면 물 없음). 바깥 둘레와 이어진 벽은 늘 벽
+        public float waterLevel = -0.35f;   // 물 높이(바닥이 0)
+        public float carpetAmount = 0f;     // 솟은 바닥(카펫)이 깔리는 양(0~1 · 0이면 없음)
+        public float carpetLift = 0.04f;    // 카펫이 솟은 높이
+        public float tileTone = 0f;         // 타일 몇 칸을 드문드문 다른 톤으로 칠하는 세기(0~1 · 0이면 끔)
+        public int margin = 10;             // 맵 바깥으로 벽 속(안개)을 더 까는 칸 수
+    }
+
+    public sealed class FieldBuilt
+    {
+        public Mesh floor, carpet, wallFaces, wallTops, fog, waterBed, water;
+        public bool[,] waterTiles;
+        public bool[,] raisedTiles;
+        public float raise;
+    }
+
+// 메시 한 덩어리를 모은다(꼭짓점 · 방향 · UV · 꼭짓점 색 · 세모). 면은 normal 쪽을 보게 감긴다.
+public sealed class FieldPart
+    {
+        public readonly List<Vector3> Vertices = new List<Vector3>();
+        public readonly List<Vector3> Normals = new List<Vector3>();
+        public readonly List<Vector2> Uvs = new List<Vector2>();
+        public readonly List<Color> Colors = new List<Color>();   // 붓 터치 방식만 채운다
+        public readonly List<int> Triangles = new List<int>();
+
+        // 보는 쪽에서 왼쪽 아래 · 오른쪽 아래 · 오른쪽 위 · 왼쪽 위.
+        public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal, float u0 = 0, float u1 = 1)
+        {
+            int i = Vertices.Count;
+            Vertices.Add(a); Vertices.Add(b); Vertices.Add(c); Vertices.Add(d);
+            for (int k = 0; k < 4; k++) Normals.Add(normal);
+            Uvs.Add(new Vector2(u0, 0)); Uvs.Add(new Vector2(u1, 0)); Uvs.Add(new Vector2(u1, 1)); Uvs.Add(new Vector2(u0, 1));
+            if (Vector3.Dot(Vector3.Cross(b - a, c - a), normal) > 0) Triangles.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+            else Triangles.AddRange(new[] { i, i + 2, i + 1, i, i + 3, i + 2 });
+        }
+
+        // 꼭짓점마다 색이 있는 네모(붓 터치). turn이면 대각선을 반대로 가른다(삼각형 무늬가 한쪽으로 쏠리지 않게).
+        public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal, Color ca, Color cb, Color cc, Color cd, bool turn)
+        {
+            if (turn) { Quad(b, c, d, a, normal, cb, cc, cd, ca, false); return; }
+            Quad(a, b, c, d, normal);
+            Colors.Add(ca); Colors.Add(cb); Colors.Add(cc); Colors.Add(cd);
+        }
+
+        // 한 색의 세모(붓 터치의 소품). inside = 덩어리의 안쪽 점 — 면이 바깥을 보게 돌려 넣는다.
+        public void Tri(Vector3 a, Vector3 b, Vector3 c, Vector3 inside, Color color)
+        {
+            var normal = Vector3.Cross(b - a, c - a);
+            if (Vector3.Dot(normal, (a + b + c) / 3f - inside) < 0) { var swap = b; b = c; c = swap; normal = -normal; }
+            normal = normal.sqrMagnitude > 1e-12f ? normal.normalized : Vector3.up;
+            int i = Vertices.Count;
+            Vertices.Add(a); Vertices.Add(b); Vertices.Add(c);
+            for (int k = 0; k < 3; k++) { Normals.Add(normal); Uvs.Add(Vector2.zero); Colors.Add(color); }
+            Triangles.Add(i); Triangles.Add(i + 1); Triangles.Add(i + 2);
+        }
+
+        public Mesh ToMesh(string name)
+        {
+            if (Vertices.Count == 0) return null;
+            var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
+            mesh.SetVertices(Vertices);
+            mesh.SetNormals(Normals);
+            mesh.SetUVs(0, Uvs);
+            if (Colors.Count == Vertices.Count) mesh.SetColors(Colors);
+            mesh.SetTriangles(Triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+    }
+
+    public sealed class FieldBuilder
+    {
+        readonly bool[,] _floor;
+        readonly int _width, _height;
+        readonly float _tile;
+
+        // floorTint: 칸마다 바닥 색 배율(방 종류에 따라 조금씩 다르게 등 — 없으면 흰색).
+        public static FieldBuilt Build(bool[,] floor, float tile, FieldShape shape, Func<int, int, Color> floorTint = null) =>
+            new FieldBuilder(floor, tile).Make(shape ?? new FieldShape(), floorTint);
+
+        FieldBuilder(bool[,] floor, float tile)
+        {
+            _floor = floor;
+            _width = floor.GetLength(0);
+            _height = floor.GetLength(1);
+            _tile = Mathf.Max(0.1f, tile);
+        }
+
+        bool IsFloor(int x, int y) => x >= 0 && y >= 0 && x < _width && y < _height && _floor[x, y];
+
+        // 타일 (x, y)의 왼쪽 위 모서리(북서)의 월드 자리 · 타일 가운데.
+        Vector3 Corner(int x, int y, float height = 0) => new Vector3(x * _tile, height, (_height - y) * _tile);
+        Vector3 Center(float x, float y) => new Vector3((x + 0.5f) * _tile, 0, (_height - y - 0.5f) * _tile);
+
+        // 바닥에 닿은 칸인가(모서리 포함) — 벽 칸이면 벽의 틀(한 칸 두께)이다.
+        bool Rim(int x, int y)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    if (IsFloor(x + dx, y + dy)) return true;
+            return false;
+        }
+
+        static float Hash(int x, int y, int seed)
+        {
+            unchecked
+            {
+                uint h = (uint)x * 374761393u + (uint)y * 668265263u + (uint)seed * 2246822519u;
+                h = (h ^ (h >> 13)) * 1274126177u;
+                h ^= h >> 16;
+                return (h & 0xFFFFFF) / 16777216f;
+            }
+        }
+
+        // 부드러운 무작위(0~1): 격자점 사이를 매끈하게 잇는다 — 넓게 굽이치는 높낮이 · 색에 쓴다.
+        static float Wave(float x, float y, int seed)
+        {
+            int x0 = Mathf.FloorToInt(x), y0 = Mathf.FloorToInt(y);
+            float tx = x - x0, ty = y - y0;
+            tx = tx * tx * (3 - 2 * tx);
+            ty = ty * ty * (3 - 2 * ty);
+            return Mathf.Lerp(Mathf.Lerp(Hash(x0, y0, seed), Hash(x0 + 1, y0, seed), tx), Mathf.Lerp(Hash(x0, y0 + 1, seed), Hash(x0 + 1, y0 + 1, seed), tx), ty);
+        }
+
+        // 꼭짓점은 타일 모서리(격자점)마다 하나 — 바닥 · 벽면 · 벽 위가 같은 격자점의 같은 자리를 쓴다(틈이 생기지 않는다).
+        // 격자점마다 여섯 높이의 자리를 미리 정한다: 땅 · 무릎 · 어깨(돌의 끝) · 풀 자락 · 풀 볼록한 곳 · 벽 위. 벽은 무릎에서 바닥 쪽으로 불룩하다.
+        // 풀은 벽 위에서 옆면의 윗부분까지 짧게 흘러내린다 — 자락이 돌보다 조금 부풀어 나오고, 볼록한 곳에서 벽 위로는 비스듬히 깎여 들어간다(모서리가 90도로 꺾이지 않는다).
+        // 어긋남은 면의 속(벽의 무릎 · 풀밭 속 · 물 밑)에만 크게 두고, 눈에 선으로 보이는 모서리(벽 밑 · 풀 자락 · 벽 위 테 · 물가)는 조금만 어긋나게 둔다 —
+        // 모서리 선이 지평선을 따라 거의 반듯해야 화면이 일렁여 보이지 않는다(칼 같은 직선은 아니다).
+        // 벽 칸은 둘로 나뉜다: 바닥에 닿은 칸(모서리 포함)은 풀이 덮인 돌 — 벽은 그 한 칸 두께의 틀이고, 그 속(벽 덩어리의 속 · 맵 바깥)은 조금 낮게 꺼진 어둠으로 채운다.
+        // 바닥에 둘러싸인 안쪽 벽 덩어리는 확률에 따라 벽 대신 물웅덩이가 된다(Lakes) — 바닥 가장자리에서 깊이 떨어지는 절벽과 물 밑 바닥(가운데로 갈수록 깊다)을 만들고,
+        // 그 위에 반투명한 물 면을 덮는다(PaintWater — 밑의 구조가 비치고, 절벽과 만나는 곳에 물가 선이 생긴다).
+        FieldBuilt Make(FieldShape shape, Func<int, int, Color> floorTint)
+        {
+            var built = new FieldBuilt();
+            float top = shape.wallHeight;
+            int w = _width, h = _height, m = Mathf.Max(1, shape.margin);
+            int cols = w + 2 * m + 1, rows = h + 2 * m + 1;
+            float ground = Mathf.Max(0, shape.groundBump), bump = Mathf.Max(0, shape.wallBump);
+            float coverY = top - Mathf.Max(0.05f, shape.fogDrop), waterY = shape.waterLevel;   // 벽 속 어둠이 덮인 높이 · 물 높이
+            var lake = Lakes(shape.waterChance);
+            built.waterTiles = lake;
+            bool Lake(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && lake[x, y];        // 물이 된 안쪽 벽 칸
+
+            const int Foot = 0, Knee = 1, Shoulder = 2, Hem = 3, Puff = 4, Crown = 5, Levels = 6;
+            var levels = new Vector3[Levels][,];
+            for (int level = 0; level < Levels; level++) levels[level] = new Vector3[cols, rows];
+            float skirt = Mathf.Min(0.35f * _tile, top * 0.4f);                       // 풀이 옆면으로 흘러내리는 길이
+            float[] heights = { 0, top * 0.3f, top - skirt * 0.7f, top - skirt, top - skirt * 0.4f, top };
+            float[] lean = { -0.10f, -0.13f, -0.03f, -0.12f, -0.11f, 0.13f };         // 벽 덩어리 안쪽(+) · 바닥 쪽(−)으로 옮기는 거리(칸에 대한 비율)
+            float[] loose = { 0.10f, 1f, 0.5f, 0.12f, 0.18f, 0.10f };                 // 옆으로 제멋대로 어긋나는 정도(모서리 선은 조금만)
+            float[] ragged = { 0, 1.6f, 0, 0.14f, 0.18f, 0.07f };                     // 위아래로 어긋나는 정도(모서리 선은 조금만)
+            var cover = new Vector3[cols, rows]; var wet = new Vector3[cols, rows]; var bed = new Vector3[cols, rows]; var ledge = new Vector3[cols, rows];
+            var grass = new Color[cols, rows]; var shade = new float[cols, rows];
+            Color rimGrass = new Color(1.10f, 1.08f, 0.84f), innerGrass = new Color(0.93f, 0.99f, 0.95f);
+
+            for (int cy = -m; cy <= h + m; cy++)
+                for (int cx = -m; cx <= w + m; cx++)
+                {
+                    // 둘레 네 칸 가운데 벽 칸 쪽을 가리키는 방향(벽이 바닥과 만나는 격자점에서만 0이 아니다)
+                    var into = Vector3.zero;
+                    int walls = 0;
+                    bool watery = false;   // 둘레의 벽 칸이 물이다(한 격자점에 닿은 벽 칸들은 늘 한 덩어리라 섞이지 않는다)
+                    for (int dy = -1; dy <= 0; dy++)
+                        for (int dx = -1; dx <= 0; dx++)
+                            if (!IsFloor(cx + dx, cy + dy))
+                            {
+                                into += new Vector3(dx + 0.5f, 0, -(dy + 0.5f));
+                                walls++;
+                                watery |= Lake(cx + dx, cy + dy);
+                            }
+                    bool edge = walls > 0 && walls < 4;
+                    into = edge && into.sqrMagnitude > 1e-4f ? into.normalized : Vector3.zero;
+                    float roll = (Wave(cx / 5f, cy / 5f, 21) - 0.5f) * 2;   // 넓게 굽이치는 높낮이
+                    int i = cx + m, j = cy + m;
+                    cover[i, j] = Corner(cx, cy, coverY);
+                    grass[i, j] = (edge ? rimGrass : innerGrass) * (0.94f + 0.12f * Wave(cx / 3f, cy / 3f, 31));   // 풀밭: 바닥에 닿은 가장자리가 밝다
+                    grass[i, j].a = 1;
+                    shade[i, j] = 0.94f + 0.12f * Wave(cx / 4f, cy / 4f, 41);
+
+                    if (watery)   // 물: 바닥 높이의 들쭉날쭉한 가장자리(물가) · 그 자리의 물 면 · 물 밑 바닥(물가에서 가파르게 떨어지고 가운데로 갈수록 깊다)
+                    {
+                        var shore = Corner(cx, cy);
+                        if (edge) shore += (into * 0.05f + new Vector3(Hash(cx, cy, 11) - 0.5f, 0, Hash(cx, cy, 12) - 0.5f) * 0.07f) * _tile;   // 물가 선은 거의 반듯하게
+                        for (int level = 0; level < Levels; level++) levels[level][i, j] = shore;
+                        wet[i, j] = new Vector3(shore.x, waterY, shore.z);
+                        int reach = 0;                                    // 가장 가까운 바닥 칸까지의 거리(칸 · 4에서 멈춘다)
+                        if (!edge)
+                            for (reach = 1; reach < 4; reach++)
+                            {
+                                bool found = false;
+                                for (int dy = -1 - reach; dy <= reach && !found; dy++)
+                                    for (int dx = -1 - reach; dx <= reach; dx++)
+                                        if (IsFloor(cx + dx, cy + dy)) { found = true; break; }
+                                if (found) break;
+                            }
+                        var deep = shore + (edge ? into * (0.3f * _tile) : new Vector3(Hash(cx, cy, 14) - 0.5f, 0, Hash(cx, cy, 16) - 0.5f) * (0.4f * _tile));
+                        deep.y = -(edge ? 1.0f + 0.5f * Hash(cx, cy, 17) : 1.2f + 0.7f * reach + 0.6f * Hash(cx, cy, 17)) * _tile;
+                        bed[i, j] = deep;
+                        // 절벽의 모서리: 바닥 끝에서 조금 들어가 조금 내려간 자리를 하나 둔다 — 바닥과 절벽 사이에 불규칙하게 깎인 면이 생긴다(물 면보다 위)
+                        var cut = shore + into * ((0.12f + 0.05f * Hash(cx, cy, 19)) * _tile);
+                        cut.y = -Mathf.Min(0.10f + 0.07f * Hash(cx, cy, 20), Mathf.Max(0.02f, -waterY * 0.75f)) * _tile;
+                        ledge[i, j] = edge ? cut : deep;
+                        continue;
+                    }
+                    for (int level = 0; level < Levels; level++)
+                    {
+                        var p = Corner(cx, cy, heights[level]);
+                        if (edge)
+                        {
+                            var jitter = new Vector3(Hash(cx, cy, 11 + level * 3) - 0.5f, 0, Hash(cx, cy, 12 + level * 3) - 0.5f) * 2;
+                            p += into * (lean[level] * _tile) + jitter * (bump * loose[level]);
+                            p.y += (Hash(cx, cy, 13 + level * 3) - 0.5f) * bump * ragged[level];
+                        }
+                        else if (level == Foot && walls == 0) p.y = (roll * 0.8f + (Hash(cx, cy, 15) - 0.5f) * 0.6f) * ground;   // 바닥: 완만한 높낮이만
+                        else if (level == Crown)                                                                                // 풀밭 속 — 어둠과 만나는 안쪽 테는 반듯하게
+                        {
+                            bool inner = !Rim(cx - 1, cy - 1) || !Rim(cx, cy - 1) || !Rim(cx - 1, cy) || !Rim(cx, cy);
+                            p.y += (roll * bump + (Hash(cx, cy, 18) - 0.5f) * bump) * (inner ? 0.12f : 1f);
+                        }
+                        levels[level][i, j] = p;
+                    }
+                }
+
+            Vector3[,] low = levels[Foot], high = levels[Crown];
+            var floor = new FieldPart(); var faces = new FieldPart(); var tops = new FieldPart(); var dark = new FieldPart(); var water = new FieldPart(); var basin = new FieldPart(); var field = new FieldPart();
+            Color Paint(Color c, float value) => new Color(c.r * value, c.g * value, c.b * value, 1);
+            // 벽은 한 칸 두께의 틀이다(도트 방식과 같다): 바닥에 닿은 벽 칸(모서리 포함)만 풀이 덮인 돌이고, 그 속은 모두 어둠
+            bool Inside(int x, int y) => x >= -m && y >= -m && x < w + m && y < h + m;
+            bool Stone(int x, int y) => Inside(x, y) && !IsFloor(x, y) && !Lake(x, y) && Rim(x, y);    // 풀이 덮인 돌 칸
+            bool Dark(int x, int y) => Inside(x, y) && !IsFloor(x, y) && !Lake(x, y) && !Rim(x, y);    // 어둠 칸
+
+            // 타일 톤: 드문드문 뭉친 자리의 타일 몇 칸만 다른 톤으로 — 칸 하나가 통째로 한 톤이라 네모난 타일이라는 느낌만 약하게 든다(맨바닥 · 카펫 · 벽 위 풀밭)
+            // 톤은 꼭짓점 색의 알파로 넘긴다(1 − 세기) — 셰이더가 그 칸의 채도를 올리고 밝기를 조금 내린다(어둡게만 하면 칙칙하다). 세기는 두세 층.
+            float toneScale = Mathf.Clamp01(shape.tileTone);
+            float Tone(int x, int y)
+            {
+                if (toneScale <= 0) return 0;
+                if (Wave(x / 5f, y / 5f, 51) > 0.6f && Hash(x, y, 52) < 0.55f) return toneScale * (Hash(x, y, 53) < 0.45f ? 0.55f : 1f);
+                return Hash(x, y, 54) < 0.02f ? toneScale * 0.55f : 0;
+            }
+            Color Toned(Color c, float tone) => new Color(c.r, c.g, c.b, 1 - tone);
+            var carpet = Carpets(shape.carpetAmount);
+            bool Carpet(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && carpet[x, y];
+            var lift = new Vector3(0, Mathf.Max(0, shape.carpetLift), 0);
+            built.raisedTiles = carpet;
+            built.raise = lift.y;
+            Color hemGold = new Color(0.74f, 0.70f, 0.66f);
+
+            for (int y = 0; y < h; y++)                               // 바닥: 칸마다 한 장(격자점 넷). 카펫 칸은 조금 솟은 다른 타입의 바닥
+                for (int x = 0; x < w; x++)
+                {
+                    if (!_floor[x, y]) continue;
+                    int i = x + m, j = y + m;
+                    float tone = Tone(x, y);
+                    if (Carpet(x, y))
+                    {
+                        var gold = Color.white;
+                        field.Quad(low[i, j + 1] + lift, low[i + 1, j + 1] + lift, low[i + 1, j] + lift, low[i, j] + lift, Vector3.up,
+                            Toned(Paint(gold, shade[i, j + 1]), tone), Toned(Paint(gold, shade[i + 1, j + 1]), tone), Toned(Paint(gold, shade[i + 1, j]), tone), Toned(Paint(gold, shade[i, j]), tone), (x + y) % 2 == 1);
+                        // 카펫의 가장자리: 맨바닥 · 물가와 만나는 변에 낮은 턱. 맨바닥 쪽에는 변을 따라 낮은 풀 덩어리를 흩어 놓는다 —
+                        // 칼로 자른 듯한 직선 대신 풀이 번져 자란 것처럼 들쭉날쭉한 가장자리가 된다.
+                        void Edge(int side, int nx, int ny, Vector3 a, Vector3 b, Vector3 normal)
+                        {
+                            if (lift.y <= 0 || Carpet(nx, ny) || !(IsFloor(nx, ny) || Lake(nx, ny))) return;   // 벽 쪽은 벽면이 가린다
+                            field.Quad(a, b, b + lift, a + lift, normal, hemGold, hemGold, gold, gold, false);
+                            if (!IsFloor(nx, ny)) return;
+                            for (int k = 0; k < 3; k++)
+                            {
+                                int key = side * 7 + k;
+                                float along = (k + 0.2f + 0.6f * Hash(x * 31 + key, y, 91)) / 3f;
+                                float size = (0.15f + 0.15f * Hash(x * 31 + key, y, 92)) * _tile;
+                                var spot = Vector3.Lerp(a, b, along) + normal * ((0.14f * Hash(x * 31 + key, y, 93) - 0.02f) * _tile);
+                                float value = 0.96f + 0.1f * Hash(x * 31 + key, y, 94);
+                                Blob(field, spot, size, lift.y * (1.2f + 0.8f * Hash(x * 31 + key, y, 95)), new Color(value, value, value, 1), x * 7919 + y * 104729 + key);
+                            }
+                        }
+                        Edge(0, x, y - 1, low[i + 1, j], low[i, j], Vector3.forward);
+                        Edge(1, x, y + 1, low[i, j + 1], low[i + 1, j + 1], Vector3.back);
+                        Edge(2, x + 1, y, low[i + 1, j + 1], low[i + 1, j], Vector3.right);
+                        Edge(3, x - 1, y, low[i, j], low[i, j + 1], Vector3.left);
+                        continue;
+                    }
+                    var tint = floorTint != null ? floorTint(x, y) : Color.white;
+                    floor.Quad(low[i, j + 1], low[i + 1, j + 1], low[i + 1, j], low[i, j], Vector3.up,
+                        Toned(Paint(tint, shade[i, j + 1]), tone), Toned(Paint(tint, shade[i + 1, j + 1]), tone), Toned(Paint(tint, shade[i + 1, j]), tone), Toned(Paint(tint, shade[i, j]), tone), (x + y) % 2 == 1);
+                }
+
+            // 벽면 한 칸: 돌(땅 → 무릎 → 어깨 — 아래는 그늘진 색, 위는 볕 든 색) + 그 위를 덮는 풀(자락 → 볼록한 곳 → 벽 위 — 비스듬히 깎여 들어간다)
+            Color[] stone = { new Color(0.78f, 0.74f, 0.86f), new Color(0.93f, 0.92f, 0.95f), new Color(1.02f, 1.01f, 1.00f), new Color(1.10f, 1.07f, 1.02f) };
+            Color hemGrass = new Color(0.74f, 0.90f, 0.82f), puffGrass = new Color(1.04f, 1.06f, 0.88f);
+            void Wall(int lx, int ly, int rx, int ry, Vector3 normal)
+            {
+                int a = lx + m, b = ly + m, c = rx + m, d = ry + m;
+                float va = shade[a, b], vc = shade[c, d];
+                for (int level = Foot; level < Shoulder; level++)
+                    faces.Quad(levels[level][a, b], levels[level][c, d], levels[level + 1][c, d], levels[level + 1][a, b], normal,
+                        Paint(stone[level], va), Paint(stone[level], vc), Paint(stone[level + 1], vc), Paint(stone[level + 1], va), (lx + ly + level) % 2 == 0);
+                tops.Quad(levels[Hem][a, b], levels[Hem][c, d], levels[Puff][c, d], levels[Puff][a, b], normal,
+                    Paint(hemGrass, va), Paint(hemGrass, vc), Paint(puffGrass, vc), Paint(puffGrass, va), (lx + ly) % 2 == 0);
+                tops.Quad(levels[Puff][a, b], levels[Puff][c, d], high[c, d], high[a, b], (normal + Vector3.up).normalized,
+                    Paint(puffGrass, va), Paint(puffGrass, vc), grass[c, d], grass[a, b], (lx + ly) % 2 == 1);
+            }
+            // 물 밑의 색(벽면 재질의 바탕 색에 곱한다): 물 위로 드러난 테는 돌 색 그대로, 물에 잠기면 물빛(청록)으로 물들고 깊을수록 짙은 푸른색 —
+            // 반투명한 물 너머로 비쳐도 물 면의 색이 탁해지지 않는다.
+            Color Sunken(Vector3 p)
+            {
+                float depth = -p.y / _tile;
+                var tinted = Color.Lerp(new Color(1.02f, 0.98f, 0.98f), new Color(0.50f, 1.06f, 0.98f), Mathf.Clamp01(depth / 0.7f));
+                return Color.Lerp(tinted, new Color(0.20f, 0.56f, 0.80f), Mathf.Clamp01((depth - 0.7f) / 2.6f));
+            }
+            // 물가의 절벽 한 칸: 바닥 가장자리 → 깎인 모서리 → 물 밑 바닥(가파르게). 면은 물 쪽을 본다
+            void Shore(int lx, int ly, int rx, int ry, Vector3 normal)
+            {
+                int a = lx + m, b = ly + m, c = rx + m, d = ry + m;
+                basin.Quad(ledge[a, b], ledge[c, d], low[c, d], low[a, b], (-normal + Vector3.up).normalized, Sunken(ledge[a, b]), Sunken(ledge[c, d]), Sunken(low[c, d]), Sunken(low[a, b]), (lx + ly) % 2 == 1);
+                basin.Quad(bed[a, b], bed[c, d], ledge[c, d], ledge[a, b], -normal, Sunken(bed[a, b]), Sunken(bed[c, d]), Sunken(ledge[c, d]), Sunken(ledge[a, b]), (lx + ly) % 2 == 0);
+            }
+            // 어둠 가의 벽면 한 칸: 어둠 → 벽 위(한 단 · 곧게). 아래로 갈수록 어둠에 잠긴다
+            Color sunk = new Color(0.34f, 0.28f, 0.44f);
+            void Bank(int lx, int ly, int rx, int ry, Vector3 normal)
+            {
+                int a = lx + m, b = ly + m, c = rx + m, d = ry + m;
+                faces.Quad(cover[a, b], cover[c, d], high[c, d], high[a, b], normal, sunk, sunk, Paint(stone[1], shade[c, d]), Paint(stone[1], shade[a, b]), (lx + ly) % 2 == 0);
+            }
+            // 어둠의 짙기(재질의 바탕 색에 곱한다): 돌에 닿은 격자점은 빛이 조금 새어 밝고, 속은 짙다
+            Color leak = new Color(1.5f, 1.42f, 1.5f), pit = new Color(0.8f, 0.8f, 0.8f);
+            Color Gloom(int cx, int cy) => Stone(cx - 1, cy - 1) || Stone(cx, cy - 1) || Stone(cx - 1, cy) || Stone(cx, cy) ? leak : pit;
+            void Side(int nx, int ny, int lx, int ly, int rx, int ry, Vector3 normal)   // 바닥 칸의 한 변: 이웃이 벽이면 벽면, 물이면 물가
+            {
+                if (IsFloor(nx, ny)) return;
+                if (Lake(nx, ny)) Shore(lx, ly, rx, ry, normal);
+                else Wall(lx, ly, rx, ry, normal);
+            }
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    if (!_floor[x, y]) continue;
+                    Side(x, y - 1, x, y, x + 1, y, Vector3.back);
+                    Side(x, y + 1, x + 1, y + 1, x, y + 1, Vector3.forward);
+                    Side(x + 1, y, x + 1, y, x + 1, y + 1, Vector3.left);
+                    Side(x - 1, y, x, y + 1, x, y, Vector3.right);
+                }
+
+            for (int y = -m; y < h + m; y++)                          // 벽 위: 돌 칸은 풀밭, 그 속은 조금 낮게 꺼진 어둠(맵 바깥으로 조금 더). 물이 된 칸은 물
+                for (int x = -m; x < w + m; x++)
+                {
+                    if (IsFloor(x, y)) continue;
+                    int i = x + m, j = y + m;
+                    if (Lake(x, y))
+                    {
+                        water.Quad(wet[i, j + 1], wet[i + 1, j + 1], wet[i + 1, j], wet[i, j], Vector3.up, Color.white, Color.white, Color.white, Color.white, (x + y) % 2 == 1);
+                        basin.Quad(bed[i, j + 1], bed[i + 1, j + 1], bed[i + 1, j], bed[i, j], Vector3.up,
+                            Sunken(bed[i, j + 1]), Sunken(bed[i + 1, j + 1]), Sunken(bed[i + 1, j]), Sunken(bed[i, j]), (x + y) % 2 == 1);
+                        continue;
+                    }
+                    if (Stone(x, y))
+                    {
+                        float tone = Tone(x, y);
+                        tops.Quad(high[i, j + 1], high[i + 1, j + 1], high[i + 1, j], high[i, j], Vector3.up,
+                            Toned(grass[i, j + 1], tone), Toned(grass[i + 1, j + 1], tone), Toned(grass[i + 1, j], tone), Toned(grass[i, j], tone), (x + y) % 2 == 1);
+                        continue;
+                    }
+                    bool Deep(int tx, int ty)                         // 둘레 3×3에 돌 칸이 없다 — 네 격자점이 모두 짙은 색
+                    {
+                        if (!Dark(tx, ty)) return false;
+                        for (int dy = -1; dy <= 1; dy++)
+                            for (int dx = -1; dx <= 1; dx++)
+                                if (Stone(tx + dx, ty + dy)) return false;
+                        return true;
+                    }
+                    if (Deep(x, y))                                   // 속: 평평하고 한 색 — 줄마다 이어진 칸을 한 장으로
+                    {
+                        int end = x;
+                        while (end + 1 < w + m && Deep(end + 1, y)) end++;
+                        dark.Quad(cover[i, j + 1], cover[end + m + 1, j + 1], cover[end + m + 1, j], cover[i, j], Vector3.up, pit, pit, pit, pit, false);
+                        x = end;
+                        continue;
+                    }
+                    dark.Quad(cover[i, j + 1], cover[i + 1, j + 1], cover[i + 1, j], cover[i, j], Vector3.up,   // 가장자리: 돌 쪽이 밝다
+                        Gloom(x, y + 1), Gloom(x + 1, y + 1), Gloom(x + 1, y), Gloom(x, y), Gloom(x, y) != Gloom(x + 1, y + 1));
+                    if (Stone(x, y - 1)) Bank(x, y, x + 1, y, Vector3.back);
+                    if (Stone(x, y + 1)) Bank(x + 1, y + 1, x, y + 1, Vector3.forward);
+                    if (Stone(x + 1, y)) Bank(x + 1, y, x + 1, y + 1, Vector3.left);
+                    if (Stone(x - 1, y)) Bank(x, y + 1, x, y, Vector3.right);
+                }
+
+            // 소품(장식만 — 걷는 데는 영향이 없다): 벽 밑의 돌멩이 · 풀밭의 덤불 · 물 위의 연잎. 같은 재질에 얹는다(돌멩이 = 벽면, 덤불 · 연잎 = 벽 위).
+            Color[] pebble = { new Color(0.96f, 0.94f, 0.98f), new Color(0.84f, 0.82f, 0.92f), new Color(1.06f, 1.02f, 1.0f) };
+            Color[] bush = { new Color(0.72f, 0.92f, 0.86f), new Color(0.86f, 1.02f, 0.80f), new Color(1.12f, 1.10f, 0.74f) };
+            Color pad = new Color(0.84f, 1.04f, 0.92f);
+            Vector3[] sides = { Vector3.forward, Vector3.back, Vector3.right, Vector3.left };
+            for (int y = -2; y < h + 2; y++)
+                for (int x = -2; x < w + 2; x++)
+                {
+                    int seed = x * 7919 + y * 104729;
+                    var spot = Center(x, y);
+                    var drift = new Vector3(Hash(x, y, 74) - 0.5f, 0, Hash(x, y, 75) - 0.5f) * _tile;
+                    if (IsFloor(x, y))
+                    {
+                        if (Hash(x, y, 71) >= 0.16f) continue;
+                        int[] nx = { 0, 0, 1, -1 }, ny = { -1, 1, 0, 0 };
+                        int side = (int)(Hash(x, y, 76) * 4) % 4, tries = 0;
+                        while (tries < 4 && (IsFloor(x + nx[side], y + ny[side]) || Lake(x + nx[side], y + ny[side]))) { side = (side + 1) % 4; tries++; }
+                        if (tries == 4) continue;                                 // 벽에 붙은 칸에만
+                        float size = (0.14f + 0.16f * Hash(x, y, 77)) * _tile;
+                        Blob(faces, spot + sides[side] * (0.5f * _tile - size) + Vector3.Scale(drift, new Vector3(0.5f, 0, 0.5f) - new Vector3(Mathf.Abs(sides[side].x), 0, Mathf.Abs(sides[side].z)) * 0.5f),
+                            size, size * 0.9f, pebble[(int)(Hash(x, y, 78) * 3) % 3], seed);
+                    }
+                    else if (Lake(x, y))
+                    {
+                        if (Hash(x, y, 73) >= 0.2f) continue;
+                        Pad(tops, spot + drift * 0.3f + new Vector3(0, waterY + 0.03f, 0), (0.16f + 0.14f * Hash(x, y, 77)) * _tile, pad, seed);
+                    }
+                    else if (Stone(x, y))
+                    {
+                        if (Hash(x, y, 72) >= 0.14f) continue;
+                        float size = (0.2f + 0.12f * Hash(x, y, 77)) * _tile;         // 한 칸 두께의 틀 위에 얹힐 크기
+                        var tone = bush[(int)(Hash(x, y, 78) * 3) % 3];
+                        var place = spot + drift * 0.15f + new Vector3(0, top, 0);
+                        Blob(tops, place, size, size * 0.8f, tone, seed);
+                        if (Hash(x, y, 79) < 0.6f)                                // 곁에 작은 덤불 하나 더
+                            Blob(tops, place + Quaternion.Euler(0, Hash(x, y, 80) * 360, 0) * Vector3.forward * (size * 0.7f), size * 0.6f, size * 0.5f, tone, seed + 1);
+                    }
+                }
+
+            built.floor = floor.ToMesh("바닥");
+            built.carpet = field.ToMesh("카펫");
+            built.wallFaces = faces.ToMesh("벽면");
+            built.wallTops = tops.ToMesh("벽 위");
+            built.fog = dark.ToMesh("벽 속");
+            built.waterBed = basin.ToMesh("물 밑");
+            built.water = water.ToMesh("물");
+            return built;
+        }
+
+        // 맨바닥에 카펫(b타입 바닥)이 깔릴 칸을 고른다: 넓게 굽이치는 무작위 값이 문턱을 넘는 곳 — 크기가 제각각인 뭉툭한 덩어리가 드문드문 생긴다(칸 단위라 타일맵처럼 계단진다).
+        // 한 칸 폭으로 가늘게 뻗은 곳은 지우고 움푹 파인 곳은 메워서 가는 선보다 덩어리가 되게 다듬는다. 같은 맵이면 늘 같은 결과다.
+        bool[,] Carpets(float amount)
+        {
+            int w = _width, h = _height;
+            var carpet = new bool[w, h];
+            if (amount <= 0) return carpet;
+            float gate = Mathf.Lerp(1.05f, 0.66f, Mathf.Clamp01(amount));
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    if (!_floor[x, y]) continue;
+                    // 격자를 비스듬히 돌리고 자리를 흔들어서 읽는다 — 덩어리가 가로세로로 반듯한 네모가 되지 않는다
+                    float u = x * 0.84f - y * 0.54f + (Wave(x / 4f, y / 4f, 63) - 0.5f) * 5f;
+                    float v = x * 0.54f + y * 0.84f + (Wave(x / 4f, y / 4f, 64) - 0.5f) * 5f;
+                    carpet[x, y] = Wave(u / 6f, v / 6f, 61) + 0.35f * Wave(u / 2.3f, v / 2.3f, 62) > gate;
+                }
+            int Around(int x, int y)
+            {
+                int count = 0;
+                if (x > 0 && carpet[x - 1, y]) count++;
+                if (y > 0 && carpet[x, y - 1]) count++;
+                if (x < w - 1 && carpet[x + 1, y]) count++;
+                if (y < h - 1 && carpet[x, y + 1]) count++;
+                return count;
+            }
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var next = (bool[,])carpet.Clone();
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        if (!_floor[x, y]) continue;
+                        int around = Around(x, y);
+                        if (carpet[x, y] && around <= 1) next[x, y] = false;        // 가늘게 뻗은 끝
+                        else if (!carpet[x, y] && around >= 3) next[x, y] = true;   // 움푹 파인 곳
+                    }
+                carpet = next;
+            }
+            return carpet;
+        }
+
+        // 안쪽 벽 덩어리 가운데 물이 될 칸을 고른다. 벽 칸을 서로 닿은(대각선 포함) 덩어리로 묶어,
+        // 맵 가장자리에 닿은 덩어리(바깥 둘레와 이어진 벽)는 늘 벽으로 두고, 바닥에 둘러싸인 나머지 덩어리는 저마다 chance의 확률로 통째로 물이 된다.
+        // 같은 맵이면 늘 같은 결과다(덩어리의 첫 칸으로 정한다).
+        bool[,] Lakes(float chance)
+        {
+            int w = _width, h = _height;
+            var lake = new bool[w, h];
+            if (chance <= 0) return lake;
+            var seen = new bool[w, h];
+            var queue = new Queue<Vector2Int>();
+            var group = new List<Vector2Int>();
+            void Spread(int x, int y)
+            {
+                group.Clear();
+                seen[x, y] = true;
+                queue.Enqueue(new Vector2Int(x, y));
+                while (queue.Count > 0)
+                {
+                    var at = queue.Dequeue();
+                    group.Add(at);
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            int nx = at.x + dx, ny = at.y + dy;
+                            if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen[nx, ny] || _floor[nx, ny]) continue;
+                            seen[nx, ny] = true;
+                            queue.Enqueue(new Vector2Int(nx, ny));
+                        }
+                }
+            }
+            for (int y = 0; y < h; y++)                               // 바깥과 이어진 벽
+                for (int x = 0; x < w; x++)
+                    if ((x == 0 || y == 0 || x == w - 1 || y == h - 1) && !_floor[x, y] && !seen[x, y]) Spread(x, y);
+            for (int y = 0; y < h; y++)                               // 안쪽 덩어리
+                for (int x = 0; x < w; x++)
+                {
+                    if (_floor[x, y] || seen[x, y]) continue;
+                    Spread(x, y);
+                    if (Hash(x, y, 91) >= chance) continue;
+                    foreach (var tile in group) lake[tile.x, tile.y] = true;
+                }
+            return lake;
+        }
+
+        // 연잎: 물 위에 뜬 일곱 모 판(한 조각이 빠져 있다).
+        static void Pad(FieldPart part, Vector3 center, float radius, Color color, int seed)
+        {
+            const int ring = 7;
+            float turn = Hash(seed, 3, 85) * Mathf.PI * 2;
+            for (int k = 0; k < ring - 1; k++)
+            {
+                float a = turn + k / (float)ring * Mathf.PI * 2, b = turn + (k + 1) / (float)ring * Mathf.PI * 2;
+                part.Tri(center + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * radius, center + new Vector3(Mathf.Cos(b), 0, Mathf.Sin(b)) * radius, center, center + Vector3.down,
+                    new Color(color.r * (0.94f + 0.12f * Hash(seed, k, 86)), color.g * (0.94f + 0.12f * Hash(seed, k, 86)), color.b, 1));
+            }
+        }
+
+        // 로우폴리 덩어리(돌멩이 · 덤불): 여섯 모 둘레 + 위 · 아래 꼭짓점. 아래쪽은 땅에 묻힌다.
+        static void Blob(FieldPart part, Vector3 center, float radius, float height, Color color, int seed)
+        {
+            const int ring = 6;
+            var peak = center + new Vector3((Hash(seed, 1, 81) - 0.5f) * radius * 0.5f, height, (Hash(seed, 2, 81) - 0.5f) * radius * 0.5f);
+            var root = center - new Vector3(0, height * 0.4f, 0);
+            var middle = center + new Vector3(0, height * 0.3f, 0);
+            var around = new Vector3[ring];
+            for (int k = 0; k < ring; k++)
+            {
+                float angle = (k + Hash(seed, k, 82) * 0.6f) / ring * Mathf.PI * 2, reach = radius * (0.75f + 0.5f * Hash(seed, k, 83));
+                around[k] = center + new Vector3(Mathf.Cos(angle) * reach, height * (0.3f + 0.3f * Hash(seed, k, 84)), Mathf.Sin(angle) * reach);
+            }
+            var bright = new Color(color.r * 1.07f, color.g * 1.07f, color.b * 1.07f, 1);
+            var dim = new Color(color.r * 0.86f, color.g * 0.86f, color.b * 0.9f, 1);
+            for (int k = 0; k < ring; k++)
+            {
+                part.Tri(around[k], around[(k + 1) % ring], peak, middle, bright);
+                part.Tri(around[k], around[(k + 1) % ring], root, middle, dim);
+            }
+        }
+    }
+}

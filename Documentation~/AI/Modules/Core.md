@@ -142,6 +142,7 @@
 | 씬 오브젝트 그리기(캐릭터·카드) | `GameView.Redraw`·`ViewList`·컴포넌트 '데이터 연결' | View-Scenes |
 | 연출을 차례로 · 그동안 입력 막기 · 막지 않는 연출 | `SubscribeAfterAction` → `GameView.Present` · `GameView.Busy` · `GameView.Play` | View-Scenes |
 | 씬 바꾸기 | 판 데이터의 씬 필드 + Bootstrap '씬 흐름' · `GameScenes.Transition` | View-Scenes |
+| 3D 배경 위의 2D 스프라이트(탑다운 필드 — 지형 · 붓 자국 · 물 · 전장의 안개 · 그림자 · 투과) | 3D 필드 키트(프로젝트에 복사) · `FieldBuilder` | Field-3D |
 | 플레이어에게 보일 글 · 번역 · 조사 | 텍스트 표 · `Texts.Get` · `GameLanguage.Set` | Text |
 | 대사 · 선택 · 컷신 연출 · 이야기 흐름(지도) | 선택 기능 다이얼로그 — 스토리 지도 · 장면 그래프 · 씬 모니터 | Dialogue |
 | 새 연출 노드 · 무대 층 · 선택지 방식 · 지도를 게임에 잇기 | `EffectNode` · `IStageLayer` · `IChoicePresenter` · `StoryLink` | Dialogue-Extend |
@@ -400,6 +401,7 @@ public static void Damage(GameApi game, Fighter source, Fighter target, int amou
   - 누른 오브젝트 → 데이터: 오브젝트를 만들 때(`ViewList`의 bind) 데이터 id를 담는 프로젝트 컴포넌트(`Client/DataTag.cs` — `public string id`)를 채워 두고, 맞은 것(`Physics.Raycast`·`Physics2D.OverlapPoint`)에서 `GetComponentInParent<DataTag>()` → `Game.Find<T>(id)`로 찾은 객체를 행동 필드에 넣는다.
   - 이동: 위치가 규칙 데이터인 게임(칸·턴제)은 행동이 칸을 바꾸고 화면은 연출로 옮긴다(`GameView.Present`). 실시간 액션은 위치가 화면 쪽이고 규칙에는 판정 보고 행동만 보낸다. 멀티면 `NetTransformSync`.
   - 카메라: 보통 Client의 컴포넌트 하나(따라가기·경계·확대). 흔들기·확대 연출은 `GameView.Present`·`Play` 안에서.
+  - 3D 배경 위에 2D 스프라이트를 세우는 필드: 기법은 `Modules/Field-3D.md`, 셰이더·메시 만들기는 3D 필드 키트(`Templates/Field3D/`)를 복사해 고쳐 쓴다(GBible 런타임에는 없다).
   - 인벤토리·슬롯 UI: 데이터는 인벤토리·자리, UI는 `List<T>` 목록 칸. 선택 기능 인벤토리는 같은 원본을 개수로 겹치는 것(슬롯 = 원본 ID + 개수)이다 — **아이템이 하나하나 다르면**(무작위 접사·내구도·강화 수치) 판 데이터의 객체 목록(고유 `id` + 원본 ID + 바뀌는 값) + 규칙 함수(슬롯 수·겹치기·나누기). 옮기기(끌어 놓기·두 번 누르기)는 놓는 순간 행동 하나, 끄는 동안에는 화면만 움직인다. 놓을 수 있는지는 `Game.CanDo`로 미리 보인다.
 
 ## 9. 규칙 등록 — Bootstrap

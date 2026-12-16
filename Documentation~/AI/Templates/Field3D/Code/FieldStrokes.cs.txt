@@ -1,0 +1,71 @@
+// 3D 필드: 붓 자국 그림을 만든다 — GBible의 3D 필드 키트(Documentation~/AI/Templates/Field3D)에서 온 틀이다(DB 반영 스크립트에서 부른다).
+// 붓 터치 셰이더는 이 그림의 색을 칠하지 않고 '자국마다 다른 무작위 값'으로 써서 바탕 색을 흔든다(GBible 문서 Modules/Field-3D.md).
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace MomoiProject
+{
+    public static class FieldStrokes
+    {
+        // 붓 자국 그림: 끝이 갈라진 굵은 붓 자국을 무작위 색으로 겹쳐 그린다(이어 붙는다). 색은 뜻이 없다 — 셰이더가 자국마다 다른 무작위 값으로 쓴다.
+        // mainAngle ± spread(도) 방향으로, 길이 · 굵기(픽셀)는 범위 안에서 무작위.
+        public static Texture2D Make(string path, int size, int count, float lengthMin, float lengthMax, float widthMin, float widthMax, float mainAngle, float spread, int seed)
+        {
+            var colors = new Color[size * size];
+            for (int i = 0; i < colors.Length; i++) colors[i] = new Color(0.5f, 0.5f, 0.5f, 1);
+            var random = new System.Random(seed);
+            float Next() => (float)random.NextDouble();
+            for (int stroke = 0; stroke < count; stroke++)
+            {
+                int cx = (int)(Next() * size), cy = (int)(Next() * size);
+                float length = Mathf.Lerp(lengthMin, lengthMax, Next()), width = Mathf.Lerp(widthMin, widthMax, Next());
+                float angle = (mainAngle + (Next() * 2 - 1) * spread) * Mathf.Deg2Rad;
+                float red = Next(), green = Next(), blue = Next();
+                float dirX = Mathf.Cos(angle), dirY = Mathf.Sin(angle);
+                int reach = Mathf.Min(size / 2 - 1, Mathf.CeilToInt(length * 0.5f + width * 0.5f + 2));
+                for (int dy = -reach; dy <= reach; dy++)
+                    for (int dx = -reach; dx <= reach; dx++)
+                    {
+                        float along = dx * dirX + dy * dirY, across = -dx * dirY + dy * dirX;
+                        int lane = Mathf.FloorToInt((across + width) / 1.6f);                                    // 붓털 한 가닥
+                        float halfWidth = width * 0.5f * (1 - 0.14f * Noise(Mathf.FloorToInt((along + length) / 7f), stroke, seed + 1));
+                        float halfLength = Mathf.Max(halfWidth, length * 0.5f - Noise(lane, stroke, seed) * length * 0.2f);   // 가닥마다 끝이 다르다
+                        float over = Mathf.Max(Mathf.Abs(along) - (halfLength - halfWidth), 0);
+                        if (over * over + across * across > halfWidth * halfWidth) continue;
+                        if (Mathf.Abs(along) > halfLength * 0.6f && Noise(lane, stroke, seed + 2) > 0.84f) continue;   // 마른 붓: 끝에서 가닥이 빈다
+                        float streak = (Noise(lane, stroke, seed + 3) - 0.5f) * 0.1f;
+                        int px = ((cx + dx) % size + size) % size, py = ((cy + dy) % size + size) % size;
+                        colors[py * size + px] = new Color(red, Mathf.Clamp01(green + streak), Mathf.Clamp01(blue + streak), 1);   // 빨강은 자국 하나가 한 값(덧칠을 자국 통째로 고른다)
+                    }
+            }
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.SetPixels(colors);
+            texture.Apply();
+            File.WriteAllBytes(path, texture.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Default;
+            importer.sRGBTexture = false;   // 색이 아니라 값이다
+            importer.alphaIsTransparency = false;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.mipmapEnabled = true;
+            importer.anisoLevel = 4;
+            importer.wrapMode = TextureWrapMode.Repeat;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        static float Noise(int x, int y, int seed)
+        {
+            unchecked
+            {
+                var h = (uint)(x * 374761393 + y * 668265263 + seed * 144665);
+                h = (h ^ (h >> 13)) * 1274126177;
+                return ((h ^ (h >> 16)) & 0xffff) / 65535f;
+            }
+        }
+    }
+}

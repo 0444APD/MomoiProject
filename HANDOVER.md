@@ -18,6 +18,7 @@ GBible을 이어서 개발하는 사람(또는 AI 협업자)이 처음 여는 �
 | AI 문서 전체의 상시 목차(게임 프로젝트 진행 · 모듈 · 틀) | `Documentation~/AI/Index.md` |
 | 기능별 규칙 · API(코어 · 데이터 · 행동 · 화면 · 다이얼로그 · 멀티 …) | `Documentation~/AI/Modules/` |
 | GBible 업데이트 흐름 · 배포 · 메뉴얼을 고치라는 지시 | `Documentation~/AI/Maintain/GBibleUpdate.md`(배포 5절, 문서 고치기 6절) |
+| 3D 배경 위의 2D 스프라이트 필드(기법 문서 + 복사해 쓰는 셰이더 · 메시 틀) | `Documentation~/AI/Modules/Field-3D.md` · `Documentation~/AI/Templates/Field3D/` |
 | 버전별 변경 · '다음 배포' | `CHANGELOG.md` |
 | 사람용 가이드(개발자가 읽는 장 + 예시 코드) | `Documentation~/Guide/` |
 | Unity에서 사람이 직접 봐야 하는 확인 목록 | `Documentation~/PendingChecks.md` |
@@ -26,7 +27,7 @@ GBible을 이어서 개발하는 사람(또는 AI 협업자)이 처음 여는 �
 
 ## 3. 지금 상태
 
-- **버전 0.9.1**(2026-12-13). 원격 `https://github.com/0444APD/MomoiProject`, 작업 브랜치 `rebuild`, 배포 브랜치 `master`(브랜치 · 푸시 규칙은 `LibraryDev.md` 2절).
+- **버전 0.10.1**(2026-12-16). 원격 `https://github.com/0444APD/MomoiProject`, 작업 브랜치 `rebuild`, 배포 브랜치 `master`(브랜치 · 푸시 규칙은 `LibraryDev.md` 2절).
 - **갖춘 것(요약)**: 엔진 독립 코어(행동 처리기 · 플레이어 데이터 저장소 · Undo · 판 저장 · 시드 난수 · 게임 시계 · Journal) · DB(원형 정의, 항목당 에셋, Ctrl+S 일괄 쓰기, 구조 잠금 `EditorPolicy`, AI의 DB 반영 스크립트 `[DbSeed]`) · 조건 · 결과 Block과 패시브 효과 · 상태 효과 · 보정 · 가중치 표 · 밸런싱 값 · 다국어(ICU 문장 틀 · 조사) · 화면(`GameView` 연출 대기열 · `GameScreens` · 데이터 연결) · 씬 흐름 · 세이브 슬롯 · 설정 · 오디오 · 테스트 씬과 테스트 상황 · 모니터 · AI 요청 파일(`RunTests.request` · `Play.request`) · 멀티(매칭큐 · 사설 호스트 · 시험 모드, 가짜 구현까지) · 선택 모듈(다이얼로그 · 인벤토리 · 입력 · Steam) · UI 키트(`Documentation~/AI/Templates/UI/`) · 기본 글꼴 Pretendard. 각각의 규칙은 `AI/Modules/`.
 - **AI 문서 구조**(2026-12 리뉴얼): `Documentation~/AI/` 아래 `Index.md`(상시) · `Start/`(진행 흐름 · 흡수 · 시스템 · 화면 · 명세서) · `Maintain/`(요청 · 변경 · GBible 업데이트 · 라이브러리 개발) · `Modules/`(기능별) · `Templates/`(CLAUDE 칸 · 스킬 · 결정 기록 · 명세서 · 요소 · UI). 옛 문서(ProjectFlow · 관례 · NamingGuide · Manual · BuildGuide · Architecture · Review · ManualMap · DryRuns 등)의 내용은 여기로 옮겼다.
 - **마지막 검증 기록**: 게임 프로젝트 아스트라에(macOS, Unity 6000.6.12f1)에서 GBible 테스트 · 다이얼로그 테스트 모두 통과(2026-12-13 — 요청 파일 `RunTests.request` `all`). 검증 절차는 `LibraryDev.md` 4절(Windows PowerShell — macOS에서는 아직 쓸 수 없다).
