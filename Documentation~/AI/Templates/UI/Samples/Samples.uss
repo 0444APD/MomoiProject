@@ -17,6 +17,7 @@
     --sample-label-dark: rgb(150, 152, 160);           /* 꼬리표(검정 위, 견본판) */
     --sample-rowname: rgb(90, 88, 84);
     --sample-spec-glow: rgba(226, 120, 52, 0.4);       /* 요소 규격 카드의 아래 그라데이션 */
+    --sample-pn-shadow: rgba(0, 0, 0, 0.35);           /* 패널 견본 원의 또렷한 그림자 */
     --sample-spec-desc: rgb(80, 79, 76);
     --sample-fx-stat: rgb(184, 92, 86);                /* 순간 연출 견본의 수치 원 */
     --sample-scene: rgb(58, 70, 84);                   /* 월드 장면 대신의 단색(게이지 견본) */
@@ -80,7 +81,7 @@
 
 /* ── 요소 규격 예(카드 — 흰 메인 패널 · 아래 20% 포인트 그라데이션 · 검은 육각 제목 · 아이콘 칸 · 앞 선 끊김 · 뒤 선 치우침) ── */
 .sample-spec-card { width: 540px; height: 760px; }
-.sample-spec-glow { position: absolute; left: 0; right: 0; top: 438px; height: 109px; background-image: url("../Textures/gradient_up.png"); -unity-background-scale-mode: stretch-to-fill; -unity-background-image-tint-color: var(--sample-spec-glow); }
+.sample-spec-glow { position: absolute; left: 0; right: 0; top: 438px; height: 109px; --fade-color: var(--sample-spec-glow); }
 .sample-spec-hex { position: absolute; left: 64px; right: 64px; top: 516px; height: 64px; justify-content: center; align-items: center; --panel-corner: 999; }
 .sample-spec-hex-text { font-size: 22px; -unity-font-style: bold; color: var(--kit-light); }
 .sample-spec-desc { position: absolute; left: 56px; right: 56px; top: 616px; font-size: 15px; white-space: normal; -unity-text-align: upper-center; color: var(--sample-spec-desc); }
@@ -116,6 +117,11 @@
 .sample-box { margin: 12px; padding: 20px 24px; justify-content: flex-end; }
 .sample-box--shape { width: 320px; height: 220px; }
 .sample-box--pill { width: 320px; height: 96px; justify-content: center; align-items: center; }
+/* 패널 견본 '그리는 방법' 줄 */
+.sample-pn-circle { justify-content: center; align-items: center; --panel-shadow: var(--sample-pn-shadow); --panel-shadow-y: 8; }
+.sample-pn-skew { --panel-skew: 40; --panel-fill-right: var(--kit-stone); }
+.sample-pn-lines { --panel-line-auto: 0.18; --panel-line-gap: 8; --panel-line-width: 1.5; --panel-outer: var(--kit-black); --panel-outer-gap: 5; --panel-outer-width: 2; --panel-outer2: var(--kit-sand); --panel-outer2-gap: 10; --panel-outer2-width: 3; }
+.sample-pn-glow { --glow: 1; --glow-strength: 0.5; --panel-line: var(--kit-fx-glow); --panel-line-gap: 6; --panel-line-width: 2; }
 .sample-box--accent { width: 300px; height: 220px; margin: 16px; padding: 28px 32px; }
 .sample-name { font-size: 18px; -unity-font-style: bold; }
 .sample-note { margin-top: 4px; font-size: 13px; opacity: 0.66; }

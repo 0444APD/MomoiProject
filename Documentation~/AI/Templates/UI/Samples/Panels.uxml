@@ -1,5 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <!-- 견본 · 패널 모양 4가지(직각 · 약간 둥근 · 모서리 자름 · 알약)와 면 색. 패널 면 = 단색 + 아주 옅은 조각(KitPanel). 변칙은 선 · 둥글기 · 각으로만(UI-Design) -->
+    <!-- 견본 · 패널 모양(직각 · 약간 둥근 · 모서리 자름 · 알약 · 원 · 기울기)과 면 색 · 겹 선 · 그림자 · 좌우 두 색 · 빛 번짐. 패널 면 = 단색 + 아주 옅은 조각(KitPanel). 변칙은 선 · 둥글기 · 각으로만(UI-Design) -->
     <ui:VisualElement class="kit-fill" picking-mode="Ignore">
         <MomoiProject.KitPanel shape="Square" pattern="Shards" seed="12" pieces="21" class="kit-fill kit-pn-paper kit-pn-faint" picking-mode="Ignore" />
         <ui:VisualElement class="kit-center" picking-mode="Ignore">
@@ -14,6 +14,11 @@
                 <MomoiProject.KitPanel shape="Round" pattern="Shards" seed="6" class="sample-box sample-box--shape kit-pn-gray kit-pn-c12"><ui:Label text="약간 둥근" class="sample-name" /><ui:Label text="반지름 12" class="sample-note" /></MomoiProject.KitPanel>
                 <MomoiProject.KitPanel shape="Chamfer" pattern="Shards" seed="7" class="sample-box sample-box--shape kit-pn-gray kit-pn-c12"><ui:Label text="모서리 자름" class="sample-name" /><ui:Label text="네 모서리 12" class="sample-note" /></MomoiProject.KitPanel>
                 <MomoiProject.KitPanel shape="Pill" pattern="Shards" seed="8" class="sample-box sample-box--pill kit-pn-sand"><ui:Label text="알약" class="sample-name" /><ui:Label text="높이의 반" class="sample-note" /></MomoiProject.KitPanel>
+                <ui:Label text="그리는 방법" class="sample-rowlabel" />
+                <MomoiProject.KitPanel shape="Circle" pattern="None" class="sample-box sample-box--shape kit-pn-dark sample-pn-circle"><ui:Label text="원 · 그림자" class="sample-name" /><ui:Label text="짧은 변 = 지름" class="sample-note" /></MomoiProject.KitPanel>
+                <MomoiProject.KitPanel shape="Round" pattern="None" class="sample-box sample-box--shape kit-pn-dark kit-pn-c12 sample-pn-skew"><ui:Label text="기울기 · 두 색" class="sample-name" /><ui:Label text="--panel-skew 40 · --panel-fill-right" class="sample-note" /></MomoiProject.KitPanel>
+                <MomoiProject.KitPanel shape="Round" pattern="Shards" seed="9" line="Inset" class="sample-box sample-box--shape kit-pn-dark kit-pn-c12 sample-pn-lines"><ui:Label text="겹 선" class="sample-name" /><ui:Label text="안쪽 선 = 면의 인접색 · 바깥 두 겹" class="sample-note" /></MomoiProject.KitPanel>
+                <MomoiProject.KitPanel shape="Pill" pattern="None" line="Inset" class="sample-box sample-box--pill kit-pn-dark sample-pn-glow"><ui:Label text="빛 번짐" class="sample-name" /><ui:Label text="--glow: 1 — 포인트 색 선만 번진다" class="sample-note" /></MomoiProject.KitPanel>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

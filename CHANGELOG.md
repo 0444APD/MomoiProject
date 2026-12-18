@@ -18,6 +18,27 @@ GBible을 쓰는 모든 프로젝트의 AI가 **세션을 시작할 때** 읽는
 
 ---
 
+## 0.11.0 — 2026-12-18
+
+**바뀐 것**
+- **URP를 전제한다.** `package.json` 의존성에 `com.unity.render-pipelines.universal`. 무대 초점 흐림 셰이더(`GBibleStageBlur`)를 URP 셰이더 라이브러리(`Core.hlsl` · `TEXTURE2D` · `SAMPLE_TEXTURE2D`)로 다시 썼다(옛 `UnityCG.cginc` 대신).
+- **UI 키트에 새 틀 셋**: 인접색 `KitColor`(Oklab — 밝기만 조금 다른 같은 계열 색) · 그림자 두른 글 `KitHalo` · 그라데이션 판 `KitFade`(그림 없이 메시로). `Kit.uss`에 `--kit-halo` · `--kit-shade`와 `kit-halo-*` · `kit-fade`.
+- **KitPanel(도형 판)**: 원 `shape="Circle"` · 기울기 `--panel-skew` · 좌우 두 색 `--panel-fill-right` · 선 색을 면의 인접색으로 `--panel-line-auto` · 겹 선 `--panel-line2` · `--panel-outer` · `--panel-outer2` · 또렷한 그림자 `--panel-shadow` · 빛 번짐 `--glow`. 불투명한 둥근 면 · 원은 둘레를 매끄럽게 칠한다. `KitGeometry`에 `Quad` · `GrowQuad` · `Circle` · `ClipX` · `RoundRadius`, `Outline`이 볼록한 네모(꼭짓점 넷)도 받는다(직사각형 윤곽은 예전과 같다). 쓰지 않던 `Outline(Rect, KitPanel.Shape, float, bool[])`는 뺐다.
+- **공통 빛 `KitGlow`**: USS `--glow` · `--glow-size` · `--glow-strength`를 KitPanel · KitGauge가 읽는다. `KitGlow.Apply` · `IsPoint` · `Brightest` · `Read`.
+- 견본: `Panels`에 '그리는 방법' 줄, `ElementSpec`의 그라데이션을 `KitFade`로.
+- 문서: 시각 효과는 GBible 틀부터 쓰고, 특정 모양은 틀 위에 프로젝트 요소로 덧붙이고, 일반화할 기법은 틀로 넣을지 묻는다. 기법이 닿는 대상(화면 UI · 2D · 3D) 표. 예시 `WorldPointer.Pick`이 2D · 3D 충돌체를 함께 본다.
+
+**알아 둘 것**
+- 다시 읽을 곳: `Modules/UI-Design.md` 2-1 · 5-2 · 5-3, `Modules/View-Scenes.md` 9절과 7절 첫 예시, `Modules/Setup.md` 2절, `Modules/Core.md`의 화면 쪽 도구 줄, `Maintain/GBibleUpdate.md` 3절.
+- 화면 쪽 도구: 입력 · 카메라 · 이동은 그대로 프로젝트에만 만든다. UI · 시각 효과는 모양을 뺀 기법만 GBible 틀로 넣을지 개발자에게 묻는다.
+
+**프로젝트에서 할 일**
+- 프로젝트가 URP가 아니면(Project Settings › Graphics에 렌더 파이프라인 에셋이 없으면) 개발자에게 알린다 — 무대 초점 흐림은 URP에서만 그린다.
+- UI 키트를 들인 프로젝트: `Templates/UI/Code/`의 `KitColor` · `KitHalo` · `KitFade`를 `Code/Client/Kit/`에 들이고 `KitPanel` · `KitFx` · `KitGauge`를 새 틀로 바꾼다(키트 사본을 프로젝트가 고쳤으면 그 부분을 살려 합친다). `Kit.uss`에 새 변수와 `kit-halo-*` · `kit-fade` 규칙을 옮긴다. 컴파일 뒤 패널을 쓰는 화면을 찍어 예전과 같은지 본다.
+- 같은 일을 하는 프로젝트 코드(그림자 글 · 그라데이션 판 · 빛 번짐)가 이미 있으면 그대로 둔다 — 키트 것으로 바꿀지는 개발자가 정한다.
+
+---
+
 ## 0.10.1 — 2026-12-16
 
 **바뀐 것**

@@ -51,6 +51,8 @@
     --kit-number: rgb(250, 248, 244);
     --kit-number-outline: rgba(20, 21, 24, 0.92);
     --kit-number-shadow: rgba(0, 0, 0, 0.45);
+    --kit-halo: rgb(10, 11, 15);             /* 그림자 두른 글(KitHalo)의 그림자 */
+    --kit-shade: rgba(10, 11, 15, 0.8);      /* 그라데이션 판(KitFade)의 기본 어둠 — 알파 = 가장 짙은 곳 */
 }
 
 /* ── 글 단계(UI-Design) ── */
@@ -62,6 +64,16 @@
 .kit-t-caption { font-size: 12px; -unity-font-style: bold; letter-spacing: 2px; }
 /* 강조 숫자: 장면 위에 글만 놓일 때(피해 숫자 · 재화 · 레벨 · % · 예상 수치). 크기는 글 단계 클래스와 함께. 숫자 전용 글꼴 에셋이 있으면 -unity-font-definition으로 바꿔 끼운다 */
 .kit-t-number { -unity-font-style: bold; color: var(--kit-number); -unity-text-outline-width: 1.5px; -unity-text-outline-color: var(--kit-number-outline); text-shadow: 0px 2px 3px var(--kit-number-shadow); }
+
+/* ── 그림자 두른 글(KitHalo — 판 없이 장면 위에 놓이는 글 · 숫자): 맨 위 글은 외곽선 없이. 뒤 겹 = 같은 글을 짙은 색 · 외곽선으로 부풀려
+   가운데 + 여덟 방향으로 밀어 찍은 묶음 — 묶음째 반투명 · 아주 약한 흐림. 그림자 폭은 --halo-spread(글 크기 비율, 기본 0.08) ── */
+.kit-halo { justify-content: center; }
+.kit-halo-back { position: absolute; left: 0; top: 0; right: 0; bottom: 0; filter: opacity(0.9) blur(0.6px); }
+.kit-halo-stamp { position: absolute; left: 0; top: 0; right: 0; bottom: 0; margin: 0; padding: 0; color: var(--kit-halo); -unity-text-outline-width: 2.4px; -unity-text-outline-color: var(--kit-halo); text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+.kit-halo-face { margin: 0; padding: 0; -unity-text-outline-width: 0; text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+
+/* ── 그라데이션 판(KitFade): 색 · 짙기만. 자리 · 크기는 화면 USS에서 ── */
+.kit-fade { --fade-color: var(--kit-shade); }
 
 /* ── 패널 색(KitPanel이 읽는다). 조각 명암 차 기본 0.009(패널) · 0.005(UI 배경 — kit-pn-faint) · 최대 0.014 ── */
 .kit-pn-dark { --panel-fill: var(--kit-dark); --panel-shard: 0.009; color: var(--kit-light); }

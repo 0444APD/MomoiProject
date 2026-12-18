@@ -23,9 +23,10 @@ Shader "GBible/StageBlur"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #include "UnityCG.cginc"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
-            sampler2D _MainTex;
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
             float4 _MainTex_TexelSize;
             float _Blur;
 
@@ -35,7 +36,7 @@ Shader "GBible/StageBlur"
             v2f vert (appdata v)
             {
                 v2f o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = TransformObjectToHClip(v.vertex.xyz);
                 o.uv = v.uv;
                 o.color = v.color;
                 return o;
@@ -46,15 +47,15 @@ Shader "GBible/StageBlur"
                 float r = max(_Blur, 0.0);
                 float aspect = _MainTex_TexelSize.w > 0 ? _MainTex_TexelSize.z / _MainTex_TexelSize.w : 1.0;
                 float2 step = float2(r / max(aspect, 0.0001), r);
-                float4 sum = tex2D(_MainTex, i.uv) * 2.0;
+                float4 sum = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv) * 2.0;
                 float weight = 2.0;
                 // 원판 두 바퀴(8 + 8).
                 [unroll] for (int k = 0; k < 8; k++)
                 {
                     float a = k * 0.785398;
                     float2 d = float2(cos(a), sin(a));
-                    sum += tex2D(_MainTex, i.uv + d * step * 0.5);
-                    sum += tex2D(_MainTex, i.uv + d * step);
+                    sum += SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv + d * step * 0.5);
+                    sum += SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv + d * step);
                     weight += 2.0;
                 }
                 float4 c = sum / weight;
@@ -77,9 +78,10 @@ Shader "GBible/StageBlur"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #include "UnityCG.cginc"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
-            sampler2D _MainTex;
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
 
             struct appdata { float4 vertex : POSITION; float4 color : COLOR; float2 uv : TEXCOORD0; };
             struct v2f { float4 pos : SV_POSITION; float4 color : COLOR; float2 uv : TEXCOORD0; };
@@ -87,7 +89,7 @@ Shader "GBible/StageBlur"
             v2f vert (appdata v)
             {
                 v2f o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = TransformObjectToHClip(v.vertex.xyz);
                 o.uv = v.uv;
                 o.color = v.color;
                 return o;
@@ -95,7 +97,7 @@ Shader "GBible/StageBlur"
 
             float4 frag (v2f i) : SV_Target
             {
-                clip(tex2D(_MainTex, i.uv).a * i.color.a - 0.5);
+                clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).a * i.color.a - 0.5);
                 return 0;
             }
             ENDHLSL

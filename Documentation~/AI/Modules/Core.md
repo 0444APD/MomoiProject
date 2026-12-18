@@ -140,6 +140,7 @@
 | 시간에 따라 바뀌는 칸 · 연출을 UI 칸 위에 | `GameScreen.Tick` · `GameView.FindElement` + `GameScreens.Overlay` | UI-Screens |
 | 화면 배치 · 레이아웃 · 디자인 · 글꼴 | UI 키트 · UI 가이드 규칙 | UI-Design |
 | 씬 오브젝트 그리기(캐릭터·카드) | `GameView.Redraw`·`ViewList`·컴포넌트 '데이터 연결' | View-Scenes |
+| 기법이 닿는 대상(화면 UI·2D·3D) · 2D와 3D를 섞은 장면 | 대상 표 | View-Scenes 9절 |
 | 연출을 차례로 · 그동안 입력 막기 · 막지 않는 연출 | `SubscribeAfterAction` → `GameView.Present` · `GameView.Busy` · `GameView.Play` | View-Scenes |
 | 씬 바꾸기 | 판 데이터의 씬 필드 + Bootstrap '씬 흐름' · `GameScenes.Transition` | View-Scenes |
 | 3D 배경 위의 2D 스프라이트(탑다운 필드 — 지형 · 붓 자국 · 물 · 전장의 안개 · 그림자 · 투과) | 3D 필드 키트(프로젝트에 복사) · `FieldBuilder` | Field-3D |
@@ -386,7 +387,7 @@ public static void Damage(GameApi game, Fighter source, Fighter target, int amou
 - **씬 전환**은 화면이 직접 하지 않는다(`SceneManager.LoadScene`을 부르지 않는다): 행동이 판 데이터의 씬 필드(`run.scene = "Battle"`)를 바꾸고 Bootstrap '씬 흐름'이 연다(반영 스크립트에서 `EditorSetSceneFlow(GameIds.PlayerData.Run.Id, "scene", "Title")`). 매칭큐의 로비 ↔ 방은 접속 상태라 씬 흐름으로 바꾸지 않는다(`Modules/Multiplayer.md`).
 - **프리팹은 AI가 만든다**: 개발자가 말로 준 양식(스프라이트·애니메이션·충돌체·크기)대로 반영 스크립트에서 `PrefabUtility.SaveAsPrefabAsset`(애니메이션은 `AnimatorController`에 개발자가 둔 클립을 연결)으로 `Assets/MomoiProject/Prefabs/`에 만들고 DB › 프리팹(`PrefabData`)에 등록한다. 화면 코드는 `Game.Entry<PrefabData>(GameIds.Prefab.X).prefab`로 읽는다(인스펙터 연결 없음). 개발자는 프리팹을 만지지 않고 리소스만 `Assets/Dev/Art`·`Assets/Dev/Animations`에 둔다. 양식이 바뀌면 반영 스크립트 버전을 올려 같은 경로에 다시 만든다(GUID 그대로). 리소스가 없으면 임시 에셋(11절)으로.
 - **시스템 오브젝트**(판 그리기·끌기 입력·카메라)는 DB › 프리팹으로 만들고 씬이 열릴 때 코드가 만든다: `Bootstrap.Started`에서 지금 씬을 보고, 그 뒤는 `SceneManager.sceneLoaded`로 그 씬일 때 `Instantiate(Game.Entry<PrefabData>(GameIds.Prefab.X).prefab)`(다르게 하면 보고). 테스트 씬은 `TestScene.sourceScene`으로 어느 게임 씬인지 안다.
-- **화면 쪽 도구(UI·입력·카메라·이동)는 프로젝트의 `Client`에 만든다**(GBible에 넣지 않고 GBible 수정 요청도 하지 않는다):
+- **화면 쪽 도구(UI·입력·카메라·이동)는 프로젝트의 `Client`에 만든다**(GBible 코드에 넣지 않는다. 입력·카메라·이동은 GBible 수정 요청도 하지 않는다 — UI·시각 효과 가운데 일반화할 만한 기법은 틀로 넣을지 묻는다, `Modules/UI-Design.md` 2-1):
   - 입력: 키·패드는 Input System 동작(선택 기능 '입력'을 켰으면 `GameInput.Use(동작 에셋)`), 화면 버튼은 UI Toolkit.
   - 월드를 누르기 전에 화면 칸 위인지 본다(화면 칸 위에서 누른 것은 월드로 보내지 않는다):
     ```csharp
@@ -398,7 +399,7 @@ public static void Damage(GameApi game, Fighter source, Fighter target, int amou
         return picked != null && picked != root && root.Contains(picked);
     }
     ```
-  - 누른 오브젝트 → 데이터: 오브젝트를 만들 때(`ViewList`의 bind) 데이터 id를 담는 프로젝트 컴포넌트(`Client/DataTag.cs` — `public string id`)를 채워 두고, 맞은 것(`Physics.Raycast`·`Physics2D.OverlapPoint`)에서 `GetComponentInParent<DataTag>()` → `Game.Find<T>(id)`로 찾은 객체를 행동 필드에 넣는다.
+  - 누른 오브젝트 → 데이터: 오브젝트를 만들 때(`ViewList`의 bind) 데이터 id를 담는 프로젝트 컴포넌트(`Client/DataTag.cs` — `public string id`)를 채워 두고, 맞은 것(`Physics.Raycast`·`Physics2D.GetRayIntersection` — 2D·3D를 섞으면 가까운 것, `Modules/View-Scenes.md`의 `WorldPointer.Pick`)에서 `GetComponentInParent<DataTag>()` → `Game.Find<T>(id)`로 찾은 객체를 행동 필드에 넣는다.
   - 이동: 위치가 규칙 데이터인 게임(칸·턴제)은 행동이 칸을 바꾸고 화면은 연출로 옮긴다(`GameView.Present`). 실시간 액션은 위치가 화면 쪽이고 규칙에는 판정 보고 행동만 보낸다. 멀티면 `NetTransformSync`.
   - 카메라: 보통 Client의 컴포넌트 하나(따라가기·경계·확대). 흔들기·확대 연출은 `GameView.Present`·`Play` 안에서.
   - 3D 배경 위에 2D 스프라이트를 세우는 필드: 기법은 `Modules/Field-3D.md`, 셰이더·메시 만들기는 3D 필드 키트(`Templates/Field3D/`)를 복사해 고쳐 쓴다(GBible 런타임에는 없다).

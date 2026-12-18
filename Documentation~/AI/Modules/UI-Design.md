@@ -30,7 +30,11 @@
 
 - **개발자가 텍스트 설명이나 참고 그림을 줬다** → 그대로 만든다. 두 가지로 읽히는 곳만 확인한다.
 - **아무것도 없다** → 개발자와 협의한다. 글로 쓴 배치 안(무엇이 주인공인지 · 구역 · 조작)을 한두 개, 추천을 붙여 제안하고 고른 것으로 만든다.
-- **장식은 지시가 있을 때만 넣는다.** 꾸미려고 덧붙이는 요소(선 장식 · 라인 디자인 · 변칙 모양 · 그라데이션 판 · 순간 연출 — 키트의 `KitAccent` · `KitOutline` · `KitFx`)가 그것이다. 지시가 없으면 최소한의 간결한 모양으로 두고 배치와 화면 구성에 힘을 쓴다.
+- **장식은 지시가 있을 때만 넣는다.** 꾸미려고 덧붙이는 요소(선 장식 · 라인 디자인 · 변칙 모양 · 그라데이션 판 · 빛 번짐 · 순간 연출 — 키트의 `KitAccent` · `KitOutline` · `KitFade` · `KitGlow` · `KitFx`)가 그것이다. 지시가 없으면 최소한의 간결한 모양으로 두고 배치와 화면 구성에 힘을 쓴다.
+- **시각 효과(UI · 셰이더 · 입자 · 화면 연출)를 요청받으면 GBible 틀부터 본다.**
+  1. 틀(`Templates/` — UI 키트 5절 · 대화 화면 · 그 밖의 틀)에 쓸 도구가 있으면 그것으로 만든다. 무엇이 화면 UI · 2D · 3D에 닿는지는 `Modules/View-Scenes.md` 9절.
+  2. 특정 모양의 디자인(별 모양 · 무늬 · 정해진 다각형 · 궤도 같은 그림)은 들인 틀 사본을 고치지 않고, 틀의 기능 위에 프로젝트 요소(프로젝트 접두어의 파일 · 클래스)로 덧붙인다.
+  3. 만든 것 가운데 모양을 빼고 일반화할 만한 기법 · 로직 · 효과가 있으면 GBible 틀에 넣을지 추천을 붙여 개발자에게 묻는다. 넣기로 하면 수정 요청(`Maintain/GBibleUpdate.md` 3절).
 - 버튼 하나하나의 자리 · 크기 · 순서 같은 세부는 묻지 않는다. AI가 정해 가안으로 보고한다.
 - 화면마다 정한 구성은 결정 기록에 한 줄씩 남긴다 — 다음 세션이 같은 종류의 화면을 같은 식으로 만들 수 있다.
 - 기획에 속하는 것(무엇을 고를 수 있나 · 못 고르는 것을 숨기나 · 꽉 찼을 때의 동작)은 디자인이 아니다. 넘겨짚지 않고 묻는다(`Start/Flow.md` 6절).
@@ -93,7 +97,7 @@
 | 꼬리표 | `kit-t-caption` | 12 굵게 · 자간 2 | 분류 줄 · 구역 꼬리표 |
 
   - 가장 작은 글은 12다. 타이틀 로고처럼 그림 구실을 하는 글은 이 표 밖이다.
-  - 장면 위에 홀로 놓이는 숫자 · 글은 `kit-t-number`(외곽선 · 그림자)를 글 단계 클래스와 함께 쓴다.
+  - 장면 위에 홀로 놓이는 숫자 · 글은 `kit-t-number`(외곽선 · 그림자)를 글 단계 클래스와 함께 쓴다. 밝고 복잡한 장면 · 일러 위라 더 짙게 둘러야 하면 그림자 두른 글 `KitHalo`(5-3).
 
 ### 3-4. 화면 코드
 
@@ -133,7 +137,7 @@
 
 ### 3-8. 월드와 UI를 나누기
 
-- 장면에 놓이는 것(배경 층 · 걷는 캐릭터 · 움직이는 조각)은 월드(SpriteRenderer · 프리팹 — `Modules/View-Scenes.md`). 다이얼로그를 켰으면 장면이 열린 동안 무대가 자기 카메라로 씬 위를 덮는다(`Modules/Dialogue.md`).
+- 장면에 놓이는 것(배경 층 · 걷는 캐릭터 · 움직이는 조각)은 월드(2D SpriteRenderer · 3D 모델 프리팹 — `Modules/View-Scenes.md`, 섞어 쓰는 장면은 그 문서 9절). 다이얼로그를 켰으면 장면이 열린 동안 무대가 자기 카메라로 씬 위를 덮는다(`Modules/Dialogue.md`).
 - HUD · 글 · 메뉴는 UI Toolkit. 움직이지 않는 카드형 조각(보드 위 유닛 카드)은 UI여도 된다.
 - 월드 오브젝트에 붙는 칸(이름 · 체력 막대 · 누름 자리)은 `Tick`에서 `RuntimePanelUtils.CameraTransformWorldToPanel`로 위치를 맞춘다. 월드 쪽은 데이터 id로 발 위치 · 키를 내주는 static 함수 하나로 연다(안에서 `GameView.Find(id)`).
 - 월드 오브젝트를 누르는 대신 그 위에 투명한 UI 누름 자리를 두면 레이캐스트 · 충돌체가 필요 없다.
@@ -179,8 +183,8 @@
 
 ### 5-2. 설치(단계 2를 시작할 때 한 번)
 
-1. `Kit.uss` → `Assets/MomoiProject/UI/Kit/Kit.uss`. 프로젝트 화면 USS 첫 줄: `@import url("../Kit/Kit.uss");` 프로젝트 색은 `Kit.uss` 맨 위 변수 블록에서 바꾼다(또는 프로젝트 USS에서 같은 이름의 변수를 다시 정한다). 그라데이션 판을 쓰면 `Textures/`도.
-2. `Code/*.cs.txt` 7개 전부 → `Assets/MomoiProject/Code/Client/Kit/<이름>.cs`: `KitPanel`(패널 + 모서리 기하 `KitGeometry`) · `KitOutline` · `KitAccent` · `KitLine`(`KitRule` 나누는 선 · `KitSpark`) · `KitFx` · `KitIcon` · `KitGauge`. 네임스페이스가 `MomoiProject`가 아니면 UXML의 `MomoiProject.Kit…`도 바꾼다.
+1. `Kit.uss` → `Assets/MomoiProject/UI/Kit/Kit.uss`. 프로젝트 화면 USS 첫 줄: `@import url("../Kit/Kit.uss");` 프로젝트 색은 `Kit.uss` 맨 위 변수 블록에서 바꾼다(또는 프로젝트 USS에서 같은 이름의 변수를 다시 정한다).
+2. `Code/*.cs.txt` 전부 → `Assets/MomoiProject/Code/Client/Kit/<이름>.cs`: `KitPanel`(패널 + 모서리 기하 `KitGeometry`) · `KitOutline` · `KitAccent` · `KitLine`(`KitRule` 나누는 선 · `KitSpark`) · `KitFx`(+ 공통 빛 `KitGlow`) · `KitIcon` · `KitGauge` · `KitColor` · `KitHalo` · `KitFade`. 서로 부르므로 일부만 들이지 않는다. 네임스페이스가 `MomoiProject`가 아니면 UXML의 `MomoiProject.Kit…`도 바꾼다.
 3. 테마(`UI/Theme.uss`)의 `--momoi-…` 변수(기본 화면의 색)를 키트 색과 맞춘다(5-5).
 4. 글꼴은 화면 준비(`ScreenSetup.Ensure`)가 저절로 넣는다(3-3).
 
@@ -189,7 +193,9 @@
 | 요소 | 쓰는 것 | 메모 |
 |---|---|---|
 | 글 | `kit-t-display` · `-title` · `-heading` · `-body` · `-small` · `-caption` | 글 단계. 장면 위에 홀로 놓이는 숫자 · 글은 `kit-t-number`(외곽선 · 그림자로 읽히게) |
+| 그림자 두른 글 | `<MomoiProject.KitHalo text="1,280" class="kit-t-display" />` · 코드 `new KitHalo(글)` · `.Text` | 판 없이 장면 · 일러 위에 놓이는 글 · 숫자를 짙은 반투명 그림자로 두른다. 크기 · 굵기 · 색 · 정렬은 이 요소의 클래스를 따른다. 그림자 색 `--kit-halo` · 폭 `--halo-spread`(글 크기 비율). 그림자가 글 크기 × 0.08 + 2.2px씩 위아래로 붙으므로, 높이가 정해진 칸의 숫자(Pretendard 숫자 높이 0.728)는 글 크기 ≤ (칸 높이 − 4.4) ÷ 0.888 |
 | 패널 | `<MomoiProject.KitPanel shape="Round" pattern="Shards" seed="n" class="kit-pn-dark kit-pn-c12">` | `shape` Square · Round · Chamfer · Pill · `pattern` None · Shards(+ `seed` · `pieces`) · 색 `kit-pn-dark · paper · gray · stone · sand` · 조각 세기 `kit-pn-faint` · 기본 · `kit-pn-max` · 모서리 크기 `kit-pn-c*` · 모서리 고르기 `corners="tr bl"` · 모서리마다 `"tr:24 bl:72"`(뒤에 `r` 둥글게 · `c` 자르기) · 선 `line="Inset · Outer · Double"`. 면 색은 `--panel-fill`(`background-color`를 주지 않는다) |
+| 도형 판(패널의 그리는 방법) | KitPanel + USS | 원 `shape="Circle"` · 기울기 `--panel-skew`(px) · 좌우 두 색 `--panel-fill-right` · 선 색을 면의 인접색으로 `--panel-line-auto`(밝기 차) · 겹 선 `--panel-line2` · `--panel-outer` · `--panel-outer2`(각각 `-gap` · `-width`) · 또렷한 그림자 `--panel-shadow` · `-x` · `-y` · 빛 번짐 `--glow: 1`. 견본 `Panels`의 '그리는 방법' 줄 |
 | 버튼 | `<ui:Button class="kit-bt kit-bt--pill kit-bt--black" />` | 모양 `--circle · --pill · --square · --cut · --leaf`(뒤 둘은 면 `kit-bt-face` + 글 `kit-bt-text`) · 색 `--white · --sand · --black · --off` · 아웃라인 `--line` · 글자만 `--text` · 작게 `--small` · 판 맥락 `kit-on-paper · kit-on-dark` |
 | 가로 메뉴 | 막대 `<MomoiProject.KitPanel shape="Pill" pattern="None" class="kit-menu">` + 고른 칸 `kit-menu-on` 안의 `kit-menu-item` | 다른 방식은 견본 `Menus` |
 | 제목 막대 | `<MomoiProject.KitPanel … class="kit-titlebar">` + `kit-titlebar-text` · `-count` | |
@@ -198,6 +204,9 @@
 | 화면 머리 · 목록 | `kit-head-*` · `kit-money-*` · `kit-nav-*` | |
 | 틀 | `kit-frame-*`(틀 + 머리 띠 + 안판) | |
 | 게이지 | `<MomoiProject.KitGauge kind="Line" value="0.7" class="kit-gauge" />` | 5-6 |
+| 그라데이션 판(장식) | `<MomoiProject.KitFade toward="Up" class="kit-fade" />` | 한 색이 한쪽(`toward` Up · Down · Left · Right)으로 옅어지는 판 — HUD 아래 · 패널 뒤 · 글 띠 뒤의 어둠. 그림 파일 없이 그린다. 색 `--fade-color`(알파 = 가장 짙은 곳, 키트 기본 `--kit-shade`) · 옅어지는 구간 `--fade-length`(비율) · 곡선 `--fade-curve` · 옆 변 흐림 `--fade-edge`(px). 자리 · 크기는 화면 USS |
+| 인접색 | `KitColor.Adjacent(색, 밝기 차)` | 같은 계열에서 밝기만 조금 다른 색(+ 밝게 · − 어둡게, 0.1 안팎) — 면 위의 선 · 테두리 · 그늘. 채도를 지키고 색상을 조금 돌려 탁해지지 않는다(Oklab). 패널은 `--panel-line-auto`로 바로 쓴다 |
+| 빛 번짐(장식) | USS `--glow: 1`(+ `--glow-size` · `--glow-strength`) | KitPanel · KitGauge가 읽는다. 포인트 색(밝거나 채도 있는 색 — `KitGlow.IsPoint`) 부분만 번지고 검정 · 회색 면과 글은 번지지 않는다. 다른 요소에 걸 때는 포인트 색 부분만 그린 층에 `KitGlow.Apply(층, 색, 크기, 세기)` — 필터는 자식까지 번지게 한다 |
 | 아이콘 | `<MomoiProject.KitIcon glyph="Close" class="kit-icon" />` | 단색 벡터 — 글 색(`color`)을 따르고 크기는 USS. 샘플 아이콘을 임시로 돌려쓰고, 데이터 칸은 `KitIcon.Fill` |
 | 라인 디자인(장식) | `<MomoiProject.KitOutline layer="Front" … class="kit-outline" />` | 패널을 따라 도는 선 · 끝 장식. 지시가 있을 때 |
 | 선 포인트(장식) | `<MomoiProject.KitAccent kind="BackBox" class="kit-accent" />` | 지시가 있을 때 |

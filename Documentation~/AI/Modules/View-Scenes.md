@@ -10,7 +10,7 @@ HUD · 메뉴 · 팝업(UI Toolkit 화면)은 `Modules/UI-Screens.md`, 그 디�
 - [필수] 완료 콜백 연출은 끝나는 길마다 `done()`을 부른다. 안 부르면 대기열이 제한 시간(기본 30초)까지 멈춘다.
 - 연출 안의 시간은 `GameView.DeltaTime` · `GameView.Wait(초)`로 잰다. `WaitForSeconds` · `Time.deltaTime`은 속도 · 건너뛰기를 따르지 않는다.
 - 구독 · `GameView.Redraw` · `ViewList`는 정리한다(화면 코드는 `Own(…)`, MonoBehaviour는 `OnDisable`/`OnDestroy`에서 `Dispose`). 등록은 씬보다 오래 살아 사라진 오브젝트를 계속 부른다.
-- HUD · 글 · 메뉴 · 떠오르는 숫자는 UI Toolkit, 씬에 놓이는 캐릭터 · 카드 · 상자는 월드 오브젝트(SpriteRenderer 프리팹)다(`Modules/UI-Design.md` 3-8). 다시 그리기 · 연출 대기열 · `Busy`는 두 쪽이 함께 쓴다.
+- HUD · 글 · 메뉴 · 떠오르는 숫자는 UI Toolkit, 씬에 놓이는 캐릭터 · 카드 · 상자는 월드 오브젝트(2D는 SpriteRenderer, 3D는 모델 프리팹 — 한 씬에 섞어도 된다)다(`Modules/UI-Design.md` 3-8). 다시 그리기 · 연출 대기열 · `Busy`는 두 쪽이 함께 쓴다. GBible의 기법 · 틀이 무엇(화면 UI · 2D · 3D)에 닿는지는 9절.
 
 ## 2. 흐름과 시간
 
@@ -241,11 +241,15 @@ public static class WorldPointer
         return picked != null && picked != root && root.Contains(picked);
     }
 
-    public static T Pick<T>(Vector2 screen) where T : Component   // 그 자리의 Collider2D에서 부모 쪽으로 T(2D · 정사영 카메라)
+    // 그 자리에서 맞은 충돌체의 부모 쪽으로 T. 2D(Collider2D)와 3D(Collider)를 함께 보고 카메라에 가까운 것 — 정사영 · 원근 카메라 모두.
+    public static T Pick<T>(Vector2 screen) where T : Component
     {
         var camera = Camera.main;
         if (camera == null || OverScreen(screen)) return null;
-        var hit = Physics2D.OverlapPoint(camera.ScreenToWorldPoint(screen));
+        var ray = camera.ScreenPointToRay(screen);
+        var flat = Physics2D.GetRayIntersection(ray);
+        Component hit = flat.collider;
+        if (Physics.Raycast(ray, out var solid) && (hit == null || solid.distance < flat.distance)) hit = solid.collider;
         return hit != null ? hit.GetComponentInParent<T>() : null;
     }
 }
@@ -489,6 +493,21 @@ public class LoadLevel : GameAction
 
 - 턴제에서 적이 죽는 연출 전에 사라짐 → 적 목록을 `waitForPresentation: false`로 그렸거나 연출을 대기열 밖(`StartCoroutine` · `Play`)에서 틀었다. 실시간이면 사라지는 것이 맞다(7-4).
 - "연출이 30초 안에 끝나지 않아" → `done()`을 부르지 않았다(오브젝트가 먼저 없어졌거나 예외). 원래 긴 연출이면 `Present(step, timeout: 60f)`.
-- 월드의 카드 · 적을 눌러도 아무 일 없음 → 화면을 덮는 감싸개에 `picking-mode="Ignore"`가 빠져 `OverScreen`이 참이거나, 프리팹에 `Collider2D`(3D `Collider`는 `Physics2D`에 잡히지 않는다) · `DataTag`가 없거나, `Busy`라 `GameScreens.Do`가 무시했다.
+- 월드의 카드 · 적을 눌러도 아무 일 없음 → 화면을 덮는 감싸개에 `picking-mode="Ignore"`가 빠져 `OverScreen`이 참이거나, 프리팹에 충돌체(2D `Collider2D` · 3D `Collider`) · `DataTag`가 없거나, `Busy`라 `GameScreens.Do`가 무시했다.
 - 데이터 연결이 아무것도 안 보임 → `key`가 없거나 `path` 중간이 비었다. 이벤트에 Static 속성을 골랐는지도 본다. 글자가 `{value}` 그대로면 `format`에 `value`가 아닌 이름을 적었다.
 - 씬이 연출 뒤에 바뀜 · Undo하니 씬이 바뀜 · 테스트 씬에서 씬이 안 바뀜 → 정상이다(5절).
+
+## 9. 화면 UI · 2D · 3D — 기법이 닿는 대상
+
+2D와 3D를 섞는 프로젝트(3D 장면 위 2D 일러 · 2D 배경 위 3D 모델)도 아래 표로 고른다. 화면 UI는 카메라와 상관없이 맨 위 패널에 그려지므로 어느 장면에서도 같다.
+
+| 대상 | GBible의 기법 · 틀 | 섞어 쓸 때 |
+|---|---|---|
+| 화면 UI(UI Toolkit) | UI 키트 전부(`Templates/UI/` — 패널 · 선 · 게이지 · 아이콘 · 연출 · 인접색 · 빛 번짐 · 그림자 두른 글 · 그라데이션 판) · 기본 화면 · 대화 화면 틀(`Templates/Dialogue/`) · 화면 움직임(`ScreenMotion`) · 겹침 층(`GameScreens.Overlay`) · 떠오르는 숫자(`WorldPopup`) | 월드 자리에 붙는 칸만 카메라를 쓴다 — `RuntimePanelUtils.CameraTransformWorldToPanel`은 정사영 · 원근 카메라 모두 맞다(`Modules/UI-Design.md` 3-8) |
+| 월드 오브젝트(2D · 3D 모두) | 다시 그리기(`GameView.Redraw` · `ViewList` · `Find` · 데이터 연결) · 연출 대기열(`Present` · `Play`) · 월드 상태 · 씬 흐름 · 월드 누르기(`WorldPointer.Pick` — 2D · 3D 충돌체 중 가까운 것) · 레벨 읽기(7-6) | 2D 스프라이트와 3D 모델이 같은 데이터 id 규칙(`DataTag`)을 쓴다 |
+| 2D 스프라이트 | 대화 무대(`StoryStage` — 원근 카메라 앞에 스프라이트를 깊이로 늘어놓는다) · 무대 초점 흐림 셰이더(`GBibleStageBlur`) · 임시 그림(`AssetRequests.Sprite`) · 스파인(`Modules/Testing-Assets.md` 8절) | 대화 무대는 자기 카메라로 씬 위를 덮으므로 씬이 3D여도 그대로 쓴다 |
+| 3D 지형 · 3D 모델 | 3D 필드 키트(`Templates/Field3D/` — 타일 지도에서 세우는 로우폴리 지형 · 붓 자국 · 물 · 전장의 안개 · 원형 투과, 기법은 `Modules/Field-3D.md`). 3D 모델 셰이더(툰 등)의 틀은 없다 | 3D 배경 위에 2D 스프라이트를 세우는 필드는 같은 키트(스프라이트 눕히기 · 2D 요소의 그림자). 그 밖의 3D 모델은 위의 월드 오브젝트 · 화면 UI 기법을 그대로 쓴다 |
+| 카메라 화면 전체 | 무대 화면 보정 자리(`StageLook.NewGrade` — 프로젝트가 건다) | URP 포스트 처리(볼륨 · 블룸)는 월드 카메라에만 닿고 화면 UI에는 닿지 않는다 — 화면 UI의 빛은 `KitGlow` |
+| 데이터(그림 없음) | 선택 요소 틀(`Templates/Elements/` — 능력 · 패시브 · 상태) · 명세서 · 결정 기록 양식 | — |
+
+- 렌더 파이프라인은 URP다(`Modules/Setup.md` 2절). 셰이더는 URP 셰이더 라이브러리(`Packages/com.unity.render-pipelines.universal/ShaderLibrary/…`)로 쓴다.

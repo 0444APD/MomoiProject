@@ -8,7 +8,7 @@
 //           --gauge-track · --gauge-loss · --gauge-gain) → 기본. 뒷 게이지 색은 비우면 게이지 색에서 만든다(줄 때 = 더 밝게, 찰 때 = 더 어둡게).
 //           그라데이션(gradient): Along = 0~100 자리에 색을 고정(차는 만큼 드러남) · ByValue = 게이지 전체가 지금 값의 색(예: 체력이 줄면 초록 → 빨강).
 //           색 지점은 color → end-color 둘, 또는 stops="0:#C86058, 50:#E0C060, 100:#78B070"(0~100 또는 0~1), 코드에서는 Gradient(Unity Gradient).
-//           glow = 빛 번짐(지금 값 끝의 색으로).
+//           glow = 빛 번짐(지금 값 끝의 색으로). USS --glow: 1이면 키트 공통 빛(KitGlow.Apply — 크기 · 짙기가 패널 등 다른 요소와 같다).
 //   움직임: 메인 게이지 뒤에 뒷 게이지 하나.
 //           줄 때 — Drop(값): 메인이 바로 깎이고 밝은 뒷 게이지가 남는다 → Follow(): 뒷 게이지가 따라 준다(Drop의 follow가 참이면 followDelay 뒤 저절로).
 //           찰 때 — Raise(값): 어두운 뒷 게이지가 먼저 뜬다 → FillUp(): 메인이 차오른다(Raise의 fill이 참이면 fillDelay 뒤 저절로).
@@ -63,6 +63,8 @@ namespace MomoiProject
         float _shakeTime = -1f, _shakePower;            // 타격: 흔들림(0 이상이면)
         int _segments, _units = 5;
         bool _fromRight, _glow;
+        bool _ussGlow;                                   // USS --glow(키트 공통 빛)
+        float _ussGlowSize, _ussGlowStrength;
         Coloring _gradient;
         string _stops = "";
         Gradient _custom, _built;
@@ -152,6 +154,8 @@ namespace MomoiProject
                 _ussGain = s.TryGetValue(GainProperty, out c) ? c : (Color?)null;
                 if (s.TryGetValue(TickProperty, out c)) _tickColor = c;
                 if (s.TryGetValue(PreviewProperty, out c)) _previewColor = c;
+                _ussGlow = KitGlow.Read(s, out _ussGlowSize, out _ussGlowStrength);
+                _glowColor = Color.clear;
                 _built = null;
                 Glow();
                 Repaint();
@@ -435,17 +439,24 @@ namespace MomoiProject
             _glowLayer?.MarkDirtyRepaint();
             _fillLayer?.MarkDirtyRepaint();
             _overLayer?.MarkDirtyRepaint();
-            if (_glow && _gradient != Coloring.None) Glow();   // 값에 따라 빛 색이 바뀐다
+            if (Glowing && _gradient != Coloring.None) Glow();   // 값에 따라 빛 색이 바뀐다
         }
+
+        bool Glowing => _glow || _ussGlow;
 
         // 빛 번짐: 메인 게이지 아래의 단색 층에만, 지금 값 끝의 색으로(색이 바뀔 때만 다시 건다).
         void Glow()
         {
             if (_glowLayer == null) return;
-            if (!_glow) { _glowLayer.style.filter = StyleKeyword.Null; _glowColor = Color.clear; return; }
+            if (!Glowing) { _glowLayer.style.filter = StyleKeyword.Null; _glowColor = Color.clear; return; }
             var light = Current;
             if (_glowColor.a > 0f && Mathf.Abs(light.r - _glowColor.r) + Mathf.Abs(light.g - _glowColor.g) + Mathf.Abs(light.b - _glowColor.b) < 0.01f) return;
             _glowColor = light;
+            if (_ussGlow)
+            {
+                KitGlow.Apply(_glowLayer, light, _ussGlowSize, _ussGlowStrength);
+                return;
+            }
             var shadow = new FilterFunction(FilterFunctionType.DropShadow);
             shadow.AddParameter(new FilterParameter(0f));
             shadow.AddParameter(new FilterParameter(0f));
@@ -478,7 +489,7 @@ namespace MomoiProject
 
         void DrawGlow(MeshGenerationContext context)
         {
-            if (!_glow || !Ready(out var size) || _main <= 0f) return;
+            if (!Glowing || !Ready(out var size) || _main <= 0f) return;
             Range(context.painter2D, size, 0f, _main, Current);
         }
 

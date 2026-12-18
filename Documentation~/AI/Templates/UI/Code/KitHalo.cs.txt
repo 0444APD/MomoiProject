@@ -1,0 +1,81 @@
+// GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitHalo.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitHalo도).
+// UI 템플릿 — 그림자 두른 글(대상: 화면 UI. 판 없이 장면 위에 놓이는 글 — 장면이 2D든 3D든 같다): 글자 둘레를 짙은 반투명 그림자로 두른다.
+//   외곽선처럼 붙어 있지만 칼같이 끊기지 않는다.
+//   뒤 겹(kit-halo-back) = 같은 글을 짙은 색 · 외곽선으로 부풀려 가운데 + 여덟 방향으로 글 크기 × --halo-spread(기본 0.08, 최소 1px)만큼 밀어 찍은 묶음.
+//   묶음 전체에 반투명 · 아주 약한 흐림을 한 번에 건다(USS filter: opacity · blur — 묶음째 섞어 겹친 곳이 더 짙어지지 않는다).
+//   맨 위 글(kit-halo-face)에는 외곽선을 주지 않는다(외곽선은 글자 안쪽도 깎아 글이 얇아 보인다).
+//   크기 · 굵기 · 색 · 정렬은 이 요소에 준 클래스를 모든 겹이 물려받는다. 그림자 색(--kit-halo) · 짙기 · 흐림은 Kit.uss의 kit-halo-*.
+// UXML: <MomoiProject.KitHalo text="12 / 30" class="kit-t-body" /> · 코드: halo.Text = "…";
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace MomoiProject
+{
+    [UxmlElement]
+    public partial class KitHalo : VisualElement
+    {
+        static readonly CustomStyleProperty<float> SpreadProperty = new CustomStyleProperty<float>("--halo-spread");
+        static readonly Vector2[] Directions =
+        {
+            Vector2.zero, Vector2.right, Vector2.left, Vector2.up, Vector2.down,
+            new Vector2(0.71f, 0.71f), new Vector2(-0.71f, 0.71f), new Vector2(0.71f, -0.71f), new Vector2(-0.71f, -0.71f),
+        };
+
+        readonly Label[] _stamps = new Label[Directions.Length];
+        readonly Label _face;
+        float _spreadRatio = 0.08f;
+        float _spread = -1f;
+
+        [UxmlAttribute] public string text { get => _face.text; set => Text = value; }
+
+        public string Text
+        {
+            get => _face.text;
+            set
+            {
+                var shown = value ?? "";
+                foreach (var stamp in _stamps) stamp.text = shown;
+                _face.text = shown;
+            }
+        }
+
+        public KitHalo() : this("") { }
+
+        public KitHalo(string text)
+        {
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("kit-halo");
+            var back = new VisualElement { pickingMode = PickingMode.Ignore };
+            back.AddToClassList("kit-halo-back");
+            Add(back);
+            for (var i = 0; i < _stamps.Length; i++) _stamps[i] = Layer(back, "kit-halo-stamp");
+            _face = Layer(this, "kit-halo-face");
+            Text = text;
+            RegisterCallback<CustomStyleResolvedEvent>(e =>
+            {
+                _spreadRatio = e.customStyle.TryGetValue(SpreadProperty, out var spread) ? spread : 0.08f;
+                _spread = -1f;
+                Place();
+            });
+            RegisterCallback<GeometryChangedEvent>(_ => Place());
+        }
+
+        static Label Layer(VisualElement parent, string className)
+        {
+            var label = new Label { pickingMode = PickingMode.Ignore };
+            label.AddToClassList(className);
+            parent.Add(label);
+            return label;
+        }
+
+        // 글 크기가 정해지면 찍는 자리를 그 크기에 맞춘다.
+        void Place()
+        {
+            var spread = Mathf.Max(1f, resolvedStyle.fontSize * _spreadRatio);
+            if (Mathf.Abs(spread - _spread) < 0.01f) return;
+            _spread = spread;
+            for (var i = 0; i < _stamps.Length; i++)
+                _stamps[i].style.translate = new Translate(Directions[i].x * spread, Directions[i].y * spread);
+        }
+    }
+}

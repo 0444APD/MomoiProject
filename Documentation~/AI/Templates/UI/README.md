@@ -9,6 +9,8 @@
 | 폴더 · 파일 | 무엇 |
 |---|---|
 | `Kit.uss` | 키트 모양. 맨 위 변수 블록(`--kit-…`)이 프로젝트 색 |
-| `Code/*.cs.txt` | `KitPanel` · `KitOutline` · `KitAccent` · `KitLine` · `KitFx` · `KitIcon` · `KitGauge` — 7개를 모두 들인다 |
+| `Code/*.cs.txt` | `KitPanel` · `KitOutline` · `KitAccent` · `KitLine` · `KitFx` · `KitIcon` · `KitGauge` · `KitColor` · `KitHalo` · `KitFade` — 모두 들인다 |
 | `Samples/` | 보고 베끼는 견본 화면(UXML) · 견본 코드(`*Sample.cs.txt`) · 견본 전용 모양 `Samples.uss` |
-| `Textures/` | 그라데이션 판용 그림(`gradient_up.png`) |
+| `Textures/` | 대화 화면 틀(`../Dialogue/`)의 글 띠 그림(`gradient_up.png`). 키트의 그라데이션 판은 그림 없이 `KitFade` |
+
+키트는 전부 화면 UI(UI Toolkit)다 — 장면이 2D든 3D든 같게 놓인다. GBible 기법 · 틀이 무엇(화면 UI · 2D · 3D)에 닿는지는 `../../Modules/View-Scenes.md` 9절.

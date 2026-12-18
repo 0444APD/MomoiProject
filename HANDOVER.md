@@ -27,7 +27,7 @@ GBible을 이어서 개발하는 사람(또는 AI 협업자)이 처음 여는 �
 
 ## 3. 지금 상태
 
-- **버전 0.10.1**(2026-12-16). 원격 `https://github.com/0444APD/MomoiProject`, 작업 브랜치 `rebuild`, 배포 브랜치 `master`(브랜치 · 푸시 규칙은 `LibraryDev.md` 2절).
+- **버전 0.11.0**(2026-12-18). 원격 `https://github.com/0444APD/MomoiProject`, 작업 브랜치 `rebuild`, 배포 브랜치 `master`(브랜치 · 푸시 규칙은 `LibraryDev.md` 2절).
 - **갖춘 것(요약)**: 엔진 독립 코어(행동 처리기 · 플레이어 데이터 저장소 · Undo · 판 저장 · 시드 난수 · 게임 시계 · Journal) · DB(원형 정의, 항목당 에셋, Ctrl+S 일괄 쓰기, 구조 잠금 `EditorPolicy`, AI의 DB 반영 스크립트 `[DbSeed]`) · 조건 · 결과 Block과 패시브 효과 · 상태 효과 · 보정 · 가중치 표 · 밸런싱 값 · 다국어(ICU 문장 틀 · 조사) · 화면(`GameView` 연출 대기열 · `GameScreens` · 데이터 연결) · 씬 흐름 · 세이브 슬롯 · 설정 · 오디오 · 테스트 씬과 테스트 상황 · 모니터 · AI 요청 파일(`RunTests.request` · `Play.request`) · 멀티(매칭큐 · 사설 호스트 · 시험 모드, 가짜 구현까지) · 선택 모듈(다이얼로그 · 인벤토리 · 입력 · Steam) · UI 키트(`Documentation~/AI/Templates/UI/`) · 기본 글꼴 Pretendard. 각각의 규칙은 `AI/Modules/`.
 - **AI 문서 구조**(2026-12 리뉴얼): `Documentation~/AI/` 아래 `Index.md`(상시) · `Start/`(진행 흐름 · 흡수 · 시스템 · 화면 · 명세서) · `Maintain/`(요청 · 변경 · GBible 업데이트 · 라이브러리 개발) · `Modules/`(기능별) · `Templates/`(CLAUDE 칸 · 스킬 · 결정 기록 · 명세서 · 요소 · UI). 옛 문서(ProjectFlow · 관례 · NamingGuide · Manual · BuildGuide · Architecture · Review · ManualMap · DryRuns 등)의 내용은 여기로 옮겼다.
 - **마지막 검증 기록**: 게임 프로젝트 아스트라에(macOS, Unity 6000.6.12f1)에서 GBible 테스트 · 다이얼로그 테스트 모두 통과(2026-12-13 — 요청 파일 `RunTests.request` `all`). 검증 절차는 `LibraryDev.md` 4절(Windows PowerShell — macOS에서는 아직 쓸 수 없다).
@@ -40,7 +40,8 @@ GBible을 이어서 개발하는 사람(또는 AI 협업자)이 처음 여는 �
    - HUD · 거점 · 이벤트 견본은 만들지 않는다(디자인 규칙 + 키트 부품 조합으로 프로젝트에서 짠다).
 2. **연출 기능을 바로 쓸 수 있게**(옛 안건 12): 핵심은 UI 애니메이션 — UI 쪽 빛 · 펑은 키트로 옮겼다(`KitFx` · `KitSheen` · `KitGlow`, 견본 `Samples/Effects.uxml`).
    - 남은 것: 셰이더(UI · 인게임) · 스파인(캐릭터 연출 · 모션) · 파티클(스킬 이펙트) · 포스트 프로세싱(색감 · 빛)은 알아 두기만 — 쓸 때 곧바로 쓸 수 있게 준비하는 것이 목표. 패키지 들이기는 내려받기라 먼저 묻는다.
-   - URP 포스트(블룸)는 월드 카메라에만 닿고 UI Toolkit 화면에는 닿지 않는다 — UI의 빛은 필터로. 검 실루엣 `KitGlyph`는 실험실에만.
+   - GBible은 URP를 전제한다(0.10.0). URP 포스트(블룸)는 월드 카메라에만 닿고 UI Toolkit 화면에는 닿지 않는다 — UI의 빛은 필터로(`KitGlow`). 검 실루엣 `KitGlyph`는 실험실에만.
+   - 프로젝트에서 만든 시각 효과 가운데 모양을 뺀 기법은 틀로 넣을지 묻는다(`AI/Modules/UI-Design.md` 2-1). 아스트라에에서 물어 둔 것: 얼굴 초상 · 카드 안쪽 그늘 · 툰 셰이더 · 발밑 그림자 · 화면 색 · 꺾인 곳 선 · 인물 스프라이트 · 배경 빛 · 무대 → UI 칸.
 3. **멀티 실제 서비스 어댑터**(옛 안건 5 — 계정이 생긴 뒤): FlexMatch(`INetMatchmaker`) · PostgreSQL/Redis(`INetPlayerStore`) · AWS 배포 · Steam 퍼블리셔 키(`SteamWebAuthenticator`) · 부분 유료화(팔 상품이 생기면 — 결제 확인 자리 + `ISteamMicroTxnSandbox`로 시험). 붙일 때 Steamworks · FlexMatch 최신 공식 문서로 다시 확인한다.
    - 정한 인프라: 매칭 = FlexMatch 단독, 저장 = RDS(PostgreSQL) + Redis, 인증 = Steam 티켓 → Steam Web API → 세션 토큰, 퍼블리셔 키는 서버에만. 출시 때 NAT는 두지 않는다(서버 9대쯤 또는 보안 감사 때 바꾼다 — 코드 변경 없음).
 4. **다이얼로그 시트 규격 확정** — 맨 마지막(개발자). 정하면 `StorySheetRows`(다이얼로그 시스템의 `ITextSheetSource`)만 바꾼다.

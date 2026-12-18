@@ -7,6 +7,9 @@
 //     · 묶음: PopIn(튀어 오름) · Reward(펑 — 튀어 오름 + 고리 + 불티 + 한 번 빛남) · Reveal(희귀 공개 — 빛살 + 떠오르는 불티 + 빛난 채)
 //             · Buff(자체 발광 아이콘이 떠올라 사라짐 — 가운데에 peak 콜백) · NumberPop(수치 펑) · Tap(누른 자리 팡).
 //   KitGlow: 빛 번짐 — Set(한 겹) · Neon(두 겹: 가까운 빛 진하게 + 넓은 번짐 옅게 = 자체 발광) · Flash(확 빛났다 잦아듦) · Pulse(숨쉬기) · Clear.
+//     늘 켜 두는 공통 빛: USS --glow: 1(KitPanel · KitGauge가 읽는다 — 크기 --glow-size px · 짙기 --glow-strength 0 ~ 1, 비우면 Size · Strength라 모든 요소가 같은 빛).
+//     빛나는 것은 포인트 색(밝은 색 · 채도 있는 색 — IsPoint)뿐이고 검정 · 회색 바탕은 빛나지 않는다. 필터는 요소의 그림 전체(자식 포함)에 걸리므로
+//     요소는 포인트 색 부분만 따로 그린 층에 Apply로 건다. 글에는 빛을 주지 않는다(글은 KitHalo). URP 블룸은 UI Toolkit 화면에 닿지 않는다 — UI의 빛은 이것으로.
 //   KitSheen: 훑는 빛(카드 안에 class="kit-sheen"으로 깔고 Play — 카드에 overflow: hidden). 색 --sheen-color.
 //   KitTween: 연출의 시간 흐름 — Run(owner, 초, t => …, 끝, 느리게).
 // 패널 자체는 매트 · 플랫 그대로 — 빛 · 파티클은 순간 연출에만(UI-Design). 메시는 시계 방향 삼각형만 그려진다.
@@ -442,6 +445,58 @@ namespace MomoiProject
     // 빛 번짐(자체 발광처럼): 요소에 filter drop-shadow(어긋남 0 · 흐림 · 빛 색)를 건다 — 요소 모양(그림 · 글 · 아이콘) 그대로 둘레가 빛난다.
     public static class KitGlow
     {
+        // 늘 켜 두는 공통 빛(USS --glow)의 기본 크기(px) · 짙기.
+        public const float Size = 20f;
+        public const float Strength = 0.14f;
+
+        public static readonly CustomStyleProperty<float> OnProperty = new CustomStyleProperty<float>("--glow");
+        public static readonly CustomStyleProperty<float> SizeProperty = new CustomStyleProperty<float>("--glow-size");
+        public static readonly CustomStyleProperty<float> StrengthProperty = new CustomStyleProperty<float>("--glow-strength");
+
+        public static float Brightness(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+
+        // 포인트 색인가: 밝거나(밝기 0.6 이상) 채도가 있고 너무 어둡지 않다(채도 0.3 이상 · 명도 0.35 이상).
+        public static bool IsPoint(Color c)
+        {
+            if (c.a <= 0f) return false;
+            if (Brightness(c) >= 0.6f) return true;
+            Color.RGBToHSV(c, out _, out var saturation, out var value);
+            return saturation >= 0.3f && value >= 0.35f;
+        }
+
+        // 포인트 색 가운데 가장 밝은 것(없으면 투명).
+        public static Color Brightest(params Color[] colors)
+        {
+            var best = Color.clear;
+            foreach (var color in colors)
+                if (IsPoint(color) && (best.a <= 0f || Brightness(color) > Brightness(best)))
+                    best = color;
+            return best;
+        }
+
+        // USS에서 공통 빛 설정을 읽는다(--glow가 없거나 0이면 거짓).
+        public static bool Read(ICustomStyle style, out float size, out float strength)
+        {
+            size = style.TryGetValue(SizeProperty, out var s) ? s : Size;
+            strength = style.TryGetValue(StrengthProperty, out var k) ? k : Strength;
+            return style.TryGetValue(OnProperty, out var on) && on > 0.5f;
+        }
+
+        // 공통 빛을 건다: 좁은 심 + 넓은 번짐(size · strength가 0 이하이거나 색이 없으면 걷는다).
+        public static void Apply(VisualElement e, Color color, float size, float strength)
+        {
+            if (size <= 0f || strength <= 0f || color.a <= 0f)
+            {
+                Clear(e);
+                return;
+            }
+            e.style.filter = new StyleList<FilterFunction>(new List<FilterFunction>
+            {
+                Shadow(new Color(color.r, color.g, color.b, Mathf.Clamp01(strength)), Mathf.Max(0.5f, size * 0.25f)),
+                Shadow(new Color(color.r, color.g, color.b, Mathf.Clamp01(strength * 0.7f)), Mathf.Max(0.5f, size)),
+            });
+        }
+
         static FilterFunction Shadow(Color color, float blur)
         {
             var f = new FilterFunction(FilterFunctionType.DropShadow);
