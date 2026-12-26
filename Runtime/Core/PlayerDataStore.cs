@@ -26,7 +26,7 @@ namespace GBible
         Server,
     }
 
-    // 타입이 붙은 플레이어 데이터 키. DB 창에서 이름을 지은 키는 코드 생성(GameIds)으로 이 형태로 제공된다.
+    // 타입이 붙은 플레이어 데이터 키. DB에서 이름을 지은 키는 코드 생성(GameIds)으로 이 형태로 제공된다.
     // 문자열 키 대신 쓰면 값의 타입이 컴파일 단계에서 맞춰지고 오타가 날 수 없다.
     public readonly struct PlayerDataKey<T>
     {
@@ -112,7 +112,7 @@ namespace GBible
     // 데이터 값(클래스)은 Mirror가 사본을 들고 있다가 Sync할 때(행동 끝·Modify 끝·프레임 끝) 바뀐 곳을 경로로 기록한다
     // (예: units[3].hp 30 → 20). 행동 안이면 그 변경(ChangeSet)이 Undo 단위에 들어가고, Synced로 알려 네트워크가 보낼 수 있다.
     // 비교 코드가 없는 형식([Serializable]이 없는 클래스 등)은 예전 방식(리플렉션 비교)으로 다룬다.
-    public sealed class PlayerDataStore : IInspectable
+    public sealed class PlayerDataStore
     {
         sealed class Slot
         {
@@ -170,7 +170,6 @@ namespace GBible
             _journal = journal ?? throw new ArgumentNullException(nameof(journal));
         }
 
-        public string InspectName => "플레이어 데이터";
         // Undo할 수 있는 행동 수와 목록(오래된 것부터).
         public int HistoryCount => _history.Count;
         public IReadOnlyList<Transaction> History => _history;
@@ -206,7 +205,7 @@ namespace GBible
             return Get<T>(key);
         }
 
-        // 타입을 지정해 등록한다(DB 창의 플레이어 데이터가 이 경로로 등록된다).
+        // 타입을 지정해 등록한다(DB의 플레이어 데이터가 이 경로로 등록된다).
         // 클래스·컬렉션인데 기본값이 없으면 기본 생성자로 만든다.
         public void DefineOfType(string key, DataZone zone, Type type, object defaultValue, string label = null)
         {
@@ -1858,30 +1857,6 @@ namespace GBible
             }
         }
 
-        // ── 관찰 ───────────────────────────────────────────────
-
-        public void Inspect(InspectNode root)
-        {
-            var groups = new SortedDictionary<string, InspectNode>(StringComparer.Ordinal);
-            foreach (var pair in _slots)
-            {
-                var prefix = IdRules.GroupOf(pair.Key);
-                if (!groups.TryGetValue(prefix, out var group))
-                {
-                    group = new InspectNode(prefix);
-                    groups.Add(prefix, group);
-                }
-                var slot = pair.Value;
-                // 데이터 값은 글자 한 칸으로 고칠 수 없으므로 편집 키를 넘기지 않는다.
-                var node = group.Add(slot.Label, Format(slot.Value), slot.DataType == null ? pair.Key : null);
-                node.Tag = ZoneName(slot.Zone);
-                if (slot.DataType != null) node.DataKey = pair.Key;
-                node.Note = TypeText(slot);
-            }
-            foreach (var group in groups.Values) root.Children.Add(group);
-            root.Add("Undo할 수 있는 행동", _history.Count.ToString(CultureInfo.InvariantCulture));
-        }
-
         // ── 도우미 ─────────────────────────────────────────────
 
         Slot GetSlot(string key)
@@ -1892,7 +1867,7 @@ namespace GBible
                 throw new InvalidOperationException($"[MomoiProject] 플레이어마다 키 '{key.Substring(0, colon)}'의 플레이어 {key.Substring(colon + 1)} 몫이 아직 없습니다. 몫은 플레이어가 들어올 때 생깁니다 — " +
                     "들어오기 전에 도는 곳(매칭 방의 새 판 행동)에서는 쓰지 않습니다. 시스템 행동 · 서버 쪽 코드(RoomReady · PlayerJoined)는 지금 플레이어가 없으므로 몫을 적어 씁니다: " +
                     $"PlayerDataStore.KeyFor(\"{key.Substring(0, colon)}\", 번호) · KeysOfAllPlayers.");
-            throw new InvalidOperationException($"[MomoiProject] 정의되지 않은 플레이어 데이터 '{key}'입니다. DB 창의 플레이어 데이터에 등록하거나 Define으로 먼저 등록하세요.");
+            throw new InvalidOperationException($"[MomoiProject] 정의되지 않은 플레이어 데이터 '{key}'입니다. DB의 플레이어 데이터에 등록하거나 Define으로 먼저 등록하세요.");
         }
 
         static string ZoneName(DataZone zone) => zone == DataZone.Meta ? "메타" : "세션";

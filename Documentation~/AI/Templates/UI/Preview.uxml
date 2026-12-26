@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- GBible UI 키트 미리보기 판(UI-Kit 2절). 고르는 요소의 후보를 여기에 놓고 찍어 보인다 — 고른 뒤에는 비운다. 실제 화면이 아니다.
+         바탕 셋: 흰 바탕 · 짙은 바탕(kit-dark) · 장면(그림을 깔 자리 — preview-scene의 background-image). 쓰지 않는 바탕은 지우고 하나를 크게 써도 된다. -->
+    <MomoiProject.KitPanel shape="Square" class="kit-fill kit-bg" style="flex-direction: row;">
+        <ui:VisualElement class="kit-grow" style="flex-basis: 0; padding: 48px; justify-content: center; align-items: center;">
+            <ui:Button text="흰 바탕" class="kit-bt kit-bt--primary" />
+        </ui:VisualElement>
+        <ui:VisualElement class="kit-grow kit-dark" style="flex-basis: 0; padding: 48px; justify-content: center; align-items: center; background-color: rgb(28, 30, 38);">
+            <ui:Button text="짙은 바탕" class="kit-bt kit-bt--primary" />
+        </ui:VisualElement>
+        <ui:VisualElement name="preview-scene" class="kit-grow kit-dark" style="flex-basis: 0; padding: 48px; justify-content: center; align-items: center; background-color: rgb(86, 116, 142);">
+            <MomoiProject.KitHalo text="장면 위 글 1,280" class="kit-t-heading" />
+        </ui:VisualElement>
+    </MomoiProject.KitPanel>
+</ui:UXML>

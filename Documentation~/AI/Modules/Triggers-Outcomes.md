@@ -25,7 +25,7 @@ Game.Intercept ─┘    논리: && AND · || OR · ! NOT · 괄호             
 | 사용 기능 = 아이템 사용 (`Usable.when`, 기본 `사용`) | 사용 · 조건 충족 | 대상에게 효과 · 플레이어 데이터에 주기 · 코딩한 결과 | `then`(ID = 인스턴스 ID) |
 | 상태 효과 (`StatusData.trigger`, 걸려 있는 동안) | 이벤트 받기 · 조건 충족 · 행동 직전 이벤트 | `outcomes` 전부. `onApply`·`onExpire`는 대상에게 효과 · 플레이어 데이터에 주기 · 코딩한 결과 · 이벤트 쏘기 | `outcomes`만 |
 | 패시브 효과 (`PassiveData.trigger`, 발동. `rules` 줄도 같다) | 이벤트 받기 · 조건 충족 · 행동 직전 이벤트(사용은 발동 안 함). `modifierWhen`은 조건 충족만 | 전부(행동 직전 이벤트 고치기 포함) | `outcomes`만(`rules` 줄은 아님) |
-| 개발 명령 (DB › 개발 › 개발 명령) | 없음(모니터 › 명령 탭 버튼) | 전부 | 결과 |
+| 개발 명령 (DB › 개발 명령) | 없음(통합 모니터 › 명령) | 전부 | 결과 |
 | 프로젝트 기능(퀘스트 등) | 필드의 `[TriggerSlot]` | 필드의 `[OutcomeSlot]` | 등록 코드가 `BoundOutcomes`를 볼 때만 |
 
 - 상태 효과는 걸린 대상마다, 패시브 효과는 가진 쪽마다 결과가 돈다('놓인 것마다'면 목록의 요소마다, 목록 순서로 — 6-1).
@@ -34,7 +34,7 @@ Game.Intercept ─┘    논리: && AND · || OR · ! NOT · 괄호             
 
 ### 1-2. 누가 무엇으로 만드나
 
-- 트리거·결과 칸의 Block 더하기·빼기는 구조라 DB에서 잠겨 있다. AI가 DB 반영 스크립트(`Modules/Core.md`)로 형식(`EventTrigger`·`PlayerDataReward`·`TargetedOutcome` …)을 넣고, 개발자는 문장 안의 값(숫자·고르는 값·참조)만 바꾼다.
+- 트리거·결과 칸의 Block 더하기·빼기는 구조라 DB에서 잠겨 있다. AI가 DB 반영 스크립트(`Modules/DB-Editor.md` 5절)로 형식(`EventTrigger`·`PlayerDataReward`·`TargetedOutcome` …)을 넣고, 개발자는 문장 안의 값(숫자·고르는 값·참조)만 바꾼다.
 - 만드는 순서: ① DB Block 조합 → ② 재사용 Block 추가(조건·결과·효과·대상) → ③ 그 항목 전용 `[BindTo]`(8절) → ④ 중간층(규칙 함수·행동 직전 이벤트) 확장.
 - 매번 일어나는 게임 규칙("모든 처치에 경험치")은 그 행동 코드에 바로 쓴다. 트리거·결과는 데이터로 고르고 바꿀 단위(도전과제·퀘스트·아이템·액티브 효과)에 쓴다.
 - **핵심 동사의 값**(규칙 함수가 행동 직전 이벤트를 거쳐 바꾸는 값 — 피해·회복·호감도·획득 …)은 '플레이어 데이터에 주기'·'필드 바꾸기'로 바로 고치지 않는다(기믹 — 두 배·막기·반응 — 이 붙지 않는다). 그 규칙 함수를 부르는 코딩한 결과(7-8)나 `[BindTo]`를 만든다.
@@ -51,7 +51,7 @@ Game.Intercept ─┘    논리: && AND · || OR · ! NOT · 괄호             
 ### 3-1. 정의
 
 ```csharp
-[GameEvent("유닛 처치")]                  // 인자 = 표시 이름(생략하면 클래스 이름). class·struct 모두. 기반 클래스 없음
+[GameEvent("유닛 처치")]                  // 인자 = 표시 이름(생략하면 클래스 이름). class로 만든다(구조체는 멀티에서 보낼 수 없다). 기반 클래스 없음
 public class UnitKilled : IDescribable   // IDescribable은 선택
 {
     public string killerId, victimId;     // 객체 대신 id
@@ -64,14 +64,14 @@ public class UnitKilled : IDescribable   // IDescribable은 선택
 
 - 두는 곳 `Assets/MomoiProject/Code/Rules/Events/Events.cs`. 이름은 과거형(`TurnEnded`). 다른 기능이 반응할 만한 일(처치·획득·턴 끝·판 끝)은 모두 이벤트로 쏜다.
 - 에디터·조건이 읽는 것은 public 필드와 읽을 수 있는 public 속성(인덱서 제외)이다. 조건·기록에 쓸 값은 이벤트 필드로 둔다. 객체 대신 **id**를 넣는다(이벤트 필드에는 행동처럼 id 변환이 없다).
-- 모니터의 이벤트 호출·**트리거로 달성**이 쏘려면 매개변수 없는 생성자가 있어야 한다(구조체는 늘 된다).
+- 통합 모니터의 `이벤트 일으키기`·`도전과제 조건 채우기`이 쏘려면 매개변수 없는 생성자가 있어야 한다.
 - 멀티: `[GameEvent("…", ServerOnly = true)]`는 클라이언트에 보내지 않는다. 숨길 이벤트는 `IOwnedEvent`(`int Owner` — 그 플레이어에게만, 0이면 모두).
 
 ### 3-2. 쏘기
 
 - `session.Events.Publish<T>(evt)` — 그 자리에서 받는 쪽을 모두 부른 뒤 돌아온다(대기열 없음 — 다음 줄에서 로그는 이미 올라 있다). `null`이면 `ArgumentNullException`. 버스는 Block·행동 안 `Game.Events`, 씬 코드 `GBibleRuntime.Game.Events`.
 - `PublishObject(object)` — 형식을 실행 중에만 알 때. 받는 쪽은 실제 형식으로 고른다.
-- `session.SimulateEvents(이벤트들, 이유)` — 행동 하나 안에서 차례로 쏜다(Undo 가능, 모니터 이벤트 호출과 같은 길).
+- `session.SimulateEvents(이벤트들, 이유)` — 행동 하나 안에서 차례로 쏜다(Undo 가능, 통합 모니터에서 일으킴과 같은 길).
 
 ### 3-3. 받기 — `SubscribeAfterAction`(연출) · `Subscribe`(규칙)
 
@@ -80,6 +80,7 @@ public class UnitKilled : IDescribable   // IDescribable은 선택
 | 받는 때 | 행동 안 이벤트: 바깥 행동이 **성공한 뒤** 쏜 순서대로. 행동 밖: 바로 | 쏜 자리에서 바로(행동 안일 수 있다) |
 | 실패한 행동의 이벤트 | 오지 않는다 | 이미 받았다(값은 취소, 연출은 나감) |
 | 받는 함수가 던지면 | 기록만, 다른 받는 쪽은 계속 | 행동 안: **그 행동 전체가 실패·취소**. 행동 밖: 기록만 |
+| 멀티 클라이언트 | 온다 | 불리지 않는다 |
 | 쓰는 곳 | 화면 연출·UI | 규칙(값을 바꾸는 쪽) |
 
 ```csharp
@@ -110,9 +111,9 @@ void OnDisable() => _onKill?.Dispose();   // 씬 오브젝트는 꼭 Dispose(세
 
 ### 3-5. 에디터에서
 
-- **DB › 이벤트** 탭은 `[GameEvent]` 클래스를 폴더별로 보인다(읽기 전용). 플러그인·패키지 폴더의 이벤트는 빠진다 — 보이지 않으면 `ProjectSettings/MomoiProject/ProjectCode.json`에 폴더·네임스페이스를 더한다(AI).
-- **모니터 › 이벤트**("이벤트 호출")로 값을 채워 횟수만큼 쏜다. 행동 하나("[테스트] … — 모니터 이벤트 호출")로 기록되고 Undo된다(도전과제 달성·보상은 남는다). 버튼으로 두려면 개발 명령의 결과에 **이벤트 쏘기**(7-6).
-- **모니터 › 타임라인**에서 이벤트 줄을 펼치면 원인이 된 변화(로그 증가 → 달성 → 보상)가 이어진다.
+- 통합 모니터의 `이벤트 일으키기`와 이벤트를 고르는 칸에는 프로젝트와 GBible의 `[GameEvent]` 클래스만 나온다. 플러그인·패키지 폴더의 이벤트는 빠진다 — 보이지 않으면 `ProjectSettings/MomoiProject/ProjectCode.json`에 폴더·네임스페이스를 더한다(AI).
+- **통합 모니터 › 명령의 `이벤트 일으키기`**로 값을 채워 횟수만큼 쏜다. 행동 하나("[테스트] … — 통합 모니터에서 일으킴")로 기록되고 Undo된다(도전과제 달성·보상은 남는다). 버튼으로 두려면 개발 명령의 결과에 **이벤트 쏘기**(7-6).
+- **통합 모니터 › 기록**에서 이벤트 줄을 펼치면 원인이 된 변화(로그 증가 → 달성 → 보상)가 이어진다.
 
 ## 4. 트리거
 
@@ -137,7 +138,7 @@ void OnDisable() => _onKill?.Dispose();   // 씬 오브젝트는 꼭 Dispose(세
 - 반복이 아닌 것(도전과제)이 행동 안에서 발동하면 그 행동이 성공해야 굳는다. 실패·미리보기(`Preview`·`CanDo`)면 감시가 남는다.
 - 행동 직전 이벤트 받기 AND 조건 충족 = "그 상태일 때만 고친다"(결과 `행동 직전 이벤트 고치기`). 행동 직전 이벤트(`[Intent]` 클래스 — 프로젝트 것과 기본 `사용`·`비용 지불`·`상태 효과 걸기`·`확률`·`효과 배율`)의 코드는 `Modules/Stats-Abilities.md`.
 - AND가 OR보다 먼저 묶인다(`A OR B AND C` = `A OR (B AND C)`). AND는 앞에서부터 보다가 거짓이면 멈춘다.
-- DB 상세 위 요약에 "트리거 …"(로그는 "반영 …")가 자연어로, **Alt**를 누르면 코드 형태(`on 유닛 처치 where combo >= 10 && …`)로 보인다. 검증 오류는 빌드를 막는다.
+- 통합 모니터의 항목 창에는 트리거가 자연어 문장(`Natural`)으로 보인다. 검증 오류는 빌드를 막는다.
 
 ### 4-2. 기본 조건 Block
 
@@ -230,21 +231,22 @@ var twoLegendaries = new ConditionTrigger { condition = new PlayerDataCondition 
 
 ```csharp
 [Serializable, BlockInfo("아군 하수인 수", Category = "전투",
-    Description = "살아 있는 아군 하수인 수를 봅니다.", Sentence = "아군 하수인 {count}명 이상")]
+    Description = "살아 있는 아군 하수인 수를 봅니다.")]
 public class AllyCountAtLeast : SimpleCondition
 {
     [FieldLabel("기준 수")] public int count = 3;   // 항목마다 바꾸는 칸 → 문장에 드러낸다
     protected override bool Check() => Game.All<Unit>().Count(u => u.team == "ally" && u.hp > 0) >= count;
+    public override string Describe(INameResolver names) => $"아군 하수인 {count}명 이상";
 }
 ```
 
 | 계약 | 필수 | 내용 |
 |---|---|---|
 | `[Serializable]` | 예 | Block은 DB 에셋에 저장된다 |
-| `[BlockInfo("표시 이름")]` | 예 | `+ 블럭` 목록의 이름 |
-| `Description` | 예 | 목록·툴팁 설명(개발자가 목록에서 읽는다) |
-| `Sentence` | 바꿀 칸이 있으면 예 | 한 줄 문장. `{필드이름}`이 누르면 바뀌는 칸 |
-| `Category` | — | 목록 분류(트리거 칸에서는 "조건 충족 · 분류") |
+| `[BlockInfo("표시 이름")]` | 예 | 통합 모니터 · 검증 오류에 보이는 이름 |
+| `Description` | 예 | 무엇을 하는지 — AI가 Block을 고를 때 읽는다 |
+| `Describe(INameResolver)` | 바꿀 칸이 있으면 예 | 통합 모니터에 보이는 한 줄 문장. 칸의 값을 넣는다(적지 않으면 표시 이름만 보인다). DB 항목은 ID를 그대로 넣으면 이름으로 보인다 |
+| `Category` | — | 분류 |
 | public 필드 + `[FieldLabel]` | — | 에디터 칸(항목마다 다름) |
 | `protected override bool Check()` | 예 | 판정. 값을 바꾸지 않는다 |
 
@@ -257,7 +259,7 @@ public class AllyCountAtLeast : SimpleCondition
 읽은 값으로 감시할 수 없을 때(시간만 흘러도 바뀌는 조건)만 쓴다.
 
 ```csharp
-[Serializable, BlockInfo("플레이 시간", Category = "시간", Description = "플레이 시간이 기준 이상인지 봅니다.", Sentence = "{seconds}초 이상 플레이")]
+[Serializable, BlockInfo("플레이 시간", Category = "시간", Description = "플레이 시간이 기준 이상인지 봅니다.")]
 public class PlayedSeconds : Condition
 {
     public double seconds = 600;
@@ -273,7 +275,7 @@ public class PlayedSeconds : Condition
 | `bool Evaluate(GameSession)` | 예 | 판정(읽기만) |
 | `void CollectDependencies(ICollection<string> keys)` | 예 | 보는 키를 직접 넣는다(로그 `PlayerDataKeys.Stat(id)`, 도전과제 `PlayerDataKeys.Achievement(id)`) |
 | `double PollInterval` | 조건부 | 시간 기반이면 0보다 크게(초) |
-| `string Describe(INameResolver)` | 예 | 코드 형태 문장(Alt) |
+| `string Describe(INameResolver)` | 예 | 한 줄 문장(기록 · 검증 오류) |
 | `Natural` · `Explain` · `TryGetProgress` · `Validate(IValidationContext)` | 아니오 | 자연어 문장 · 마우스 설명 · 진행도(37 / 100) · 검증(`context.Error`는 빌드를 막고 `Warning`은 표시만) |
 
 - **넣은 키가 하나 이상이거나 `PollInterval` > 0, 둘 중 하나는 꼭 있어야 한다.** 둘 다 없으면 영원히 다시 평가되지 않고, DB 검증이 "조건이 아무 값도 관찰하지 않아 발동할 수 없습니다(블록 계약 위반)." 오류를 띄운다.
@@ -348,7 +350,7 @@ session.Triggers.Register("shopHint",
 ```
 
 - `TriggerKinds`: `Event` · `Condition` · `Use` · `Intercept` · `All`(`|`로). `OutcomeKinds`: `Record` · `PlayerData` · `Coded` · `Targeted` · `Event` · `Intent` · `All`.
-- `Fixed = true`: 그 종류 하나로 고정(비면 자동으로 하나, 추가·삭제 없음). `BindTo = false`(기본 참): `[BindTo]`가 있어도 이 칸을 잠그지 않는다(8-4).
+- `Fixed = true`: 그 종류 하나로 고정(비면 자동으로 하나, 추가·삭제 없음).
 - `List<TriggerRule>`에 붙이면 줄마다의 `when`·`then`에 적용된다. 표시가 없는 칸은 전부 허락한다.
 - `Trigger`·`Outcome`을 담는 필드에는 `[SerializeReference]`가 필요하다(`TriggerRule`의 `when`·`then`은 이미 붙어 있다).
 - 검증(DB 저장·빌드): 잠금 밖 종류("이 칸에서는 '…' 트리거를 쓸 수 없습니다"), 고정 칸 개수, 값을 관찰하지 않는 조건, 플레이어 데이터 경로.
@@ -405,7 +407,7 @@ new PlayerDataReward { key = "battle", path = "units[hero].hp", amount = 5 };   
 - 기본 효과 Block: `스탯 보정`·`스탯 보정 떼기`(`Modules/Stats-Abilities.md`) · `상태 효과 걸기`·`풀기`·`줄이기`(`Modules/Statuses-Choices.md`) · `필드 바꾸기`(7-5). 피해·회복은 프로젝트가 만든다(7-8).
 - **사용이 아닌 트리거**(도전과제·로그·퀘스트)에는 사용자도 고른 대상도 없다. 대상이 비거나 `사용자 자신`뿐이면 아무 일도 없다 → `플레이어 데이터 목록`·`이벤트의 개체`·프로젝트 Block으로 직접 찾는다.
 - 액티브 효과·사용 기능의 최종 대상에는 `public string id;`가 있어야 한다(없으면 `AbilityUsed`를 쏠 때 예외로 사용 전체가 취소).
-- **효과 배율**(`Power`): 액티브 효과를 쓸 때·패시브 효과가 발동할 때 행동 직전 이벤트 `효과 배율`(`PowerIntent`)을 거친 값. 기본 효과 셋만 곱한다 — `스탯 보정`(값) · `상태 효과 걸기`(중첩, 반올림, 최소 1) · `필드 바꾸기`(`더하기`의 값만). 그 밖의 결과는 배율 1. 프로젝트 Block은 `Use.Context.Power`·`context.Power`를 직접 곱한다.
+- **효과 배율**(`Power`): 액티브 효과를 쓸 때·패시브 효과가 발동할 때 행동 직전 이벤트 `효과 배율`(`PowerIntent`)을 거친 값. 어느 Block이 곱하나는 `Modules/Stats-Abilities.md` 5-6.
 
 ### 7-5. 효과 `필드 바꾸기` · 값 틀
 
@@ -453,7 +455,7 @@ var turnDamage = new PublishEventOutcome { eventType = typeof(TurnEnded).FullNam
 
 ```csharp
 [Serializable, BlockInfo("호감도 바꾸기", Category = "관계",
-    Description = "공략 대상의 호감도를 바꿉니다(행동 직전 이벤트 '호감도'를 거칩니다).", Sentence = "{heroine} 호감도 {amount}")]
+    Description = "공략 대상의 호감도를 바꿉니다(행동 직전 이벤트 '호감도'를 거칩니다).")]
 public class ChangeAffectionReward : Reward
 {
     [FieldLabel("공략 대상"), DataRef(typeof(Heroine))] public string heroine = "";
@@ -466,7 +468,7 @@ public class ChangeAffectionReward : Reward
 
 | `Reward` 계약 | 필수 | 내용 |
 |---|---|---|
-| `[Serializable]` · `[BlockInfo(이름, Category, Description, Sentence)]` | 예 | 빠지면 저장되지 않거나 클래스 이름으로 보이고 계약 검사에 걸린다 |
+| `[Serializable]` · `[BlockInfo(이름, Category, Description)]` | 예 | 빠지면 저장되지 않거나 클래스 이름으로 보이고 계약 검사에 걸린다 |
 | `Grant(GameSession)` · `Describe(INameResolver)` | 예 | 할 일(꺼낸 객체를 그냥 고친다) · 코드 형태 문장 |
 | `Effect` | 예 | `Reversible`(플레이어 데이터 안) / `Irreversible`(결제·플랫폼 전송). 표시용 |
 | `Natural` · `Validate(IValidationContext)` | 아니오 | 자연어 요약 · 검증 |
@@ -474,7 +476,7 @@ public class ChangeAffectionReward : Reward
 
 - `Effect<T>`(효과 Block): `protected override void Apply(T target)` — 대상이 `T`가 아니면 조용히 건너뛴다. `Game` · `User<TUser>()` · `Use`(`Ability`·`User`·`Picked`·`Context`) · `Describe()`.
 - `TargetSelector<T>`(대상 Block): `protected override IEnumerable<T> Select(IEnumerable<T> targets, T user)` — **고르기만 하고 값은 바꾸지 않는다.** 사용이 아닌 트리거에서는 `Game`이나 `Use.Context.Event`로 찾는다.
-- 계약(`[Serializable]`·`[BlockInfo]`·`Description`·`Sentence`)은 조건 Block(5-1)과 같다.
+- 계약(`[Serializable]`·`[BlockInfo]`·`Description`)은 조건 Block(5-1)과 같다. 한 줄 문장은 조건 · 결과가 `Describe(INameResolver)`, 효과 · 대상이 인자 없는 `Describe()`다.
 
 ## 8. `[BindTo]` — 항목 하나의 결과를 코드로
 
@@ -507,12 +509,11 @@ public static class AchievementRewards
 - `GameIds`(`GBible.Ids`, DB 저장 때 생성)의 `const string`을 쓴다: `GameIds.Achievement` · `Stat` · `Ability` · `Instance` · `DebugCommand` · `Status` · `Passive` · `Screen`(항목이 있는 종류만). 글자를 직접 쓰면 오타·이름 바꾸기가 연결을 조용히 끊는다.
 - **새 항목과 함께 만들 때**: DB 반영 스크립트를 먼저 넣고 → Unity가 다시 컴파일해 `GameIds.cs`에 상수가 생긴 것을 본 뒤 → `[BindTo(GameIds.…)]`를 쓴다(상수가 없으면 컴파일 오류).
 - `[BindTo]`를 여러 개 붙이면 한 함수가 각 항목의 결과가 된다. `c.Owner`로 가른다(ID 글자를 잘라 숫자를 만들지 않는다). 단계마다 보상만 다르면 DB 조립이 먼저다.
-- 클래스에 붙이면: `Outcome`(보통 `Reward`) 상속 · abstract 아님 · 매개변수 없는 생성자. 결과 칸이 잠기므로 **필드 초기값**이 쓰인다. 다른 항목의 코딩한 결과 목록에도 나오므로 `[Serializable]`·`[BlockInfo]`를 붙인다.
+- 클래스에 붙이면: `Outcome`(보통 `Reward`) 상속 · abstract 아님 · 매개변수 없는 생성자. DB에 값이 없으므로 **필드 초기값**이 쓰인다. 다른 항목의 코딩한 결과 목록에도 나오므로 `[Serializable]`·`[BlockInfo]`를 붙인다.
 
 ### 8-3. 에디터의 모습 · 연결 실패
 
-- 연결된 항목은 결과 칸 자리에 "코드로 쓴 결과가 이 항목에 연결되어 있습니다([BindTo])…"와 코드 이름(받는 이벤트) · **`cs 열기`**가 보인다. 트리거 칸은 그대로 고친다. 연결 전 결과는 숨겨질 뿐이고 `[BindTo]`를 빼면 다시 쓰인다.
-- `cs 열기`는 파일 이름에 클래스 이름이 들어 있어야 찾는다(`AchievementRewards` → `AchievementRewards.cs`).
+- 연결된 항목은 통합 모니터의 항목 창 위쪽에 `코드로 쓴 결과 · 코드 이름` 단추가 보인다. 누르면 그 파일을 연다(파일 이름이 클래스 이름과 같아야 찾는다). DB에 남은 결과는 그대로 보이지만 돌지 않고, `[BindTo]`를 빼면 다시 쓰인다.
 - 게임이 켜질 때(`GBibleRuntime.Start`) 모두 모으고, 틀린 것은 연결하지 않고 콘솔 경고 `[MomoiProject] [BindTo] …`: static 아님 · 반환·제네릭 · 매개변수 모양 · 클래스 조건 · 한 ID에 N곳(모두 실행, 순서 없음) · 그 ID의 DB 항목 없음.
 - `GBibleRuntime` 없이 세션을 만들면(서버·테스트) 처음 항목을 `Define`할 때 모은다. 문제는 `BoundOutcomes.Problems`를 직접 출력한다.
 
@@ -527,8 +528,7 @@ public static class AchievementRewards
 | 상태 효과 · 패시브 효과 | `outcomes`만. `onApply`·`onExpire`·`rules` 줄은 DB 그대로 | 발동 때 가진 쪽마다(`c.User` = 가진 쪽) |
 | 프로젝트 기능 | 등록 코드가 `BoundOutcomes`를 볼 때만(`Modules/Custom-Features.md` 6절) | — |
 
-- **대신하지 않는 칸은 `[OutcomeSlot(…, BindTo = false)]`**: 에디터가 잠그지 않는다. 결과 안의 결과 목록('고른 뒤 결과' …)은 위로 가장 가까운 결과 칸을 따른다(위에 없으면 안 잠긴다).
-- `BindTo = false`는 잠금만 정한다. 실행할 칸은 정의·등록 코드가 정한다: 대신할 칸에만 `BoundOutcomes.Has(id) ? BoundOutcomes.Create(id) : outcomes`. 템플릿의 상태 효과·패시브 효과는 `ToDefinition`에서 이미 그렇게 한다(액티브 효과는 엔진이). 그 클래스에 결과 칸을 더할 때 이 둘을 맞춘다.
+- 실행할 칸은 정의·등록 코드가 정한다: 코드가 대신할 칸에만 `BoundOutcomes.Has(id) ? BoundOutcomes.Create(id) : outcomes`. 템플릿의 상태 효과·패시브 효과는 `ToDefinition`에서 이미 그렇게 한다(액티브 효과는 엔진이). 그 클래스에 결과 칸을 더할 때도 같다.
 - 걸릴 때·끝날 때 결과도 코드로 쓰려면 그 칸에 코딩한 결과 Block을 둔다.
 - `BoundOutcomes`: `Has(id)`(결과로 연결된 코드가 있나 — 화면 코드는 안 셈) · `For(id)`(`BoundCode`: `Type`·`Method`·`EventType`·`Name`·`IsOutcome`) · `Create(id)` · `ClassFor(id, baseType)`(화면 코드 등) · `Ids` · `Problems` · `Reset()`.
 

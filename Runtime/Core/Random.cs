@@ -85,7 +85,7 @@ namespace GBible
     }
 
     // 용도별 난수 스트림(맵 생성·드롭·전투 …). 한 스트림에 호출을 추가해도 다른 스트림의 결과는 바뀌지 않는다.
-    public sealed class RandomStreams : IInspectable
+    public sealed class RandomStreams
     {
         readonly Dictionary<string, RandomStream> _streams = new Dictionary<string, RandomStream>(StringComparer.Ordinal);
 
@@ -96,7 +96,6 @@ namespace GBible
             MasterSeed = masterSeed;
         }
 
-        public string InspectName => "난수";
         public IEnumerable<RandomStream> Streams => _streams.Values;
 
         public RandomStream Get(string name)
@@ -147,8 +146,9 @@ namespace GBible
         }
 
         // 스냅샷 시점으로 되돌린다. 그 이후 새로 만들어진 스트림은 처음 상태로 되돌린다.
-        public void Restore(Dictionary<string, ulong[]> states)
+        public void Restore(ulong masterSeed, Dictionary<string, ulong[]> states)
         {
+            MasterSeed = masterSeed;
             foreach (var stream in _streams.Values)
             {
                 if (states.TryGetValue(stream.Name, out var state)) stream.SetState(state);
@@ -156,11 +156,6 @@ namespace GBible
             }
         }
 
-        public void Inspect(InspectNode root)
-        {
-            root.Add("마스터 시드", MasterSeed.ToString());
-            foreach (var stream in _streams.Values) root.Add(stream.Name, "사용 중");
-        }
     }
 
     // 게임 로직이 쓰는 시계. UnityEngine.Time 대신 사용한다.

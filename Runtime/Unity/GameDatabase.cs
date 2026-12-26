@@ -17,7 +17,7 @@ namespace GBible.Data
         // 출시 후(true)에는 ID 이름 변경 이력과 버전 변환으로 기존 저장을 이어받는다.
         [SerializeField] bool released;
 
-        // 세션 옵션(DB › 시작 파일 › Bootstrap 화면에서 고친다). 게임이 켜질 때 SessionOptions에 먼저 들어가고, 코드의 Configuring이 바꾸면 그 값이 우선한다.
+        // 세션 옵션(GameDatabase의 Bootstrap 칸에서 고친다). 게임이 켜질 때 SessionOptions에 먼저 들어가고, 코드의 Configuring이 바꾸면 그 값이 우선한다.
         [SerializeField] HistoryMode history = HistoryMode.Actions;
         [SerializeField] int historyLimit = 200;
         [SerializeField] double snapshotInterval = 1.0;
@@ -169,7 +169,7 @@ namespace GBible.Data
 #endif
     }
 
-    // 판(이어 하기) 저장 시점. DB › 시작 파일 › Bootstrap에서 고른다.
+    // 판(이어 하기) 저장 시점. GameDatabase의 Bootstrap 칸에서 고른다.
     public enum RunSaveMode
     {
         // 게임을 끌 때 진행 중인 판을 저장한다(기본).

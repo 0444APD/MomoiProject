@@ -32,7 +32,7 @@ namespace GBible
         }
     }
 
-    // 문자열 필드가 의도 형식 이름임을 표시한다(에디터가 [Intent] 형식 목록을 띄운다).
+    // 문자열 필드가 의도 형식 이름임을 표시한다(통합 모니터에서 [Intent] 형식 가운데 고른다).
     [AttributeUsage(AttributeTargets.Field)]
     public sealed class IntentTypeRefAttribute : Attribute
     {
@@ -77,11 +77,10 @@ namespace GBible
     }
 
     [Serializable]
-    [BlockInfo("행동 직전 이벤트 받기", Category = "트리거", Description = "어떤 일이 일어나기 직전에 쏘는 행동 직전 이벤트를 받습니다. 결과에서 '행동 직전 이벤트 고치기'로 그 내용을 바꾸거나 막습니다. 예: 받는 피해 −5, 죽음 막기, 비용 0.",
-               Sentence = "{intentType} 행동 직전 이벤트 받기")]
+    [BlockInfo("행동 직전 이벤트 받기", Category = "트리거", Description = "어떤 일이 일어나기 직전에 쏘는 행동 직전 이벤트를 받습니다. 결과에서 '행동 직전 이벤트 고치기'로 그 내용을 바꾸거나 막습니다. 예: 받는 피해 −5, 죽음 막기, 비용 0.")]
     public sealed class InterceptTrigger : Trigger
     {
-        [IntentTypeRef, FieldPathRoot(FieldPathRootKind.EventType), FieldLabel("행동 직전 이벤트")] public string intentType;
+        [IntentTypeRef, FieldLabel("행동 직전 이벤트")] public string intentType;
 #if UNITY_2020_1_OR_NEWER
         [UnityEngine.SerializeReference]
 #endif
@@ -158,7 +157,7 @@ namespace GBible
     [BlockInfo("행동 직전 이벤트 고치기", Category = "결과", Description = "받은 행동 직전 이벤트의 값을 바꾸거나(설정·더하기·곱하기) 막습니다(취소).")]
     public sealed class ModifyIntentOutcome : Outcome
     {
-        [FieldPath, FieldLabel("필드")] public string path = "";
+        [FieldLabel("필드")] public string path = "";
         [FieldLabel("방법")] public IntentOp op = IntentOp.Add;
         [FieldLabel("값(숫자·글자, 틀 {user} {user:경로} {event:경로} {data:키.경로} {count:키.경로} {stacks} {level} {level:2/4/7} {balance:ID})")] public string value = "";
 

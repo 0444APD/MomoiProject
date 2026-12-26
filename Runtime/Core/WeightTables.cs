@@ -42,16 +42,16 @@ namespace GBible
     [Serializable]
     public sealed class PlayerDataListRef
     {
-        [PlayerDataRef, FieldPathRoot(FieldPathRootKind.PlayerDataKey), FieldLabel("플레이어 데이터")] public string key = "";
-        [FieldPath(EmptyLabel = "값 전체"), FieldLabel("필드(목록)")] public string path = "";
+        [PlayerDataRef, FieldLabel("플레이어 데이터")] public string key = "";
+        [FieldLabel("필드(목록, 비우면 값 전체)")] public string path = "";
     }
 
     // 플레이어 데이터 안의 숫자 하나(키 › 필드 경로). 비어 있으면 0.
     [Serializable]
     public sealed class PlayerDataNumberRef
     {
-        [PlayerDataRef, FieldPathRoot(FieldPathRootKind.PlayerDataKey), FieldLabel("플레이어 데이터")] public string key = "";
-        [FieldPath(EmptyLabel = "값 전체"), FieldLabel("필드(숫자)")] public string path = "";
+        [PlayerDataRef, FieldLabel("플레이어 데이터")] public string key = "";
+        [FieldLabel("필드(숫자, 비우면 값 전체)")] public string path = "";
 
         // 숫자 필드가 id 있는 객체의 필드면 스탯(보정 포함 — 패시브 효과 '가진 동안 스탯 보정'으로 +1)으로 읽는다.
         public double Read(GameSession session) => ReadNumber(session, key, path);

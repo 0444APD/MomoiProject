@@ -2,7 +2,13 @@
 
 멀티는 세 가지다. **테스트용**(직접 접속 — 인터넷의 두 컴퓨터, 혼자면 시험 모드) · **매칭큐**(턴제 경쟁 — 서버가 판정, 로비·줄·매치·점수) · **사설 호스트**(친구 방 — 방장이 판정, Steam 로비·릴레이). 셋 다 같은 구조(4블록)이고 전송만 갈아 끼우므로 게임 코드(`Game.Do`·`Data`·`SubscribeAfterAction`)는 싱글과 같다.
 
-명세서 0절이 '있음'이면 **1절을 처음부터 지킨다**(나중에 고치면 데이터 구조부터 바뀐다). 싱글 프로젝트도 1절의 1~6을 지켜 두면 나중에 멀티를 붙일 때 고칠 것이 없다.
+**읽을 것** — 단계 1을 시작하기 전에:
+
+- **멀티 있음**: 1~4절(2-3 · 2-4는 서버 검사를 쓸 때)과 5절에서 고른 방식 하나. 1절을 처음부터 지킨다(나중에 고치면 데이터 구조부터 바뀐다).
+- **멀티를 열어 두기로 함**: 1절. 처음부터 지킨다.
+- **싱글로 정함**: 읽지 않아도 된다. 나중에 멀티를 붙이면 플레이어마다 데이터 · 숨길 것 · 남는 값의 자리(1절 9 · 10 · 12)부터 고쳐야 한다.
+
+나머지는 그 일을 할 때 읽는다(되감기 · 리플레이 · 고스트 6절 · 끊김과 서버 빌드 7절 · 서버와 화면 코드 8절 · 방식별 예 9절 · 시험 10절).
 
 ## 1. 처음부터 지킬 것
 
@@ -14,11 +20,11 @@
 6. [필수] **행동·이벤트로 주고받는 것.**
    - 대상(덱 카드·적)은 객체 그대로 넣는다. 보낼 때 id만 실리고 서버가 자기 데이터의 객체로 바꾼다. 그래서 대상 클래스는 `public string id;`가 있고 플레이어 데이터 안에 있다.
    - [필수] 필드는 생성 코드가 쓸 수 있는 것만: `[Serializable]` 클래스. 중첩 컬렉션 · `KeyValuePair` · `HashSet` · readonly 필드 · 자동 속성 · `object` 칸 없음. 보내지 않을 값은 `[NonSerialized]`. 어기면 행동은 보내기 전에 실패하고 이벤트는 빠진다.
-   - 그 밖의 모양 규칙(에셋·델리게이트·데이터 밖 객체 · `#if UNITY_EDITOR` 필드 · 구조체 이벤트 금지)은 Core 1절 '데이터 모양'.
-7. [필수] **규칙은 한 곳에서 계산되게**(Core 1절): 난수는 `Game.Random`만, `GBibleRuntime`(정적 입구) 대신 받은 세션, static 게임 상태 없음 — 매칭큐 서버 한 대가 방마다 세션을 만든다.
+   - 그 밖의 모양 규칙(에셋·델리게이트·데이터 밖 객체 · `#if UNITY_EDITOR` 필드 · 구조체 이벤트 금지)은 `Modules/Core-Rules.md` 1절 '데이터 모양'.
+7. [필수] **규칙은 한 곳에서 계산되게**(`Modules/Core-Rules.md` 1절): 난수는 `Game.Random`만, `GBibleRuntime`(정적 입구) 대신 받은 세션, static 게임 상태 없음 — 매칭큐 서버 한 대가 방마다 세션을 만든다.
 8. [필수] **게임 규칙 등록은 `Bootstrap.RegisterRules` 한 곳.** 행동 처리기 · 고유 기능 감시 · 규칙이 받는 이벤트 · 틱 규칙은 `Client/Bootstrap.cs`의 `RegisterRules`(`GBibleRuntime.SessionCreated`)에서 Rules의 등록 함수를 부른다. 화면 세션·방장·시험 모드의 서버와 봇·매칭 방·서버 빌드까지 **모든 세션**에 온다(새 판 행동·`ServerStarted`·`RoomStarting`보다 먼저). `Started`는 화면 세션에만 오므로 연출 받기 같은 화면 연결만 둔다. [필수] 같은 세션에 두 번 등록하면 두 번 발동한다 — `ServerStarted`·`RoomStarting`에서 등록 함수를 다시 부르지 않는다.
 9. [필수] **플레이어마다 칸.** 사람마다 따로인 데이터(핸드·편성·지갑)는 DB › 플레이어 데이터의 '플레이어마다'(`perPlayer`). 실제 키는 `hand:1`·`hand:2`, 코드·DB Block은 `hand` 그대로 쓴다(행동을 한 플레이어의 몫). 판에 하나인 것(차례·보드)은 보통 키. 판(Session) 구역만 된다. 몫은 들어온 뒤에 채운다(`RoomReady`·판 시작 행동). 서버 쪽 코드는 몫을 적거나 그 사람으로 돈다(3-1). 누가 했는지는 행동의 `actorId`로 본다.
-10. [필수] **숨길 것은 Owner 키.** 남에게 숨길 것은 '그 사람에게만 보임'(`ownerOnly` — Owner), 그 사람에게도 숨길 것(덱 순서·뽑을 카드)은 '서버만(그 사람에게도 숨김)'(`serverOnly` — Server). 한 키 안의 일부(안개 속 유닛·덮인 카드)는 투영 `server.Project` + `HideStatuses`. 숨길 이벤트(카드를 뽑음)는 `IOwnedEvent`(주인만), 서버 규칙끼리의 이벤트는 `[GameEvent(ServerOnly = true)]`. 남에게 개수만 보일 것(상대 핸드 장수)은 기본으로 판에 하나인 공개 칸(`players[번호].handCount`)을 그 행동 안에서 함께 고친다(투영으로 하면 고른 것을 보고). 행동의 `Visibility`는 모니터 표시일 뿐 숨김이 아니다.
+10. [필수] **숨길 것은 Owner 키.** 남에게 숨길 것은 '그 사람에게만 보임'(`ownerOnly` — Owner), 그 사람에게도 숨길 것(덱 순서·뽑을 카드)은 '서버만(그 사람에게도 숨김)'(`serverOnly` — Server). 한 키 안의 일부(안개 속 유닛·덮인 카드)는 투영 `server.Project` + `HideStatuses`. 숨길 이벤트(카드를 뽑음)는 `IOwnedEvent`(주인만), 서버 규칙끼리의 이벤트는 `[GameEvent(ServerOnly = true)]`. 남에게 개수만 보일 것(상대 핸드 장수)은 기본으로 판에 하나인 공개 칸(`players[번호].handCount`)을 그 행동 안에서 함께 고친다(투영으로 하면 고른 것을 보고). 행동의 `Visibility`는 통합 모니터 표시일 뿐 숨김이 아니다.
 11. **서버 규칙(`Validate`)은 서버가 준비될 때.** 서버 객체가 있어야 하는 것(`Validate` · 투영 · 공개 범위 · 녹화)만 건다: 친구 방·시험 모드 `GameNet.ServerStarted`, 매칭큐 `GameNet.RoomStarting`, 첫 턴 `GameNet.RoomReady`. 몸통은 Rules의 등록 함수(`ServerRules.Attach(server)`)에 두고 `Bootstrap`의 `Hook`이 `GameNet` 이벤트에 잇기만 한다(규칙 테스트가 Client를 보지 않으므로). **차례·주인 검사는 기본으로 행동 안**(규칙 함수의 `Game.Fail` — Undo·테스트에 함께 든다). `Validate`는 행동을 돌리기 전에 막아야 할 때(남의 유닛을 움직이려 함 · 돌리기 비싼 행동)만, 같은 검사를 두 곳에 쓰지 않고 그 규칙 함수를 불러 재사용한다(2-3).
 12. [필수] **데이터는 서버 것**(사설 서버 · 매칭큐 모두): 기기(클라이언트)에는 설정(`GameSettings` — 음량 · 언어 · 키)만, 도전과제는 Steam 계정, 그 밖의 모든 것(판 · 사람마다 남는 값 · 서버 전체의 진행)은 서버다. 사람마다 남는 값(재화 · 해금 · 로스터 · 컬렉션)은 '플레이어마다' + '방이 끝나도 서버에 남김'(서버의 계정 저장소). [필수] 멀티 게임의 진행을 클라이언트 프로필에 두지 않는다(클라이언트는 이 기기의 프로필을 불러오지도 쓰지도 않는다). 예외는 친구 방 협동의 계정 값 각자 PC 보관 하나다(4절 — 기획이 고른 때만). [필수] 클라이언트가 보낸 값을 믿지 않는다 — 바꾸는 것은 서버의 규칙(행동)이다. [필수] 경쟁 매치의 재화·인벤토리·구매 내역은 서버 저장소에만, 난수 시드는 서버만 가진다. 매칭큐의 매치 밖 상점·덱 편성은 계정 방, 도전과제는 서버가 사람마다 판정 → 그 사람 화면이 Steam에(4절).
 13. **실시간 움직임은 `NetTransformSync`.** 내 캐릭터·탄환처럼 매 순간 움직이는 것은 규칙 데이터가 아니라 위치만 맞춘다(`entityId`를 모든 프로그램에서 같게, `owner` = 플레이어 번호). 규칙 값(체력·점수)만 플레이어 데이터. 맞힘·피해는 방장의 규칙이 판정한다 — 클라이언트는 판정 보고 행동을 보내고, 방장의 규칙(그 행동 안)이 값(사거리 · 쿨다운 · 대상이 살아 있나)을 판 데이터로 검사한다. 방장이 모는 적은 `owner = 0`(9-2).
@@ -26,7 +32,7 @@
 15. [필수] **시스템이 실행하는 프로젝트 행동에는 `[SystemAction]`**(`TurnTimeout` 등 — 클라이언트가 보내면 서버가 거절한다. 라이브러리의 예약·주기·선택 효과·개발자 편집 행동도 그렇다).
 16. [필수] **규칙(행동)은 파일·네트워크를 읽지 않는다.** 받은 글(고스트 등)은 행동 필드로 넘긴다(Undo·저장·다시 돌리기가 맞게).
 17. **끊긴 채 돌아오지 않는 플레이어**: 다시 접속은 저절로지만 기권은 아니다. 차례가 있는 게임은 턴 타이머를 둔다 — 턴을 여는 행동에서 `Game.ScheduleAfter(턴 시간(밸런싱 값), new TurnTimeout { … })`, 턴을 넘기면 `Game.CancelSchedule(id)`. 시간 초과가 이어지면 기권 → 결과(매칭큐 `EndMatch`). 몇 번인지는 기획 질문.
-18. **친구 방이냐 매칭큐냐는 기획 질문이다**(명세서 0절). 친구 방은 방장 프로그램이 서버라 방장이 모든 데이터를 본다(Owner 키도 방장 메모리에). 숨길 정보가 있는 대전을 친구끼리 하려면 매칭큐 서버에서 같은 종류 글자로 줄을 선다(5-2). 친구 방 협동에서 참가자에게 남는 진행(해금·금화)도 '플레이어마다' + '방이 끝나도 서버에 남김' 칸으로 남긴다 — 친구 방(`GameNet.Host` · Steam 로비)도 계정 저장소를 가진다(4절). 다만 그 값은 **그 방장 컴퓨터의 파일**에 계정(`steam:<SteamID>` · 이름@기기)마다 남는다 — 다른 친구의 방에 들어가면 처음 값이다. 어느 방에서나 이어지는 진행이 필요하면 셋 중 하나다(기획 질문): 계정 값 각자 PC 보관(`GameNet.ClientAccounts` — 치트를 막지 못함, 협동용 · 4절) · `GameNet.CreateAccountStore`로 함께 쓰는 서버 저장소 · 매칭큐 서버. 판 데이터(보통 키·몫)를 바꾸는 참가자의 행동은 방장의 판·프로필(메타 구역)을 바꾼다.
+18. **친구 방이냐 매칭큐냐는 기획 질문이다**(명세서 0절). 친구 방은 방장 프로그램이 서버라 방장이 모든 데이터를 본다(Owner 키도 방장 메모리에). 숨길 정보가 있는 대전을 친구끼리 하려면 매칭큐 서버에서 같은 종류 글자로 줄을 선다(5-2). 친구 방 협동에서 참가자에게 남는 진행(해금·금화)도 '플레이어마다' + '방이 끝나도 서버에 남김' 칸으로 남긴다 — 다만 그 값은 **그 방장 컴퓨터**에 남아, 다른 친구의 방에 들어가면 처음 값이다(4절). 어느 방에서나 이어지는 진행이 필요하면 셋 중 하나다(기획 질문): 계정 값 각자 PC 보관(`GameNet.ClientAccounts` — 치트를 막지 못함, 협동용 · 4절) · `GameNet.CreateAccountStore`로 함께 쓰는 서버 저장소 · 매칭큐 서버. 판 데이터(보통 키·몫)를 바꾸는 참가자의 행동은 방장의 판·프로필(메타 구역)을 바꾼다.
 19. **되감기 기믹**은 6절. 멀티에는 플레이어의 일반 무르기가 없다.
 20. **시험**: 단계 1에서 시험 모드로 한 번 돌려 화면이 결과를 기다리는지 본다(10절).
 
@@ -72,9 +78,8 @@
 
 ```csharp
 GameNet.ServerStarted += server => server.Validate = (player, action) =>
-    !IsMyTurn(server.Session, player.Id) ? "내 차례가 아닙니다."
-    : action is MoveUnit move && move.unit.owner != player.Id ? "내 유닛이 아닙니다."     // move.unit은 서버의 진짜 객체
-    : action is StartDungeon && player != server.Owner ? "방장만 시작할 수 있습니다."
+    action is MoveUnit move && move.unit.owner != player.Id ? "내 유닛이 아닙니다."     // move.unit은 서버의 진짜 객체. 다국어면 throw Game.Fail
+    : action is StartDungeon && player != server.Owner ? "방장만 시작할 수 있습니다."   // 차례 검사는 행동 안에 둔다(1절 11)
     : null;
 ```
 
@@ -115,7 +120,7 @@ GameNet.ServerStarted += server => server.Validate = (player, action) =>
   - 서버의 `Find`·패시브 효과는 투영 사본을 보지 않는다. 녹화는 원래 키를 받는다. 방장은 다 본다.
   - 몫 키마다 투영(남에게 개수만): `server.PlayerJoined += p => server.Project<Hand>(PlayerDataStore.KeyFor("hand", p.Id), (viewer, hand) => viewer == p.Id ? hand : new Hand { count = hand.cards.Count });` — 그때 '그 사람에게만 보임'은 끈다.
 - **이벤트**: 기본은 모두에게. 주인만 = `IOwnedEvent`(`int Owner => player;`, 0이면 모두). 서버만 = `[GameEvent("…", ServerOnly = true)]`.
-- **선택 대기**(`Game.Ask`): 답할 플레이어가 정해진 선택은 그 사람 키(`$choices:번호`)에 둔다. 답할 사람을 생략하면 그 행동을 한 플레이어(`session.Actions.CurrentActor`)에게 묻는다. 누구나 답하게 하려면 `player: ""`. `Game.Choice`·`Game.IsWaiting`(→ `GameView.Busy`)은 이 프로그램이 답할 선택만 본다. 서버는 남에게 온 선택의 답을 거절한다("다른 플레이어에게 온 선택입니다").
+- **선택 대기**(`Game.Ask`): 누구에게 묻고 누가 답할 수 있나는 `Modules/Statuses-Choices.md` 6-1. 생략하면 그 행동을 한 플레이어(`session.Actions.CurrentActor`)에게 묻는다.
 
 ## 4. 데이터 귀속 · 계정 값 · 도전과제
 
@@ -153,7 +158,7 @@ GameNet.ServerStarted += server => server.Validate = (player, action) =>
 - 매치 중 끊겼다 다시 접속하면 로비를 거치지 않고 같은 자리로. 로비로 돌아오면 결과가 안 온 행동은 기다리지 않는다(`PendingActions` = 0).
 - 진행 중 매치 저장(`NetHubOptions.SaveMatchEachAction`): 행동이 있던 방만 `MatchSaveSeconds`(기본 2초, 0 = 행동마다)마다, 준비될 때·서버를 닫을 때는 바로. 다시 켜면 `ResumeOpenMatches` — 이미 시작한 매치는 `RoomReady`를 다시 쏘지 않는다.
 - `StartMatchServer`의 방 세션은 Undo 이력과 사람용 변경 문장을 만들지 않는다(`Data.RecordHistory`·`DescribeChanges` 끔). 되감기 기믹은 된다.
-- 매칭 바꾸기: `GameNet.CreateMatchmaker = players => new MyMatchmaker(players)`(비우면 `LocalMatchmaker { PlayersPerMatch }` — 종류마다 정원이 다른 매칭. `StartMatchServer`·`-momoi-matchserver`·테스트 패널이 모두 쓴다).
+- 매칭 바꾸기: `GameNet.CreateMatchmaker = players => new MyMatchmaker(players)`(비우면 `LocalMatchmaker { PlayersPerMatch }` — 종류마다 정원이 다른 매칭. `StartMatchServer`·`-momoi-matchserver`·통합 모니터가 모두 쓴다).
 - **친구 대전(숨김 필요)**: 매칭큐 서버에서 `GameNet.Client.Queue("friend:" + 코드)`(같은 종류끼리만 묶인다). `EndMatch`는 결과가 있으면 종류와 상관없이 점수를 바꾸므로 친구 대전(`room.Mode`)은 빈 결과로 닫는다.
 - **계정 키**: 입장 확인이 정한다. `FakeAuthenticator`는 기기 번호가 오면 `name:이름@기기`, 없으면 `name:이름`. 직접 접속은 기기 + 이름(`GameNet.DeviceId` — 이 기기에 한 번 만든 무작위 글자, 다른 컴퓨터의 같은 이름이 한 자리로 잇지 않는다). Steam 방은 `steam:<SteamID>`.
 - **화면 흐름**: 로비 ↔ 방은 접속 상태라 씬 흐름(판 데이터의 씬 필드)으로 바꾸지 않는다. 로비 화면은 `GameNet` 로비 알림(`LobbyChanged`·`MatchFound`·`MatchCancelled`·`MatchEnded` — 다시 접속해도 이어진다, `Hook`에서 `+=`)으로 열고 닫는다. 방 안의 화면은 판 데이터로 그린다. 다음 방에 들어가면 지난 판 데이터는 저절로 비워진다(`ClearOnJoin`).
@@ -170,7 +175,7 @@ GameNet.ServerStarted += server => server.Validate = (player, action) =>
 
 ## 6. 되돌리기 · 되감기 · 리플레이 · 고스트
 
-- 되돌리기를 쓰는 곳: ① 규칙의 기믹(되감기) ② 개발자 시험(서버의 개발 명령 '세션 › Undo', 테스트 패널 Undo — 매칭큐 방은 이력이 없다) ③ 판 밖 리플레이. 서버의 Undo·되감기는 바뀐 곳으로 모두에게 간다.
+- 되돌리기를 쓰는 곳: ① 규칙의 기믹(되감기) ② 개발자 시험(서버의 개발 명령 '세션 › Undo', 통합 모니터의 Undo — 매칭큐 방은 이력이 없다) ③ 판 밖 리플레이. 서버의 Undo·되감기는 바뀐 곳으로 모두에게 간다.
 - **되감기**: 턴 시작 행동 안에서 `Game.MarkRewind("3턴")` — 세션 구역을 지점으로 남긴다(`$rewind`, 판 저장에 든다, 클라이언트에 안 보냄, 기본 10개 `session.Rewind.Keep`). 기믹 행동 안에서 `Game.Rewind(2)`(세션 구역 전체, 그 뒤 생긴 키는 기본값) · `Game.RewindKey("hand:2", 1)` · `Game.RewindEntity(unit, 2)`(그 객체에 남이 한 일은 돌아가고, 그 객체가 남에게 한 일은 남는다).
   - 빠졌던 요소(쓰러진 유닛)는 원래 인스턴스로 돌아오고 남은 요소는 자기 인스턴스를 지킨다. 되감기도 그 행동의 변경이라 Undo·저장·동기화·리플레이에 남는다. **난수는 되감지 않는다.** 지점보다 멀리 가면 `momoi.fail.rewindTooFar`.
 - **리플레이**: 받은 메시지(형식 번호표·묶음)를 시각과 함께 쌓는다(계산을 다시 하지 않아 어느 기기에서도 같다).
@@ -310,11 +315,11 @@ GameScreens.Do(() => new ReportHurt { enemy = enemy, skill = "slam" });       //
 
 ## 10. 시험
 
-- **혼자(시험 모드)**: AI는 플레이 요청 첫 단계를 `net test 0.1`로 하고(`Modules/Testing-Assets.md` 2-2) 이어서 명령·누르기·찍기로 화면이 결과를 기다리는지 본다. 개발자는 `TestScene`의 `multiplayer` = 시험 모드(`TestNetMode.TestMode`), `latency` 0.1 이상(기본 0.08). 모니터 머리에서 세션(서버 · 이 화면 · 화면 없는 클라이언트 · 방마다)을 골라 서버 쪽 데이터·타임라인을 본다.
+- **혼자(시험 모드)**: AI는 플레이 요청 첫 단계를 `net test 0.1`로 하고(`Modules/Testing-Assets.md` 2-2) 이어서 명령·누르기·찍기로 화면이 결과를 기다리는지 본다. 개발자는 `TestScene`의 `multiplayer` = 시험 모드(`TestNetMode.TestMode`), `latency` 0.1 이상(기본 0.08). 통합 모니터는 서버 쪽 값을 보인다 — `보는 쪽 바꾸기`로 이 화면 · 화면 없는 클라이언트 · 방마다의 값과 기록을 골라 본다.
 - 클라이언트일 때 Undo · 새 판 · 테스트 상황은 판을 가진 쪽(서버)에서 한다(시험 모드는 이 프로그램 안의 서버, 남의 서버면 개발 명령).
-- **2인 경기를 혼자 끝까지**: 시험 모드에 봇(`TestScene`의 `extraClients` · 플레이 요청 `net test 0.1 1`). 봇은 스스로 두지 않으므로 봇 차례는 개발 명령으로: `Bootstrap.Started`에서 `session.Debug.Register("멀티", "봇 1: 턴 끝", () => GameNet.ExtraClients[0].Session.Do(new EndTurn()))`. 봇의 `Do`는 봇 번호로 서버에 가서 `Validate`·차례 검사를 그대로 거친다.
-- **두 컴퓨터**: 테스트 패널(F1) › 멀티 › 방 생성 · 방 참가(직접 접속). 패널에서 내 번호·명단·핑, 지연 조절, 끊김 시험(끊어서 다시 접속 보기), 나가기, 리플레이(녹화·저장·틀기).
-- **매칭큐**: `GameNet.StartMatchServer` + 테스트 패널의 매칭 찾기로 로컬에서 끝까지(줄 → 수락 → 방 → `EndMatch` → 로비).
+- **2인 경기를 혼자 끝까지**: 시험 모드에 봇(`TestScene`의 `extraClients` · 플레이 요청 `net test 0.1 1`). 봇은 스스로 두지 않으므로 봇 차례는 개발 명령으로: `Bootstrap.Started`에서 `session.Debug.Register("멀티", "봇 턴 끝", () => GameNet.ExtraClients[0].Session.Do(new EndTurn()))`. 봇의 `Do`는 봇 번호로 서버에 가서 `Validate`·차례 검사를 그대로 거친다.
+- **두 컴퓨터**: 통합 모니터 › 명령 › 멀티의 `방 만들기` · `방 참가`(직접 접속), 빌드는 실행 인자 `-momoi-host` · `-momoi-join`. 지금의 '멀티'에서 명단·핑·지연을 보고, 명령에서 끊김 시험(끊어서 다시 접속 보기) · 나가기 · 리플레이(녹화·저장·틀기).
+- **매칭큐**: `GameNet.StartMatchServer` + 통합 모니터의 `매칭 찾기`로 로컬에서 끝까지(줄 → 수락 → 방 → `EndMatch` → 로비).
 - **규칙 테스트**: `session.Data.DefinePerPlayer(…)` + `AddPlayer(1)`·`AddPlayer(2)`, 행동은 `actorId = 2`, 행동 밖은 `using (session.ActingAs(2))`. 서버·클라이언트를 함께 띄우려면 `MemoryNetwork { Manual = true }` + `NetServer` + `NetClient`(`Modules/Testing-Assets.md` 4절, 본보기 `Packages/com.momoi.gbible/Tests/Editor/PerPlayerDataTests.cs`·`NetTests.cs`).
 
 ## 11. 주의할 점

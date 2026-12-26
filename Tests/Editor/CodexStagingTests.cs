@@ -3,6 +3,7 @@ using System.Linq;
 using GBible.Data;
 using GBible.EditorTools;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace GBible.Tests
@@ -42,6 +43,20 @@ namespace GBible.Tests
         static CodexStaging.CommitPlan Plan(GameData[] committed, Dictionary<GameData, GameData> working, Dictionary<GameData, string> refsAt,
             GameDatabase database = null, params GameData[] added) =>
             CodexStaging.Plan(committed, working, added, new List<GameData>(), refsAt, database);
+
+        [Test]
+        public void 쓰는_곳이_남은_항목은_지우지_않는다()
+        {
+            var potion = Make<BalanceData>("potion");
+            var table = Make<WeightTableData>("drops");
+            table.entries.Add(new WeightTableEntry { item = "potion" });
+            List<string> Problems(GameData[] all, params GameData[] gone) => CodexStaging.Plan(all, new Dictionary<GameData, GameData>(), new List<GameData>(), gone, new Dictionary<GameData, string>(), null).Problems;
+            var problems = Problems(new GameData[] { potion, table }, potion);
+            Assert.AreEqual(1, problems.Count);
+            StringAssert.Contains("drops", problems[0]);
+            CollectionAssert.IsEmpty(Problems(new GameData[] { potion, table }, potion, table), "쓰는 것도 함께 지우면 된다");
+            CollectionAssert.IsEmpty(Problems(new GameData[] { potion, table }, table));
+        }
 
         [Test]
         public void ID_바꾸기로_서로_바꾼_ID는_그대로_적용한다()
@@ -226,6 +241,28 @@ namespace GBible.Tests
             {
                 Staging.Discard();
                 Object.DestroyImmediate(original);
+            }
+        }
+
+        [Test]
+        public void 조건_블록_안쪽의_변화도_문장으로_잡는다()
+        {
+            var original = ScriptableObject.CreateInstance<AchievementData>();
+            original.trigger = new ConditionTrigger { condition = new StatCompareCondition { stat = "kills", op = CompareOp.AtLeast, value = 5 } };
+            var draft = Object.Instantiate(original);
+            ((StatCompareCondition)((ConditionTrigger)draft.trigger).condition).value = 7;
+            try
+            {
+                var changes = DraftDiff.Compute(new SerializedObject(original), new SerializedObject(draft));
+                Assert.AreEqual(1, changes.Count);
+                Assert.AreEqual("trigger", changes[0].Path);
+                StringAssert.Contains("5", changes[0].Old);
+                StringAssert.Contains("7", changes[0].New);
+            }
+            finally
+            {
+                Object.DestroyImmediate(original);
+                Object.DestroyImmediate(draft);
             }
         }
     }

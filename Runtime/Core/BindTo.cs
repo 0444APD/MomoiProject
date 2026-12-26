@@ -5,8 +5,8 @@ using System.Reflection;
 
 namespace GBible
 {
-    // 코드로 쓴 결과를 DB 항목(도전과제·로그·사용 기능이 붙은 인스턴스 …)에 연결한다. 연결된 항목의 결과 칸은 에디터에서
-    // 고를 수 없고(보기·cs 열기만), 이 코드가 그 항목의 결과가 된다. 예외적인 로직은 그 단위만 코드로 쓰고, 어디에 쓸지는 코드에서 정한다.
+    // 코드로 쓴 결과를 DB 항목(도전과제·로그·사용 기능이 붙은 인스턴스 …)에 연결한다. 연결된 항목은 DB에 적힌
+    // 결과 대신 이 코드가 돈다(통합 모니터의 항목 창에 코드 이름이 보인다). 예외적인 로직은 그 단위만 코드로 쓰고, 어디에 쓸지는 코드에서 정한다.
     //
     // 함수 하나(static, 반환 void). 매개변수로 받고 싶은 것만 적는다:
     //   [BindTo(GameIds.Achievement.FirstBlood)]
@@ -37,7 +37,7 @@ namespace GBible
     // [BindTo]로 연결된 코드 하나(클래스 또는 함수).
     public sealed class BoundCode
     {
-        // 클래스면 그 클래스, 함수면 함수가 들어 있는 클래스(cs 열기).
+        // 클래스면 그 클래스, 함수면 함수가 들어 있는 클래스.
         public Type Type { get; internal set; }
         // 함수면 그 함수(클래스면 null).
         public MethodInfo Method { get; internal set; }

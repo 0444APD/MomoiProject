@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace GBible.Data
 {
-    // 데이터베이스 항목의 공용 베이스. 이 클래스를 상속하면 코드 추가 없이 DB 창에 나타난다.
+    // 데이터베이스 항목의 공용 베이스. 이 클래스를 상속하면 코드 추가 없이 통합 모니터의 DB 칸에 나타난다.
     // 제공 계약: ID(DB에서 짓고, 바꾸면 모든 참조·저장·생성 코드가 따라간다), 검증 훅. 분류가 필요하면 종류마다 필드를 두고 키워드 그룹을 연결한다.
     // 항목은 ID로만 식별한다(따로 표시 이름을 두지 않는다. 플레이어에게 보일 글자는 텍스트 시트·번역에서 ID로 찾는다).
     public abstract class GameData : ScriptableObject
@@ -30,7 +30,7 @@ namespace GBible.Data
 #endif
     }
 
-    // DB 창의 표시 정보(선택). 없으면 클래스 이름을 쓴다.
+    // DB에 보일 정보(선택). 없으면 클래스 이름을 쓴다. 항목은 종류를 가리지 않고 AI가 DB 반영 스크립트로 만들고, 개발자는 값(숫자·고르는 값·참조)만 바꾼다.
     [AttributeUsage(AttributeTargets.Class, Inherited = false)]
     public sealed class DatabaseAttribute : Attribute
     {
@@ -39,17 +39,10 @@ namespace GBible.Data
         public int Order { get; set; }
         // ID 앞부분. 없으면 클래스 이름에서 만든다(예: ItemData → item).
         public string IdPrefix { get; set; }
-        // 사이드바에 따로 나오지 않는다(다른 종류의 전용 화면에서 함께 다룬다. 예: 키워드 그룹은 키워드 탭에서).
+        // 통합 모니터의 DB 칸에 나오지 않는다.
         public bool Hidden { get; set; }
-        // 시트·카드 대신 쓸 전용 화면의 키(에디터가 같은 키의 화면을 찾는다). 예: "keywords"
-        public string Page { get; set; }
-        // 개발자가 에디터에서 만드는 종류: 추가·삭제·ID 바꾸기가 열린다(다이얼로그·연출 프리셋·장소·스탠딩 프로필, 프로젝트의 레벨 배치 종류).
-        // 거짓(기본)이면 로직 쪽 종류 — 항목은 AI가 DB 반영 스크립트로 만들고, 개발자는 값(숫자·고르는 값·참조)만 바꾼다.
-        public bool DeveloperAuthored { get; set; }
         // 프로젝트에 하나만 두는 설정 종류(Steam 등): 그 종류가 켜져 있는데 항목이 없으면 에디터가 기본값으로 하나 만든다(시작 설정을 마친 뒤).
         public bool Single { get; set; }
-        // 항목이 없으면 사이드바에서 탭을 숨긴다(그 프로젝트가 쓰는 것만 보인다 — AI가 항목을 만들면 나타난다). 'DB' 그룹의 로직 종류는 늘 이렇다.
-        public bool HideWhenEmpty { get; set; }
 
         public DatabaseAttribute(string displayName)
         {
@@ -75,39 +68,10 @@ namespace GBible.Data
         }
     }
 
-    // 문자열 필드가 저장소에 담을 값 형식(타입 전체 이름)임을 표시한다. 에디터는 담을 수 있는 형식 목록을 띄운다.
-    // InstanceField: 형식을 고르면 그 형식의 새 인스턴스를 넣을 [SerializeReference] 필드 이름(인스턴스 등).
-    [AttributeUsage(AttributeTargets.Field)]
-    public sealed class DataTypeRefAttribute : Attribute
-    {
-        public string InstanceField { get; set; }
-    }
-
-    // GameData를 상속하지만 DB 창에 보이지 않아야 할 때.
+    // GameData를 상속하지만 DB에 보이지 않아야 할 때.
     [AttributeUsage(AttributeTargets.Class, Inherited = false)]
     public sealed class HideInDatabaseAttribute : Attribute
     {
-    }
-}
-
-namespace GBible.Data
-{
-    // DB에서 순서를 끌어 바꾸는 항목(예: 키워드 그룹, 스프라이트 규격 그룹).
-    public interface IOrderedData
-    {
-        int Order { get; set; }
-    }
-
-    // 그룹에 속하는 항목(예: 키워드 → 키워드 그룹, 스프라이트 규격 → 규격 그룹). DB의 그룹 탭이 끌어 옮긴다.
-    public interface IGroupedData : IOrderedData
-    {
-        string Group { get; set; }
-    }
-
-    // 같은 종류 안에서 부모를 두는 그룹(예: 키워드 그룹 안의 하위 그룹). Parent는 부모 그룹의 ID(비어 있으면 맨 위).
-    public interface INestedData
-    {
-        string Parent { get; set; }
     }
 }
 

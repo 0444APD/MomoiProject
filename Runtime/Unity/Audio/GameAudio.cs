@@ -65,7 +65,7 @@ namespace GBible
             return _host;
         }
 
-        // 오디오 오브젝트를 없앤다(테스트·에디터 미리 듣기 뒷정리).
+        // 오디오 오브젝트를 없앤다(테스트 뒷정리).
         public static void Shutdown()
         {
             if (_host == null)
@@ -140,6 +140,13 @@ namespace GBible
             foreach (var c in Channels(channel))
                 count += c == AudioChannel.Bgm || c == AudioChannel.Voice ? (host.Serial(c).Current != null ? 1 : 0) : host.Parallel(c).Busy;
             return count;
+        }
+
+        // 지금 나는 소리를 모두 담는다(개발 도구가 채널마다 무엇이 들어오고 빠지는지 보인다). into는 비우고 채운다.
+        public static void Sounding(List<AudioNow> into)
+        {
+            into.Clear();
+            Live?.Sounding(into);
         }
 
         // 시간을 흘린다(오디오 오브젝트가 매 프레임 부른다. 테스트는 직접 부른다).

@@ -27,14 +27,14 @@ namespace MomoiProject
         [FieldLabel("스탯 보정")] public List<StatusModifier> modifiers = new List<StatusModifier>();
         [FieldLabel("걸려 있는 동안 트리거"), SerializeReference, TriggerSlot(TriggerKinds.Event | TriggerKinds.Condition | TriggerKinds.Intercept)]
         public Trigger trigger;
-        [FieldLabel("가진 쪽 필드"), FieldPath(EmptyLabel = "가진 쪽 모두"),
-         Tooltip("이벤트·행동 직전 이벤트의 이 필드가 가진 쪽 id일 때만 발동합니다(예: 피해 행동 직전 이벤트의 대상 id → 내가 맞을 때만).")]
+        [FieldLabel("가진 쪽 필드"),
+         Tooltip("이벤트·행동 직전 이벤트의 이 필드가 가진 쪽 id일 때만 발동합니다(예: 피해 행동 직전 이벤트의 대상 id → 내가 맞을 때만). 비우면 가진 쪽 모두.")]
         public string holderField = "";
         [FieldLabel("주기(초)"), Tooltip("0보다 크면 걸려 있는 동안 이 초(게임 시간)마다 결과를 냅니다(실시간 지속 피해·재생). 트리거가 없어도 됩니다")] public double pulse;
         [FieldLabel("결과"), SerializeReference, OutcomeSlot(OutcomeKinds.All)] public List<Outcome> outcomes = new List<Outcome>();
-        [FieldLabel("걸릴 때 결과"), SerializeReference, OutcomeSlot(OutcomeKinds.Targeted | OutcomeKinds.PlayerData | OutcomeKinds.Coded | OutcomeKinds.Event, BindTo = false)]
+        [FieldLabel("걸릴 때 결과"), SerializeReference, OutcomeSlot(OutcomeKinds.Targeted | OutcomeKinds.PlayerData | OutcomeKinds.Coded | OutcomeKinds.Event)]
         public List<Outcome> onApply = new List<Outcome>();
-        [FieldLabel("끝날 때 결과"), SerializeReference, OutcomeSlot(OutcomeKinds.Targeted | OutcomeKinds.PlayerData | OutcomeKinds.Coded | OutcomeKinds.Event, BindTo = false)]
+        [FieldLabel("끝날 때 결과"), SerializeReference, OutcomeSlot(OutcomeKinds.Targeted | OutcomeKinds.PlayerData | OutcomeKinds.Coded | OutcomeKinds.Event)]
         public List<Outcome> onExpire = new List<Outcome>();
         [FieldLabel("아이콘")] public Sprite icon;
         [FieldLabel("화면에 숨김"), Tooltip("쿨다운처럼 규칙에만 쓰고 상태 아이콘 줄에 보이지 않는 상태 효과")] public bool hidden;
@@ -90,9 +90,9 @@ namespace MomoiProject
     {
         [FieldLabel("방식")] public StatusDuration kind = StatusDuration.Permanent;
         [FieldLabel("길이"), Tooltip("이벤트 횟수 또는 초"), ShowIf(nameof(kind), StatusDuration.Events, StatusDuration.Seconds)] public double length = 3;
-        [FieldLabel("셀 이벤트"), EventTypeRef, FieldPathRoot(FieldPathRootKind.EventType), ShowIf(nameof(kind), StatusDuration.Events)] public string tickEvent = "";
-        [FieldLabel("가진 쪽 필드"), FieldPath(EmptyLabel = "가진 쪽 모두"), ShowIf(nameof(kind), StatusDuration.Events),
-         Tooltip("이 필드가 가진 쪽 id인 이벤트만 셉니다(예: 턴 끝의 플레이어 id → 내 턴이 끝날 때만).")]
+        [FieldLabel("셀 이벤트"), EventTypeRef, ShowIf(nameof(kind), StatusDuration.Events)] public string tickEvent = "";
+        [FieldLabel("가진 쪽 필드"), ShowIf(nameof(kind), StatusDuration.Events),
+         Tooltip("이 필드가 가진 쪽 id인 이벤트만 셉니다(예: 턴 끝의 플레이어 id → 내 턴이 끝날 때만). 비우면 가진 쪽 모두.")]
         public string holderField = "";
     }
 }

@@ -1,0 +1,73 @@
+// GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitGlow.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitGlow도).
+// 빛 번짐: 감싼 것의 모양 둘레로 빛이 번진다. 스프라이트 · 패널 · 글 · 선 무엇이든 안에 넣는다(안의 것 전체가 빛난다 — 일부만 빛나게 하려면 그것만 감싼다).
+//   USS: --glow-color(색) · --glow-strength(밝기 0~1, 넘으면 심이 더 밝다) · --glow-size(빛 면적 = 번지는 거리 px) · --glow-pulse(숨 쉬는 한 바퀴 초, 0 = 켜 둔 채).
+//   URP 블룸은 UI Toolkit 화면에 닿지 않는다 — UI의 빛은 이것으로.
+// UXML: <MomoiProject.KitGlow class="…"><ui:Image /></MomoiProject.KitGlow> · 코드: KitGlow.Apply(요소, 색, 밝기, 면적) · Clear(요소)
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace MomoiProject
+{
+    [UxmlElement]
+    public partial class KitGlow : VisualElement
+    {
+        static readonly CustomStyleProperty<Color> ColorProperty = new CustomStyleProperty<Color>("--glow-color");
+        static readonly CustomStyleProperty<float> StrengthProperty = new CustomStyleProperty<float>("--glow-strength");
+        static readonly CustomStyleProperty<float> SizeProperty = new CustomStyleProperty<float>("--glow-size");
+        static readonly CustomStyleProperty<float> PulseProperty = new CustomStyleProperty<float>("--glow-pulse");
+
+        Color _color = new Color(0.55f, 0.8f, 1f);
+        float _strength = 0.6f, _size = 16f, _pulse, _start;
+        IVisualElementScheduledItem _tick;
+
+        public KitGlow()
+        {
+            pickingMode = PickingMode.Ignore;
+            RegisterCallback<CustomStyleResolvedEvent>(e =>
+            {
+                var s = e.customStyle;
+                if (s.TryGetValue(ColorProperty, out var color)) _color = color;
+                if (s.TryGetValue(StrengthProperty, out var strength)) _strength = strength;
+                if (s.TryGetValue(SizeProperty, out var size)) _size = size;
+                _pulse = s.TryGetValue(PulseProperty, out var pulse) ? pulse : 0f;
+                Refresh();
+            });
+        }
+
+        void Refresh()
+        {
+            _tick?.Pause();
+            Apply(this, _color, _strength, _size);
+            if (_pulse <= 0f) return;
+            _start = Time.realtimeSinceStartup;
+            _tick ??= schedule.Execute(() =>
+            {
+                var wave = 0.5f - 0.5f * Mathf.Cos((Time.realtimeSinceStartup - _start) / _pulse * Mathf.PI * 2f);
+                Apply(this, _color, _strength * Mathf.Lerp(0.35f, 1f, wave), _size * Mathf.Lerp(0.5f, 1f, wave));
+            }).Every(16);
+            _tick.Resume();
+        }
+
+        /// <summary>요소에 빛을 건다: 가까운 심 + 넓은 번짐. 밝기 · 면적이 0이면 걷는다.</summary>
+        public static void Apply(VisualElement e, Color color, float strength, float size)
+        {
+            if (size <= 0f || strength <= 0f || color.a <= 0f) { Clear(e); return; }
+            var list = new List<FilterFunction> { Shadow(color, strength, size * 0.25f), Shadow(color, strength * 0.7f, size) };
+            if (strength > 1f) list.Insert(0, Shadow(color, strength - 1f, size * 0.25f));
+            e.style.filter = new StyleList<FilterFunction>(list);
+        }
+
+        public static void Clear(VisualElement e) => e.style.filter = StyleKeyword.Null;
+
+        static FilterFunction Shadow(Color color, float alpha, float blur)
+        {
+            var f = new FilterFunction(FilterFunctionType.DropShadow);
+            f.AddParameter(new FilterParameter(0f));
+            f.AddParameter(new FilterParameter(0f));
+            f.AddParameter(new FilterParameter(Mathf.Max(0.5f, blur)));
+            f.AddParameter(new FilterParameter(new Color(color.r, color.g, color.b, Mathf.Clamp01(color.a * alpha))));
+            return f;
+        }
+    }
+}

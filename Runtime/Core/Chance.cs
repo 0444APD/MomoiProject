@@ -21,8 +21,7 @@ namespace GBible
     // 조건 '확률': 이 확률로 참. 이벤트를 받는 순간·가로채는 순간·쓰는 순간에만 굴린다.
     //   '쓸 수 있나' 미리 볼 때(Game.CanUse·버튼 흐리게)는 굴리지 않고 참, 이벤트 없이 값만 보는 '조건 충족'·행동 밖에서는 거짓.
     [Serializable]
-    [BlockInfo("확률", Category = "조건", Description = "이 확률로 참입니다. 굴리기 전에 행동 직전 이벤트 '확률'을 거쳐 행운·'모든 확률 2배'가 고칩니다. 이벤트 받기·행동 직전 이벤트 받기·사용 트리거와 AND로 씁니다(조건 충족만으로는 굴리지 않습니다).",
-               Sentence = "{percent}% 확률")]
+    [BlockInfo("확률", Category = "조건", Description = "이 확률로 참입니다. 굴리기 전에 행동 직전 이벤트 '확률'을 거쳐 행운·'모든 확률 2배'가 고칩니다. 이벤트 받기·행동 직전 이벤트 받기·사용 트리거와 AND로 씁니다(조건 충족만으로는 굴리지 않습니다).")]
     public sealed class ChanceCondition : SimpleCondition
     {
         [FieldLabel("확률(%)")] public double percent = 25;
@@ -49,8 +48,7 @@ namespace GBible
 
     // 조건 '사용자 필드 검사': 사용자(가진 쪽·놓인 조각)의 필드를 비교한다 — "이 조커의 카운터가 6 이상"·"이 아티팩트의 처치 수 40 이상".
     [Serializable]
-    [BlockInfo("사용자 필드 검사", Category = "조건", Description = "사용자(가진 쪽·놓인 조각·액티브 효과를 쓴 개체)의 필드를 비교합니다. 예: 이 조커의 counter 이상 6, 이 아티팩트의 kills 이상 40. 값에 틀({event:경로}·{data:키.경로}·{level} …)을 쓸 수 있습니다.",
-               Sentence = "사용자의 {path} {op} {value}")]
+    [BlockInfo("사용자 필드 검사", Category = "조건", Description = "사용자(가진 쪽·놓인 조각·액티브 효과를 쓴 개체)의 필드를 비교합니다. 예: 이 조커의 counter 이상 6, 이 아티팩트의 kills 이상 40. 값에 틀({event:경로}·{data:키.경로}·{level} …)을 쓸 수 있습니다.")]
     public sealed class UserFieldCondition : SimpleCondition
     {
         [FieldLabel("필드(사용자의)")] public string path = "";

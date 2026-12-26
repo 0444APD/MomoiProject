@@ -83,7 +83,7 @@ namespace GBible
         public List<PendingChoice> items = new List<PendingChoice>();
     }
 
-    // 선택을 요구한 순간 쏜다(화면이 받아서 고르기 창을 연다).
+    // 선택을 요구한 순간 쏜다(화면이 받아서 고르기를 띄운다).
     [Serializable, GameEvent("선택 요구")]
     public sealed class ChoiceRequested
     {

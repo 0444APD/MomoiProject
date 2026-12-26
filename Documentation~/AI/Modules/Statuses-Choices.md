@@ -11,7 +11,7 @@
 - [필수] 판 값을 바꾸는 상태 효과는 이벤트 받기·행동 직전 이벤트로 발동시킨다. 조건 충족만의 트리거는 행동이 끝난 뒤에 돌아 Undo되지 않는다(2-5).
 - [필수] 상태 효과 걸기·선택 요구는 행동 안에서 도는 결과에 둔다(사용 기능·액티브 효과, 이벤트 받기·행동 직전 이벤트로 발동한 유물·상태 효과). 도전과제의 결과는 Undo 이력 밖이라 두지 않는다.
 - [필수] 템플릿 `StatusData`의 `ToDefinition()`은 그대로 둔다. 엔진 칸 옮기기와 `[BindTo]` 연결(`BoundOutcomes`)이 여기 있다.
-- **고르는 법**: DB에서 조립하는 지연·지속 효과 → 상태 효과. 코드에서 행동 하나를 나중에 → 예약(상태 효과는 모니터에 보이고 풀 수 있고 중첩·갱신 규칙이 있다. 예약은 "그때 실행"만 한다). 플레이어가 고르는 효과 → 선택 대기.
+- **고르는 법**: DB에서 조립하는 지연·지속 효과 → 상태 효과. 코드에서 행동 하나를 나중에 → 예약(상태 효과는 통합 모니터에 보이고 풀 수 있고 중첩·갱신 규칙이 있다. 예약은 "그때 실행"만 한다). 플레이어가 고르는 효과 → 선택 대기.
 - "가지고 있으면 늘 켜진 규칙"(유물·특성·패시브 스킬·장비 효과)은 영구 상태 효과로 걸어 두지 않는다 — DB › 패시브 효과다(`Modules/Custom-Features.md` 1절).
 - 화상·빙결 같은 상태는 키워드 목록에 글자로 두지 않고 상태 효과(`GameIds.Status`)로 만든다.
 - **상태 효과 하나 = 트리거·결과 한 쌍.** 두 순간에 반응하면(턴 끝에 피해 + 맞을 때 반감) 둘로 나눠 함께 건다.
@@ -141,7 +141,7 @@
 
 ### 3-1. DB › 상태 효과
 
-`MomoiProject → DB` → 사이드바 **DB** 그룹 **상태 효과** 탭. 항목·Block 조립은 AI가 DB 반영 스크립트(`[DbSeed]`)로 한다(로직 종류라 개발자 화면에 '+ 새로 만들기'가 없다). `GameIds.Status.X`는 반영 뒤 Unity가 다시 컴파일해야 생긴다. 개발자는 숫자·글 칸을 고친다.
+항목 · Block 조립은 AI가 DB 반영 스크립트(`[DbSeed]`)로 한다. `GameIds.Status.X`는 반영 뒤 Unity가 다시 컴파일해야 생긴다. 개발자는 통합 모니터 › DB에서 숫자·글 칸을 고친다.
 
 | 칸 | 툴팁 | 값 |
 |---|---|---|
@@ -156,11 +156,11 @@
 | `pulse` | 주기(초) | 기본 0(없음) |
 | `outcomes` | 결과 | 참인 가진 쪽마다, 주기마다. 결과 종류 전부 |
 | `onApply` · `onExpire` | 걸릴 때 결과 · 끝날 때 결과 | 대상에게 효과(`선택 요구` 포함) · 플레이어 데이터 · 코딩한 결과 · 이벤트 쏘기. `User` = 가진 쪽, `Event` 없음 |
-| `icon` · `hidden` | 아이콘 · 화면에 숨김 | 화면 코드만 읽는다. `icon`은 템플릿에만 있고 엔진 정의에는 없다. 기본 화면은 아이콘 줄을 그리지 않는다 |
+| `icon` · `hidden` | 아이콘 · 화면에 숨김 | 화면 코드만 읽는다. `icon`은 템플릿에만 있고 엔진 정의에는 없다. 아이콘 줄은 프로젝트 화면이 그린다 |
 
 - 스탯 이름은 글자라 검증이 오타를 못 잡는다. 대상에 그 숫자 필드가 없으면 걸 때 예외로 행동이 취소된다.
 - 검증 경고: "지속이 영구라 끝날 때 결과가 돌지 않습니다(…)." / "걸려 있는 동안 트리거도 주기도 없어 결과가 돌지 않습니다." / "주기가 있는데 결과가 없습니다." / "트리거가 있는데 결과가 없습니다." 보정만 하는 상태 효과·쿨다운은 트리거·주기·결과를 셋 다 비운다.
-- **`[BindTo]`와 세 결과 칸**: 상태 효과 ID에 `[BindTo]`를 붙이면 코드는 `outcomes`만 대신한다(DB에서 그 칸만 잠긴다). `onApply`·`onExpire`는 `[OutcomeSlot(…, BindTo = false)]`라 DB에서 고친다. 그 둘을 코드로 쓰려면 칸에 코딩한 결과 Block(`Reward`)을 둔다.
+- **`[BindTo]`와 세 결과 칸**: 상태 효과 ID에 `[BindTo]`를 붙이면 코드는 `outcomes`만 대신한다. `onApply`·`onExpire`는 DB에 적은 것이 그대로 돈다. 그 둘을 코드로 쓰려면 칸에 코딩한 결과 Block(`Reward`)을 둔다.
 
 ### 3-2. 효과 · 조건 · 대상 Block
 
@@ -178,11 +178,11 @@
 - `이벤트의 개체`: "맞은 쪽이 젖어 있으면" = 이벤트 받기 `피해` AND `이벤트의 targetId의 wet >= 1`. 이벤트가 없는 순간에는 0이라 이벤트 받기와 `AND`로 묶는다.
 - 쓸 수 있는 칸: 걸기·풀기·줄이기는 `대상에게 효과`(또는 `선택 요구`의 고른 것에 효과)를 고를 수 있는 칸 전부. 검사는 조건 충족을 고를 수 있는 Trigger 칸과 가중치 표 줄의 `condition`. 거르기는 대상 Block을 둘 수 있는 곳 전부(`선택 요구`의 후보·`빌려 쓰기` 포함). 행동 직전 이벤트 `상태 효과 걸기` 받기는 `Modules/Stats-Abilities.md` 5-4.
 
-### 3-3. 모니터
+### 3-3. 통합 모니터에서
 
-- **데이터** 탭 `$statuses` → `items`(`target` = 가진 쪽 id, `remaining` = 남은 횟수 또는 끝 게임 시각). 보정은 `$modifiers`의 출처 `$status1`.
-- 타임라인: "결과: …"(출처 `Status`), "결과: 행동 직전 이벤트 statusId = blueBurn"·"결과: 행동 직전 이벤트 막기"(출처 `Passive`·`Status`), 경고 "상태 효과 걸기: 행동 직전 이벤트가 바꾼 대상 '…'를 찾지 못해 걸지 않았습니다.", 행동 "상태 효과 만료"·"상태 효과 주기"와 "…(실패 감싸기)", 이벤트 `상태 효과 걸림`·`끝남`.
-- **이벤트** 탭에서 직접 쏘면 받는 규칙만 반응한다(걸린 것은 안 바뀐다).
+- 지금: 객체의 상세 창에 걸린 것과 걸기 · 풀기(`Statuses()` — `Modules/Hub-Board.md`). 모든 값의 `상태 효과`에도 모두 있다(가진 쪽 id · 남은 횟수 또는 끝 게임 시각). 보정은 `보정`의 '어디서'가 `$status1`인 줄.
+- 기록: "결과: …"(출처 `Status`), "결과: 행동 직전 이벤트 statusId = blueBurn"·"결과: 행동 직전 이벤트 막기"(출처 `Passive`·`Status`), 경고 "상태 효과 걸기: 행동 직전 이벤트가 바꾼 대상 '…'를 찾지 못해 걸지 않았습니다.", 행동 "상태 효과 만료"·"상태 효과 주기"와 "…(실패 감싸기)", 이벤트 `상태 효과 걸림`·`끝남`.
+- 이벤트를 직접 쏘면 받는 규칙만 반응한다(걸린 것은 안 바뀐다).
 
 ## 4. 상태 효과 — 코드로
 
@@ -351,7 +351,7 @@ static void CursedArrow(TriggerContext c)
 - 후보는 id로 구별한다(같은 id는 하나만). 여러 선택은 먼저 요구한 것부터다.
 - 이어서 할 행동 안에서 `Game.Ask`를 또 부르면 이어 고르기다.
 - **Undo**: 답하기를 Undo하면 다시 기다린다. 요구한 행동까지 Undo하면 선택도 사라진다. 기다리는 중의 Undo 버튼은 막지 않아도 된다.
-- **다른 입력을 막는 것은 화면의 일이다.** 시스템은 다른 행동을 막지 않는다. 기본 고르기 창은 선택이 생기면 저절로 뜨고, `OnClick(…, () => 행동)`·`GameScreens.Do`는 기다리는 동안 행동을 보내지 않는다. `Game.Do`를 직접 부르는 입력(월드 클릭)은 먼저 `if (Game.IsWaiting) return;`.
+- **다른 입력을 막는 것은 화면의 일이다.** 시스템은 다른 행동을 막지 않는다. 화면 설정의 '고르기 화면'은 선택이 생기면 저절로 뜨고, `OnClick(…, () => 행동)`·`GameScreens.Do`는 기다리는 동안 행동을 보내지 않는다. `Game.Do`를 직접 부르는 입력(월드 클릭)은 먼저 `if (Game.IsWaiting) return;`.
 - **멀티 — 답할 플레이어**(`player`, 번호 글자): 정해진 선택은 그 사람의 키 `$choices:번호`에만 두고 보낸다. 다른 사람이 답하면 서버가 "다른 플레이어에게 온 선택입니다."로 막는다. `player`를 생략하면 멀티에서는 **그 행동을 한 플레이어**에게 묻는다(DB 결과 `선택 요구`·`가중치 표에서 고르기`도). 누구나 답하게 하려면 `player: ""`(키 `$choices`). 혼자 하기는 생략해도 `$choices`.
 - `Game.Choice`·`Game.IsWaiting`(그래서 `GameView.Busy`도)은 **이 프로그램이 답할 선택만** 본다(멀티면 모두에게 온 것과 내 번호에게 온 것). 남이 고르는 동안 내 입력은 막히지 않는다. `Game.Choices`는 이 세션에 보이는 전부다.
 
@@ -432,12 +432,13 @@ public class DiscardChosen : GameAction
 ```csharp
 // RerollReward: Game.Pay(…"rerolls", 1…) 뒤 RerollChoice(choice)가 false면 throw Game.Fail(…)
 // RerollLevelUp(코드 풀): RerollChoice 대신 CancelChoice(choice) 실패면 Fail, 성공하면 LevelUpRules.Offer(Game)
-// 시작 코드(Bootstrap.Started)에서 한 번: 기본 고르기 창의 '다시 뽑기' 버튼(null이면 숨김)
-GameScreens.Reroll = choice =>
+// 고르기 화면의 '다시 뽑기' 버튼: 다시 뽑을 수 있을 때만 보이고, 선택을 기다리는 동안에도 보낸다
+GameAction Reroll(PendingChoice choice) =>
     Game.Data().Run.rerolls <= 0 ? null
     : !string.IsNullOrEmpty(choice.table) ? new RerollReward { choice = choice.id }      // 표로 만든 선택
     : choice.source == "levelUp" ? new RerollLevelUp { choice = choice.id }             // 코드 풀(Ask의 source)
     : null;
+OnClick("reroll", () => GameScreens.Do(() => Reroll(Game.Choice), whileChoosing: true));
 ```
 
 직접 만든 창의 다시 뽑기 버튼은 `GameScreens.Do(() => 행동, whileChoosing: true)`로 보낸다(보통의 `OnClick`·`GameScreens.Do`는 기다리는 동안 보내지 않는다 — 6-1).
@@ -469,14 +470,15 @@ GameScreens.Reroll = choice =>
 - 유물·상태 효과처럼 사용이 아닌 곳은 고른 대상이 없으니 후보 칸에 대상 Block(`모든 적` 등)을 둔다.
 - 요약 `{후보}에서 {개수} 고르기: {효과}`. 검증 경고 "선택 요구: 고른 뒤 할 일(효과·결과)이 없습니다."
 
-### 6-6. 화면 쪽 · 모니터
+### 6-6. 화면 쪽 · 통합 모니터
 
-- 기본 고르기 창(`GameScreens.Choice` = `momoi.choice`, `Modules/UI-Screens.md`)은 `Game.IsWaiting`을 보고 열리고 닫힌다(Undo·불러오기 뒤에도). 프로젝트가 정하는 것은 `GameScreens.Reroll`과 `Game.Do`를 직접 부르는 입력 막기(6-1)뿐이다.
+- **고르기 화면**은 프로젝트가 만들어 DB › 화면 설정 '고르기 화면'에 넣는다. `Game.IsWaiting`을 보고 저절로 열리고 닫힌다(Undo · 불러오기 뒤에도). 층은 `팝업`, '뒤로(Esc)로 닫기'는 끈다(켜 두면 Esc로 닫혀도 선택이 남아 다음 프레임에 다시 열린다). 실시간 게임이면 '열린 동안 게임 시간 멈춤'을 켠다(연출도 함께 멈추므로 턴제는 끈다).
+- **그리는 법**: `Watch` = `ChoiceSystem.Key`와 `ChoiceSystem.KeyFor(내 번호)`, `Draw`는 `Game.Choice`에서 — 안내 글 `prompt`(텍스트 키면 번역), 후보마다 이름 `DisplayText()`와 설명 `DetailText()`(후보의 `detail` → 없으면 텍스트 `<id>.desc`).
+- **답하는 법**: 하나만 고르면(`max` 1) 누르는 즉시, 여럿이면 `min`~`max`개를 고른 뒤 확인, `min`이 0이면 건너뛰기(빈 목록으로 답한다). `try { Game.Answer(choice.id, 고른 것들); } catch (GameFailure f) { GameScreens.ShowFailure(f.Message); }`. 고르는 중 표시는 화면 상태(플레이어 데이터에 두지 않는다)이고, 선택 id나 후보가 바뀌면 지운다.
 - 기다리는 동안 핸드를 흐리게: HUD의 `Watch`에 `ChoiceSystem.Key`를 더하고 `Draw`에서 `Q("hand").SetEnabled(!Game.IsWaiting)`.
-- 판 안의 개체(덱 카드 `card3`)는 이름 키가 없어 id가 보인다. 코드 `Game.Ask`면 `label`, DB `선택 요구`면 고르기 창을 바꾼다.
-- **고르기 창을 바꿀 때**: DB › 화면에 같은 ID(`momoi.choice`) 항목과 UXML(`choice-prompt` · `choice-options` · `choice-confirm`)을 만들고 `[BindTo(GameScreens.Choice)]`로 잇는다('고르기 창 저절로'는 켜 둔다). `Watch` = `ChoiceSystem.Key`와 `ChoiceSystem.KeyFor(내 번호)`, `Draw`는 `Game.Choice`에서 그린다. 고르는 중 표시는 화면 상태(플레이어 데이터에 두지 않는다)이고 선택 id·후보가 바뀌면 지운다. 확인은 `try { Game.Answer(…) } catch (GameFailure f) { GameScreens.ShowFailure(f.Message); }`.
-- 모니터 **명령** 탭 맨 위에 "선택 대기 · (안내 글)" 패널이 생긴다. 후보를 눌러 ✓를 붙이고 **답하기**(= `Game.Answer`). 게임 화면 없이도 시험한다. 답하기는 **행동** 탭에 "선택: card3"으로 남고 Undo된다.
-- 예약은 데이터 탭 `$schedule`·`$schedule.meta`에 보인다(`at`, 이벤트 예약이면 `eventType`·`remaining`).
+- 판 안의 개체(덱 카드 `card3`)는 이름 키가 없어 id가 보인다. 코드 `Game.Ask`면 `label`, DB `선택 요구`면 고르기 화면이 그 개체의 이름을 찾아 그린다.
+- 통합 모니터 › 명령의 맨 위에 기다리는 선택이 나온다. 후보를 골라 답한다(= `Game.Answer`). 게임 화면 없이도 시험한다. 기록에 "선택: card3"으로 남고 Undo된다.
+- 예약은 통합 모니터 › 지금 › 모든 값의 `예약` · `영구 예약`에 보인다.
 
 ## 7. 상황별
 
@@ -496,12 +498,13 @@ GameScreens.Reroll = choice =>
 
 ```csharp
 // 상태 효과의 결과에서만 뜻이 있는 효과 Block(Owner = 상태 효과 ID)
-[Serializable, BlockInfo("중첩만큼 피해", Category = "상태 효과", Sentence = "중첩 × {perStack} 피해")]
+[Serializable, BlockInfo("중첩만큼 피해", Category = "상태 효과")]
 public class StackDamage : Effect<Fighter>
 {
     public int perStack = 1;
     protected override void Apply(Fighter target) =>
         Rules.Damage(Game, null, target, perStack * Game.StatusStacks(target, Use.Context.Owner));
+    public override string Describe() => $"중첩 × {perStack} 피해";
 }
 ```
 
@@ -514,7 +517,7 @@ public class StackDamage : Effect<Fighter>
 - 지속이 하나 어긋난다(마지막 턴에도 피해 · 건 턴은 세지 않음 · 세 번째 적 공격 전에 끝남) → 2-4, 7절 보호막.
 - 끝날 때 결과가 안 돈다(풀었다 · 영구 · 가진 쪽이 먼저 사라졌다) · `StatusEnded`가 안 온다 → 2-1 · 2-5 · 2-7.
 - 결과가 Undo되지 않는다 · 다시 참이 돼도 안 돈다 → 조건 충족만의 트리거다(2-5). 이벤트 받기 AND 조건으로.
-- 안 걸린다(`null`) · 다른 것이 걸린다 · 길이가 다르다 → 행동 직전 이벤트 `상태 효과 걸기`를 받는 쪽이 고쳤다(2-2). 타임라인에서 찾는다(3-3).
+- 안 걸린다(`null`) · 다른 것이 걸린다 · 길이가 다르다 → 행동 직전 이벤트 `상태 효과 걸기`를 받는 쪽이 고쳤다(2-2). 기록에서 찾는다(3-3).
 - 전투가 끝났는데 상태 효과·예약이 남는다 → 판 동안 남는다(2-6 · 5-1).
 - `Game.RemoveModifiers("rage")`로 보정이 안 떨어진다 → 출처가 `$status1`이다(2-5). `RemoveStatus`로 푼다.
 - `Ask` 다음 줄이 먼저 실행된다 · 답하기 Undo 뒤 직접 만든 창이 안 열린다 → 6-1 · 6-4.

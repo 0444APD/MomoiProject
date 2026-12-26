@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -477,6 +478,10 @@ namespace GBible
             Elements.Remove(id);
             return null;
         }
+
+        // 지금 화면에 있는 등록된 것 모두(개발 도구가 화면에서 객체를 찾을 때).
+        public static IEnumerable<(string id, GameObject view)> All => Views.Where(v => v.Value != null).Select(v => (v.Key, v.Value));
+        public static IEnumerable<(string id, VisualElement element)> AllElements => Elements.Where(e => e.Value.panel != null).Select(e => (e.Key, e.Value));
 
         // 플레이를 다시 시작할 때(도메인 리로드를 끈 설정) 이전 등록을 지운다.
         internal static void Reset()

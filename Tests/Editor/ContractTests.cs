@@ -143,23 +143,8 @@ namespace GBible.Tests
         }
     }
 
-    public class ObservabilityContractTests
+    public class DebugCommandContractTests
     {
-        [Test]
-        public void 모든_시스템은_관찰_계약을_구현한다()
-        {
-            var session = new GameSession();
-            session.Stats.Define(new StatDefinition { Id = "a", DisplayName = "A", Scope = StatScope.Total, Aggregate = StatAggregate.Sum });
-            session.Achievements.Define(new AchievementDefinition { Id = "b", DisplayName = "B", Condition = new StatCompareCondition { stat = "a", value = 1 } });
-            foreach (var inspectable in session.Inspectables)
-            {
-                var root = new InspectNode(inspectable.InspectName);
-                inspectable.Inspect(root);
-                Assert.IsFalse(string.IsNullOrEmpty(inspectable.InspectName));
-                Assert.IsNotEmpty(root.Children, $"{inspectable.InspectName}: 값 트리가 비어 있습니다");
-            }
-        }
-
         [Test]
         public void 세션은_기본_디버그_명령을_제공한다()
         {

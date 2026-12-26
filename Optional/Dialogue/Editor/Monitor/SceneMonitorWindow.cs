@@ -1,4 +1,4 @@
-// 씬 모니터 — 화면 둘. 메뉴 MomoiProject › 씬 모니터.
+// 씬 모니터 — 화면 둘. 통합 모니터 › 명령의 '씬 모니터 열기'로 연다.
 // ① 플로우 화면(처음 · 플레이 전에도 — SceneMonitorWindow.Flow.cs): 스토리 지도 — 고른 길 한 줄 + 갈림길 · 그룹 · 창 나누기 · 확대 축소, 그 아래에 고른 것의 인스펙터. 머리 줄의 '○○ 모니터링 →' 하나로 들어간다(지금 노드만 모니터링한다).
 // ② 모니터링 화면('전투 모니터링' 등): 지금 플레이 중인 씬 하나를 보고 바로 조작한다. '← 플로우'로 나간다.
 //    왼쪽: 판 — 패널 · 제목 없이 줄 맞춘 카드(전투 = 적 / 아군 / 핸드 · 그 아래 덱 · 버려진 덱 · 소멸 덱 카드 · 드로우 · 생성 · 버리기 · 소멸 버튼 / 값(종류끼리 묶어 한 줄에 하나) / 행동(종류마다 한 줄)). 더미는 단추를 누르면 팝업에 뜬다.
@@ -66,7 +66,13 @@ namespace GBible.Dialogue
         const string EventTitle = "이벤트 쏘기";
         const string LogTitle = "방금 일어난 일";
 
-        [MenuItem("MomoiProject/씬 모니터", priority = 2)]
+        [InitializeOnLoadMethod]
+        static void AddCommand() => HubCommands.More.Add(() => new[]
+        {
+            new HubCommand { Group = "제작 도구", Name = "씬 모니터 열기", Note = "스토리 지도와 장면의 연출을 짭니다.", WhenOff = true, Run = Open },
+        });
+
+        [EditorTask("씬 모니터")]
         public static void Open()
         {
             var window = GsWindows.Get<SceneMonitorWindow>();
@@ -145,12 +151,12 @@ namespace GBible.Dialogue
             _enter = new GsButton("모니터링 →", () => ShowView(true), GsButtonKind.Primary);
             header.Add(_enter);
             header.Add(Gs.HSpace(16));
-            var monitor = new GsButton("모니터", MonitorWindow.Open);
-            monitor.tooltip = "GBible 모니터를 엽니다(판 데이터 전체 · 기록 · 테스트 명령 · 테스트 상황).";
+            var monitor = new GsButton("통합 모니터", HubWindow.Open);
+            monitor.tooltip = "통합 모니터를 엽니다(판의 값 · 기록 · 명령).";
             header.Add(monitor);
             header.Add(Gs.HSpace(8));
-            var database = new GsButton("DB", DatabaseWindow.Open);
-            database.tooltip = "DB 창을 엽니다.";
+            var database = new GsButton("DB", () => HubWindow.OpenPanel("DB"));
+            database.tooltip = "통합 모니터의 DB 칸을 엽니다.";
             header.Add(database);
             _root.Add(header);
 
@@ -1094,7 +1100,7 @@ namespace GBible.Dialogue
             {
                 var id = line.dataId;
                 var open = new GsButton("DB", () => OpenData(id), GsButtonKind.Ghost);
-                open.tooltip = $"DB 창에서 '{id}'을(를) 엽니다.";
+                open.tooltip = $"'{id}'의 상세 창을 엽니다.";
                 tools.Add(open);
             }
             else if (line.asset != null)
@@ -1507,7 +1513,7 @@ namespace GBible.Dialogue
         static void OpenData(string id)
         {
             var item = EditorDatabase.Instance.FindById(id);
-            if (item != null) DatabaseWindow.ShowItem(item);
+            if (item != null) HubSources.Open(item);
             else Debug.Log($"[MomoiProject] DB에 '{id}' 항목이 없습니다.");
         }
     }

@@ -15,8 +15,8 @@ namespace GBible
     [BlockInfo("플레이어 데이터 목록", Category = "대상", Description = "플레이어 데이터 안의 목록(전투의 적·아군·손패 …)의 요소 모두. 앞의 대상은 버립니다. 요소가 id 글자면 그 개체를 찾습니다.")]
     public sealed class DataListTarget : TargetSelector
     {
-        [PlayerDataRef, FieldPathRoot(FieldPathRootKind.PlayerDataKey), FieldLabel("플레이어 데이터")] public string key = "";
-        [FieldPath(EmptyLabel = "값 전체"), FieldLabel("필드(목록)")] public string path = "";
+        [PlayerDataRef, FieldLabel("플레이어 데이터")] public string key = "";
+        [FieldLabel("필드(목록, 비우면 값 전체)")] public string path = "";
 
         protected override IEnumerable<object> Select(IEnumerable<object> targets)
         {

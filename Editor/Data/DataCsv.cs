@@ -14,13 +14,12 @@ namespace GBible.EditorTools
     // DB 항목 ↔ CSV: 구글 시트·엑셀에서 수치를 한꺼번에 고칠 때(밸런스 조정).
     // 한 줄 = 항목 하나(첫 칸 id), 칸 = 단순 필드(숫자·글자·참거짓·enum). 묶음 필드 안쪽은 "curve.step", 목록은 줄마다 "entries[0].weight"·"tags[1]"처럼.
     // Block 칸([SerializeReference]: 트리거·조건·결과 …)은 빠진다.
-    // 인스턴스 탭은 값의 클래스마다 따로 내보낸다(칸 = 그 클래스의 필드).
-    // 가져오기는 DB의 다른 변경처럼 '적용 전'으로 들어간다(Ctrl+S로 적용, 되돌리기 가능).
-    // 없는 id: 개발자가 만드는 종류([Database(DeveloperAuthored = true)])나 구조 편집이면 새 항목으로 만들고, 로직 쪽 종류면 건너뛴다(새 항목은 AI가 만든다, EditorPolicy).
+    // 인스턴스는 값의 클래스마다 따로 내보낸다(칸 = 그 클래스의 필드).
+    // 개발자가 부탁하면 AI가 EditorTasks의 '표 내보내기' · '표 가져오기'로 한다. 가져온 것은 바로 저장한다. 없는 id는 새 항목이 된다(그 값에 문제가 있으면 검증이 알린다).
     // 목록 줄(가중치 표의 항목 등)을 더하고 빼는 것은 어느 종류든 된다.
     // 목록의 길이는 값이 있는 마지막 줄 번호까지다(뒤쪽 줄을 모두 비우면 그만큼 줄어든다). 새로 생긴 줄은 그 클래스·형식의 기본값에서 시작한다.
     // 목록 안의 빈 글자는 ""로 적는다(빈 칸은 '값 없음'이라 맨 뒤 빈 글자 줄이 사라지지 않게 — 내보낼 때 필요한 곳에 적는다).
-    // enum 칸은 코드 이름(Flat)과 DB에 보이는 이름(플랫(+값)) 모두 읽는다. 내보낼 때는 코드 이름.
+    // enum 칸은 코드 이름(Flat)과 보이는 이름(플랫(+값)) 모두 읽는다. 내보낼 때는 코드 이름.
     // 숫자 칸은 천 단위 쉼표(1,000·1,000.5)와 소수 쉼표 하나(0,5)도 읽는다. 어느 쪽인지 알 수 없는 쉼표(1.000,5·0,500)는 그 칸을 오류로 알린다.
     // 파일은 UTF-8로 읽는다(Excel은 'CSV UTF-8'로 저장). 다른 인코딩이면 읽지 않고 알린다(한글이 깨진 채 들어가지 않게).
     public static class DataCsv
@@ -78,9 +77,7 @@ namespace GBible.EditorTools
             var instance = valueClass != null;
             var db = EditorDatabase.Instance;
             var staging = EditorDatabase.Staging;
-            // 로직 쪽 종류의 새 항목은 AI가 DB 반영 스크립트로 만든다(EditorPolicy) — 없는 id는 건너뛴다.
-            var canCreate = EditorPolicy.CanAddRemove(kind);
-            int changed = 0, created = 0, skipped = 0;
+            int changed = 0, created = 0;
             var unknown = new HashSet<string>(StringComparer.Ordinal);
             var problems = new List<string>();
             foreach (var row in rows.Skip(1))
@@ -90,11 +87,6 @@ namespace GBible.EditorTools
                 var existing = db.All.FirstOrDefault(d => d != null && d.Id == id && d.GetType() == kind);
                 GameData target;
                 if (existing != null) target = staging.Work(existing);
-                else if (!canCreate)
-                {
-                    skipped++;
-                    continue;
-                }
                 else
                 {
                     try { target = staging.Add(kind, id); }
@@ -137,31 +129,42 @@ namespace GBible.EditorTools
                 if (before != null && EditorJsonUtility.ToJson(target) != before) changed++;
             }
             staging.Touch();
-            var report = new StringBuilder($"{changed}개 고침, {created}개 새로 만듦(적용 전 — Ctrl+S로 적용).");
-            if (skipped > 0) report.Append($"\n없는 id {skipped}개는 건너뜀 — 새 항목은 AI가 만든다.");
+            var report = new StringBuilder($"{changed}개 고침, {created}개 새로 만듦.");
             if (unknown.Count > 0) report.Append($"\n모르는 칸(건너뜀): {string.Join(", ", unknown)}");
             foreach (var problem in problems.Take(20)) report.Append("\n" + problem);
             if (problems.Count > 20) report.Append($"\n… 외 {problems.Count - 20}개");
             return report.ToString();
         }
 
-        // 파일 고르기와 함께(DB 목록의 CSV 메뉴).
-        public static void ExportToFile(Type kind, Type valueClass = null)
+        // '표 내보내기 밸런싱 값 /Users/me/a.csv': 앞은 종류(보이는 이름 · 클래스 이름, 인스턴스는 값의 클래스 이름), 뒤는 파일.
+        [EditorTask("표 내보내기")]
+        static string ExportTask(string value)
         {
-            var name = (valueClass?.Name ?? DataTypes.Find(kind)?.DisplayName ?? kind.Name) + ".csv";
-            var path = EditorUtility.SaveFilePanel("CSV로 내보내기", "", name, "csv");
-            if (string.IsNullOrEmpty(path)) return;
+            var (kind, valueClass, path) = Target(value);
             File.WriteAllText(path, Export(kind, valueClass), new UTF8Encoding(true));
-            EditorUtility.RevealInFinder(path);
+            return $"{Items(kind, valueClass).Count}개를 {path}에 적었습니다";
         }
 
-        public static void ImportFromFile(Type kind, Type valueClass = null)
+        [EditorTask("표 가져오기")]
+        static string ImportTask(string value)
         {
-            var path = EditorUtility.OpenFilePanel("CSV 가져오기", "", "csv");
-            if (string.IsNullOrEmpty(path)) return;
-            if (!TryReadUtf8(path, "CSV 가져오기", out var text)) return;
+            var (kind, valueClass, path) = Target(value);
+            if (!TryReadUtf8(path, "표 가져오기", out var text)) return "UTF-8 파일이 아니라 아무것도 바꾸지 않았습니다";
+            if (CodexChanges.HasChanges) return "저장하지 않은 DB 변경이 있습니다. 먼저 'DB 변경 저장'이나 'DB 변경 되돌리기'를 합니다";
             var report = Import(kind, valueClass, text);
-            EditorUtility.DisplayDialog("CSV 가져오기", report, "확인");
+            CodexChanges.Save();
+            return report.Replace("\n", " · ") + (CodexChanges.HasChanges ? " · 저장하지 못한 것이 남았습니다(까닭은 콘솔)" : "");
+        }
+
+        static (Type kind, Type valueClass, string path) Target(string value)
+        {
+            var names = DataTypes.All.Select(i => (name: i.DisplayName, kind: i.Type, value: (Type)null))
+                .Concat(DataTypes.All.Select(i => (name: i.Type.Name, kind: i.Type, value: (Type)null)))
+                .Concat(EditorDatabase.Instance.OfType<InstanceData>().Select(i => i.value?.GetType()).Where(t => t != null).Distinct().Select(t => (name: t.Name, kind: typeof(InstanceData), value: t))).ToList();
+            var hit = names.Where(n => value.StartsWith(n.name + " ", StringComparison.Ordinal)).OrderByDescending(n => n.name.Length).FirstOrDefault();
+            if (hit.kind == null || hit.kind == typeof(InstanceData) && hit.value == null)
+                throw new ArgumentException("'표 내보내기 <종류> <파일>'로 적습니다. 종류: " + string.Join(", ", names.Where(n => n.kind != typeof(InstanceData) || n.value != null).Select(n => n.name).Distinct()));
+            return (hit.kind, hit.value, value.Substring(hit.name.Length).Trim());
         }
 
         // UTF-8로만 읽는다. Excel의 기본 'CSV'(한국어 Windows = CP949)는 한글이 깨진 채(U+FFFD) 들어가므로 알리고 멈춘다(아무것도 바꾸지 않음).
@@ -189,10 +192,6 @@ namespace GBible.EditorTools
             using (var reader = new StreamReader(stream, new UTF8Encoding(false, true), true))
                 return reader.ReadToEnd();
         }
-
-        // 인스턴스 탭: 값의 클래스 목록(내보내기 메뉴용).
-        public static IEnumerable<Type> InstanceClasses() =>
-            EditorDatabase.Instance.OfType<InstanceData>().Select(i => i.value?.GetType()).Where(t => t != null).Distinct().OrderBy(t => t.Name, StringComparer.Ordinal);
 
         static List<GameData> Items(Type kind, Type valueClass) =>
             EditorDatabase.Instance.OfType(kind)

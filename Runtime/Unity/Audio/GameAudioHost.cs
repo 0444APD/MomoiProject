@@ -3,6 +3,21 @@ using UnityEngine;
 
 namespace GBible
 {
+    // 지금 나는 소리 하나.
+    public struct AudioNow
+    {
+        public AudioChannel Channel;
+        public AudioClip Clip;
+        public float Base, Level;      // 틀 때 정한 음량 · 페이드(0~1). 채널 음량은 곱하지 않은 값이다
+        public int Fading;             // 1 = 들어오는 중, -1 = 빠지는 중
+        public bool Loop;
+        public float Time, Length;     // 나온 시간 · 끝까지의 길이(초)
+        internal AudioVoice Voice;
+        internal int Serial;
+
+        public bool Same(AudioNow other) => Voice == other.Voice && Serial == other.Serial;
+    }
+
     // 오디오 오브젝트(GameAudio가 만든다). 채널마다 소리 자리(AudioSource)를 두고 페이드·음량을 매 프레임 맞춘다.
     [AddComponentMenu("")]
     public sealed class GameAudioHost : MonoBehaviour
@@ -34,6 +49,12 @@ namespace GBible
             Now += Mathf.Max(0, deltaTime);
             foreach (var track in _serial.Values) track.Step(deltaTime);
             foreach (var pool in _parallel.Values) pool.Step(deltaTime);
+        }
+
+        internal void Sounding(List<AudioNow> into)
+        {
+            foreach (var track in _serial.Values) track.Sounding(into);
+            foreach (var pool in _parallel.Values) pool.Sounding(into);
         }
 
         internal void RefreshVolumes()
@@ -78,6 +99,19 @@ namespace GBible
         }
 
         public bool Busy => _host.Now < _busyUntil;
+
+        public void Sounding(List<AudioNow> into)
+        {
+            if (!Busy || Source == null || Source.clip == null) return;
+            var length = Source.clip.length / Mathf.Abs(Source.pitch);
+            var time = _host.Now - StartedAt;
+            into.Add(new AudioNow
+            {
+                Channel = Channel, Clip = Source.clip, Base = BaseVolume, Level = Level, Loop = Source.loop, Voice = this, Serial = Serial,
+                Fading = _fadeDuration <= 0 || _fadeTo == _fadeFrom ? 0 : _fadeTo > _fadeFrom ? 1 : -1,
+                Time = Source.loop && length > 0 ? time % length : time, Length = length,
+            });
+        }
 
         public AudioHandle Start(AudioClip clip, float volume, float pitch, bool loop, float fadeIn)
         {
@@ -180,6 +214,12 @@ namespace GBible
             if (_b.Busy) _b.FadeTo(0f, fade, true);
         }
 
+        public void Sounding(List<AudioNow> into)
+        {
+            _a.Sounding(into);
+            _b.Sounding(into);
+        }
+
         public void Step(float deltaTime)
         {
             _a.Step(deltaTime);
@@ -240,6 +280,11 @@ namespace GBible
             if (position.HasValue) chosen.Source.transform.position = position.Value;
             else chosen.Source.transform.localPosition = Vector3.zero;
             return chosen.Start(clip, volume, pitch, false, 0f);
+        }
+
+        public void Sounding(List<AudioNow> into)
+        {
+            foreach (var voice in _voices) voice.Sounding(into);
         }
 
         public void StopAll(float fade)

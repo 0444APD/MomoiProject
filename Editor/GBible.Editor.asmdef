@@ -4,6 +4,7 @@
     "references": [
         "GBible.Core",
         "GBible.Unity",
+        "Unity.InputSystem",
         "UnityEditor.TestRunner",
         "UnityEngine.TestRunner"
     ],
@@ -21,6 +22,11 @@
             "name": "com.unity.test-framework",
             "expression": "1.1.0",
             "define": "GBIBLE_TEST_FRAMEWORK"
+        },
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.0.0",
+            "define": "GBIBLE_INPUT_SYSTEM"
         }
     ],
     "noEngineReferences": false

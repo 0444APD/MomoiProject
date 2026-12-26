@@ -184,40 +184,63 @@ namespace GBible.Tests
             Assert.AreEqual(GameSession.MaxTicksPerFrame, session.TickLimit);
         }
 
+        // 닫힐 때 자기를 다시 여는 화면(확인 창의 '아니오'가 확인 창을 다시 띄우는 것과 같은 모양).
+        sealed class ReopeningScreen : GameScreen
+        {
+            public const string Key = "test.reopening";
+            public int Pressed;
+            public Button Button;
+            bool _reopened;
+
+            protected internal override void OnOpen()
+            {
+                Button = new Button();
+                Root.Add(Button);
+                OnClick(Button, () => { Pressed++; Close(); });
+            }
+
+            protected internal override void OnClose()
+            {
+                if (_reopened) return;
+                _reopened = true;
+                GameScreens.Open(Key);
+            }
+        }
+
         [UnityTest]
-        public IEnumerator 확인_창을_뒤로로_닫을_때_아니오가_띄운_새_확인_창이_열린_채_남는다()
+        public IEnumerator 화면을_뒤로로_닫을_때_스스로_다시_연_것이_열린_채_남는다()
         {
             if (GameScreens.Overlay == null) Assert.Ignore("화면(UI Toolkit)이 준비되지 않은 실행입니다.");
             var events = new List<string>();
-            var secondYes = 0;
-            Action<GameScreen> onOpened = s => { if (s.Id == GameScreens.Confirmation) events.Add("opened"); };
-            Action<GameScreen> onClosed = s => { if (s.Id == GameScreens.Confirmation) events.Add("closed"); };
+            var screen = new ReopeningScreen();
+            var data = ScriptableObject.CreateInstance<GBible.Data.ScreenData>();
+            data.layer = GBible.Data.ScreenLayer.Popup;
+            Action<GameScreen> onOpened = s => { if (s == screen) events.Add("opened"); };
+            Action<GameScreen> onClosed = s => { if (s == screen) events.Add("closed"); };
+            GameScreens.Add(ReopeningScreen.Key, data, screen);
             GameScreens.Opened += onOpened;
             GameScreens.Closed += onClosed;
             try
             {
-                GameScreens.Confirm("시험: 첫 창", null, () => GameScreens.Confirm("시험: 두 번째 창", () => secondYes++));
+                GameScreens.Open(ReopeningScreen.Key);
                 yield return null;
                 events.Clear();
-                Assert.IsTrue(GameScreens.Back(), "맨 위 확인 창을 뒤로(Esc)로 닫는다 = 아니오");
-                CollectionAssert.AreEqual(new[] { "closed", "opened" }, events, "닫힘을 먼저, 아니오가 다시 연 창의 열림을 그 뒤에 알린다");
-                var screen = GameScreens.Get(GameScreens.Confirmation);
-                Assert.IsNotNull(screen, "아니오가 띄운 창이 열려 있다");
-                Assert.IsTrue(screen.IsOpen);
-                Assert.IsNotNull(screen.Root?.panel, "새 창의 칸이 화면에 붙어 있다(닫힌 창의 칸과 함께 떨어지지 않았다)");
+                Assert.IsTrue(GameScreens.Back(), "맨 위 화면을 뒤로(Esc)로 닫는다");
+                CollectionAssert.AreEqual(new[] { "closed", "opened" }, events, "닫힘을 먼저, 닫히면서 다시 연 것의 열림을 그 뒤에 알린다");
+                Assert.IsTrue(screen.IsOpen, "다시 연 화면이 열려 있다");
+                Assert.IsNotNull(screen.Root?.panel, "새 화면의 칸이 붙어 있다(닫힌 것의 칸과 함께 떨어지지 않았다)");
                 yield return null;
-                var buttons = screen.Root.Query<Button>().ToList();
-                Assert.IsNotEmpty(buttons);
-                Press(buttons[buttons.Count - 1]);   // '예'(마지막 버튼)
+                Press(screen.Button);
                 yield return null;
-                Assert.AreEqual(1, secondYes, "새 창의 버튼이 돈다(닫힌 창의 버튼 연결 정리에 끊기지 않았다)");
-                Assert.IsFalse(GameScreens.IsOpen(GameScreens.Confirmation));
+                Assert.AreEqual(1, screen.Pressed, "새 화면의 버튼이 돈다(닫힌 것의 버튼 연결 정리에 끊기지 않았다)");
+                Assert.IsFalse(GameScreens.IsOpen(ReopeningScreen.Key));
             }
             finally
             {
                 GameScreens.Opened -= onOpened;
                 GameScreens.Closed -= onClosed;
-                GameScreens.Close(GameScreens.Confirmation);
+                GameScreens.Remove(ReopeningScreen.Key);
+                Object.Destroy(data);
             }
         }
 

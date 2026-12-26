@@ -15,8 +15,8 @@ namespace GBible.EditorTools
     // 프로젝트마다 켜고 끄는 선택 기능(다이얼로그 시스템 등) 하나.
     // 기능의 코드는 자기 어셈블리에 있고, 스크립팅 심볼(Symbol)이 있을 때만 컴파일된다(asmdef의 defineConstraints).
     // 끄면 기능의 클래스·DB 탭·메뉴가 모두 사라지고, 만들어 둔 데이터 에셋은 그대로 남아 다시 켜면 돌아온다.
-    // 켜고 끄기 = 설정 파일(ProjectSettings/MomoiProject/Features.json)의 enabled. DB의 '기능 활성화' 스위치가 쓰고, AI도 이 파일을 고쳐 켠다
-    // (명세서 6절에 켠 부가 기능 — AI/Modules/Core.md 4절). 에디터가 다시 읽을 때(컴파일 뒤) 심볼은 SyncOnLoad가, asmdef 참조는 StartSetup이 파일에 맞춘다.
+    // 켜고 끄기 = 설정 파일(ProjectSettings/MomoiProject/Features.json)의 enabled. AI가 이 파일을 고쳐 켜거나 EditorTasks의 '선택 기능 켜기' · '선택 기능 끄기'로 한다
+    // (명세서 6절에 켠 부가 기능 — AI/Modules/Core.md 2절). 에디터가 다시 읽을 때(컴파일 뒤) 심볼은 SyncOnLoad가, asmdef 참조는 StartSetup이 파일에 맞춘다.
     public sealed class GameFeature
     {
         public string Id;
@@ -27,16 +27,14 @@ namespace GBible.EditorTools
         public string[] Assemblies = Array.Empty<string>();
         // 기능의 에디터 어셈블리(프로젝트 Editor asmdef만 참조한다 — DB 반영 스크립트가 기능의 에디터 도구를 부를 수 있게. 예: DialogueTemplate.Create).
         public string[] EditorAssemblies = Array.Empty<string>();
-        // 꺼져 있을 때 DB 사이드바에 흐리게 보일 탭 이름(켜면 실제 탭으로 바뀐다).
-        public string[] TabNames = Array.Empty<string>();
         // 기능의 데이터 클래스(DB 종류가 아닌 것) 가운데 프로젝트가 직접 쓰는 것의 전체 이름.
-        // 플레이어 데이터의 값 형식으로 고를 수 있다(DB › 클래스 탭에는 보이지 않는다)(예: 인벤토리).
+        // 플레이어 데이터의 값 형식으로 고를 수 있다(예: 인벤토리).
         public string[] DataClasses = Array.Empty<string>();
         // 프로젝트의 규칙(Rules)이 이 기능의 행동 · 이벤트 · 형식을 쓴다(규칙 어셈블리가 참조한다). DataClasses가 있으면 저절로 참.
         public bool Rules;
 
         // 기능의 코드가 이 프로젝트에 들어 있는지(폴더째 지운 프로젝트에서는 켤 수 없다).
-        // 에셋 검색은 느려서(DB 사이드바를 그릴 때마다 불린다) 기억해 두고, 프로젝트 파일이 바뀌면 다시 찾는다.
+        // 에셋 검색은 느려서기억해 두고, 프로젝트 파일이 바뀌면 다시 찾는다.
         public bool Installed
         {
             get
@@ -82,7 +80,6 @@ namespace GBible.EditorTools
                 Symbol = "GBIBLE_DIALOGUE",
                 Assemblies = new[] { "GBible.Dialogue" },
                 EditorAssemblies = new[] { "GBible.Dialogue.Editor" },
-                TabNames = new[] { "이야기 설정", "대화 배경" },
                 Rules = true,
             },
             new GameFeature
@@ -109,7 +106,6 @@ namespace GBible.EditorTools
                 Description = "Steamworks.NET 위의 Steam 연동: 초기화·콜백·종료, Steam으로 다시 시작, 오버레이 일시정지, 처음 언어, 도전과제 올리기, 로그 → Steam 통계, 리치 프레즌스(GameSteam). 설정은 DB › Steam. Steamworks.NET 패키지가 있어야 컴파일된다.",
                 Symbol = "GBIBLE_STEAM",
                 Assemblies = new[] { "GBible.Steam" },
-                TabNames = new[] { "Steam" },
             },
         };
 
@@ -162,19 +158,27 @@ namespace GBible.EditorTools
             Changed?.Invoke();
         }
 
-        // 이 형식이 속한 기능(기능의 클래스가 아니면 null).
+        [EditorTask("선택 기능 켜기")]
+        static string TurnOn(string value) => Turn(value, true);
+
+        [EditorTask("선택 기능 끄기")]
+        static string TurnOff(string value) => Turn(value, false);
+
+        static string Turn(string value, bool on)
+        {
+            var feature = All.FirstOrDefault(f => f.Id == value || f.Name == value) ?? throw new ArgumentException("선택 기능: " + string.Join(", ", All.Select(f => f.Id)));
+            if (!feature.Installed) throw new ArgumentException($"{feature.Name}의 코드가 이 프로젝트에 없습니다");
+            if (IsEnabled(feature) == on) return $"{feature.Name}은(는) 이미 {(on ? "켜져" : "꺼져")} 있습니다";
+            SetEnabled(feature, on);
+            return $"{feature.Name}을(를) {(on ? "켰습니다" : "껐습니다")}. 다시 컴파일합니다";
+        }
+
         public static GameFeature Of(Type type)
         {
             if (type == null) return null;
             var assembly = type.Assembly.GetName().Name;
             return All.FirstOrDefault(f => f.Assemblies.Contains(assembly));
         }
-
-        // 켜진 기능의 DB 종류(기능의 필수 클래스).
-        public static IEnumerable<Type> ClassTypes(GameFeature feature) =>
-            DataTypes.All.Select(i => i.Type).Where(t => Of(t) == feature && IsEnabled(feature));
-
-        public static IEnumerable<Type> ClassTypes() => DataTypes.All.Select(i => i.Type).Where(t => IsEnabled(Of(t)));
 
         // 켜진 기능의 데이터 클래스(컴파일되어 있는 것만).
         public static IEnumerable<Type> DataClassTypes() =>

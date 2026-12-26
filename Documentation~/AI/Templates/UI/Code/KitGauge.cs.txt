@@ -1,24 +1,21 @@
 // GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitGauge.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitGauge도).
-// UI 템플릿 — 게이지(슬라이더): 체력 · 마나 · 경험치 · 로딩 · 버프 지속처럼 0~1을 채우는 것은 모두 이 하나로(개발자 2026-10-15 — 이것이 경우의 수 전부).
-//   kind  : Line 직선 · Orb 원형 패널에 아래에서 차오름 · Ring 원 테두리를 12시부터 시계 방향으로 360° · Units 도형 나열(한 칸이 다 차야 다음 칸).
-//           직선에 눈금만 치려면 segments.
-//   shape : Rect 사각형 · Slant 평행사변형(차오르는 앞면도 같은 기울기) · Diamond 마름모(도형 나열만). 둥근 모양은 쓰지 않는다 — 모서리만 아주 약간(radius).
-//   frame : Flush 게이지가 뒤 판을 꽉 채움 · Inset 단색 뒤 판이 게이지보다 inset(px)만큼 더 크게 둘러쌈(별도 테가 아니다).
-//   색    : UXML 속성 color(게이지) · end-color(그라데이션 끝) · track-color(뒤 판) · loss-color · gain-color — 비우면 USS(--gauge-fill · --gauge-fill-end ·
-//           --gauge-track · --gauge-loss · --gauge-gain) → 기본. 뒷 게이지 색은 비우면 게이지 색에서 만든다(줄 때 = 더 밝게, 찰 때 = 더 어둡게).
-//           그라데이션(gradient): Along = 0~100 자리에 색을 고정(차는 만큼 드러남) · ByValue = 게이지 전체가 지금 값의 색(예: 체력이 줄면 초록 → 빨강).
-//           색 지점은 color → end-color 둘, 또는 stops="0:#C86058, 50:#E0C060, 100:#78B070"(0~100 또는 0~1), 코드에서는 Gradient(Unity Gradient).
-//           glow = 빛 번짐(지금 값 끝의 색으로). USS --glow: 1이면 키트 공통 빛(KitGlow.Apply — 크기 · 짙기가 패널 등 다른 요소와 같다).
-//   움직임: 메인 게이지 뒤에 뒷 게이지 하나.
-//           줄 때 — Drop(값): 메인이 바로 깎이고 밝은 뒷 게이지가 남는다 → Follow(): 뒷 게이지가 따라 준다(Drop의 follow가 참이면 followDelay 뒤 저절로).
-//           찰 때 — Raise(값): 어두운 뒷 게이지가 먼저 뜬다 → FillUp(): 메인이 차오른다(Raise의 fill이 참이면 fillDelay 뒤 저절로).
-//           Set(값)은 둘을 저절로 이어 부르는 지름길. Raise(값, fill: false)로 찰 몫을 미리 보여 두고 원할 때 FillUp — 단계마다 코드에 따로 잇는다.
-//           Preview(음수)는 잃을 몫을 메인 위에 표시(얻을 몫의 미리보기는 Raise(값, fill: false)).
-//           타격 — Hit(값): 한 번의 호출로 타격감 있게 깎는다(메인이 hitCut초에 빠르게 깎임 · 깎인 몫이 하얗게 번쩍 · 게이지가 흔들림 →
-//           followDelay 뒤 밝은 뒷 게이지가 부드럽게 따라 줆). 연타면 뒷 게이지는 첫 타 자리에 남아 있다가 마지막 타 뒤에 한꺼번에 따라 준다.
-//           따라 주기 · 채우기는 모두 부드럽게(따라 주기 ease-in-out · 채우기 ease-out). 숫자 · 불티를 띄울 자리는 PointOf(값), 베기를 그을 끝 변은 EdgeOf(값)(화면 좌표).
-// UXML: <MomoiProject.KitGauge kind="Line" shape="Slant" frame="Inset" value="0.7" color="#C86058" class="kit-gauge" />
-// 코드: gauge.Set(hp / (float)maxHp); · gauge.Hit(hp / (float)maxHp); · gauge.Raise(next, fill: false); … gauge.FillUp(); · gauge.Text = $"{hp} / {maxHp}";
+// 슬라이더(게이지): 0~1을 채우는 것은 모두 이 하나로 — 체력 · 경험치 · 로딩 · 재사용 대기 · 버프 지속. 생김새의 차이는 전부 속성의 차이다(정해진 종류는 없다).
+//   모양   shape = Rect 사각 · Slant 평행사변형(slant px) · Circle 원형(thickness > 0이면 그 두께의 고리) · Sprite 스프라이트(sprite 또는 USS --gauge-sprite: 그림의 모양 그대로 찬다)
+//          radius = 모서리 둥글기 px
+//   채우기 fill = Right 왼→오 · Left 오→왼 · Up 아래→위 · Down 위→아래 · Clockwise 12시부터 시계 방향
+//          cells = 몇 칸으로 나눠 늘어놓나(칸마다 모양 하나 — 스프라이트면 그림 하나가 한 칸) · cell-gap = 칸 사이 px
+//   색     단색 = color 또는 USS --gauge-fill · 그라데이션 = gradient Along(0~100 자리에 색을 고정 — 차는 만큼 드러남) · ByValue(지금 값의 색으로 전체가 바뀜)
+//          + stops="0:#5BC8FF, 100:#B094FF"(또는 USS --gauge-fill-end 하나) · 뒤 판 = track-color 또는 --gauge-track
+//          발광 = glow-size(빛 면적 px, 0 = 끔) · glow-strength(밝기) · --gauge-glow(색, 비우면 지금 값의 색)
+//   테두리 border = 두께 px(0 = 없음) · 색 --gauge-border(비우면 뒤 판 색과 같다)
+//   눈금   ticks = 한 칸을 몇으로 나누나(0 = 없음) · tick-shape = Full 끝까지 · Half 한쪽 절반 · Edges 양 끝만 짧게 · Dot 점 · tick-width = 두께 px · 색 --gauge-tick
+//   글     text = 가운데 수치 · text-shadow = Thin · Thick · None(KitHalo). 글자 크기 · 색은 kit-gauge-text 클래스
+//   움직임(모든 모양이 같다): 메인 게이지 뒤에 뒷 게이지 하나.
+//          Set(값) = 줄면 Drop → Follow, 늘면 Raise → FillUp을 저절로 · Drop(값): 메인이 바로 깎이고 밝은 뒷 게이지가 남는다 → Follow(): 따라 준다
+//          · Raise(값): 어두운 뒷 게이지가 먼저 뜬다 → FillUp(): 메인이 차오른다(Raise(값, fill: false)면 미리보기로 남는다) · Preview(음수): 잃을 몫 표시
+//          · Hit(값): 타격 — 빠르게 깎임 · 하얗게 번쩍 · 흔들림 → 뒷 게이지가 따라 줆(연타면 마지막 타 뒤에 한꺼번에). PointOf(값) · EdgeOf(값) = 숫자 · 베기를 놓을 화면 좌표.
+// UXML: <MomoiProject.KitGauge shape="Slant" border="2" value="0.7" class="kit-gauge" />
+// 코드: gauge.Set(hp / (float)maxHp); · gauge.Hit(hp / (float)maxHp); · gauge.Text = $"{hp} / {maxHp}";
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
@@ -29,52 +26,49 @@ namespace MomoiProject
     [UxmlElement]
     public partial class KitGauge : VisualElement
     {
-        public enum Kind { Line, Orb, Ring, Units }
-        public enum Shape { Rect, Slant, Diamond }
-        public enum Frame { Flush, Inset }
+        public enum Shape { Rect, Slant, Circle, Sprite }
+        public enum Fill { Right, Left, Up, Down, Clockwise }
         public enum Coloring { None, Along, ByValue }
+        public enum TickShape { Full, Half, Edges, Dot }
         enum Back { None, Loss, Gain }
 
-        static readonly CustomStyleProperty<Color> FillProperty = new CustomStyleProperty<Color>("--gauge-fill");
-        static readonly CustomStyleProperty<Color> FillEndProperty = new CustomStyleProperty<Color>("--gauge-fill-end");
-        static readonly CustomStyleProperty<Color> TrackProperty = new CustomStyleProperty<Color>("--gauge-track");
-        static readonly CustomStyleProperty<Color> LossProperty = new CustomStyleProperty<Color>("--gauge-loss");
-        static readonly CustomStyleProperty<Color> GainProperty = new CustomStyleProperty<Color>("--gauge-gain");
-        static readonly CustomStyleProperty<Color> TickProperty = new CustomStyleProperty<Color>("--gauge-tick");
-        static readonly CustomStyleProperty<Color> PreviewProperty = new CustomStyleProperty<Color>("--gauge-preview");
+        static CustomStyleProperty<Color> C(string name) => new CustomStyleProperty<Color>(name);
+        static readonly CustomStyleProperty<Color> FillProperty = C("--gauge-fill"), FillEndProperty = C("--gauge-fill-end"), TrackProperty = C("--gauge-track"),
+            BorderProperty = C("--gauge-border"), GlowProperty = C("--gauge-glow"), LossProperty = C("--gauge-loss"), GainProperty = C("--gauge-gain"), TickProperty = C("--gauge-tick"), PreviewProperty = C("--gauge-preview");
+        static readonly CustomStyleProperty<Sprite> SpriteProperty = new CustomStyleProperty<Sprite>("--gauge-sprite");
+        static readonly CustomStyleProperty<Texture2D> TextureProperty = new CustomStyleProperty<Texture2D>("--gauge-sprite");
 
         // USS에서 읽은 색(없으면 null) — UXML 속성이 있으면 그것이 먼저.
-        Color? _ussFill, _ussFillEnd, _ussTrack, _ussLoss, _ussGain;
+        Color? _ussFill, _ussFillEnd, _ussTrack, _ussBorder, _ussGlow, _ussLoss, _ussGain;
         Color _tickColor = new Color(0f, 0f, 0f, 0.4f), _previewColor = new Color(1f, 1f, 1f, 0.55f);
-        Color _color = Color.clear, _endColor = Color.clear, _trackColor = Color.clear, _lossColor = Color.clear, _gainColor = Color.clear;
+        Color _color = Color.clear, _trackColor = Color.clear;
+        Sprite _sprite, _ussSprite;
+        Texture2D _ussTexture;
 
         readonly VisualElement _backLayer, _glowLayer, _fillLayer, _overLayer;
-        readonly Label _label;
-        Kind _kind;
+        readonly KitHalo _label;
         Shape _shape;
-        Frame _frame;
+        Fill _fill;
+        TickShape _tickShape;
+        int _cells = 1, _ticks;
+        float _border, _slant = 8f, _radius = 2f, _cellGap = 4f, _thickness, _tickWidth = 1f, _glowSize, _glowStrength = 0.6f;
         float _main = 1f, _back = 1f, _preview;
         Back _backKind;
         float _followWait = -1f, _fillWait = -1f;      // 0 이상이면 그만큼 뒤 저절로 시작
         bool _following, _filling;
         float _followFrom, _followTime, _fillFrom, _fillTime;
-        float _cutFrom = -1f, _cutTo, _cutTime;         // 타격: 메인이 _cutFrom → _cutTo로 깎이는 중(0 이상이면)
-        float _flash, _flashFrom, _flashTo;             // 타격: 깎인 몫의 번쩍임(1 → 0)
-        float _shakeTime = -1f, _shakePower;            // 타격: 흔들림(0 이상이면)
-        int _segments, _units = 5;
-        bool _fromRight, _glow;
-        bool _ussGlow;                                   // USS --glow(키트 공통 빛)
-        float _ussGlowSize, _ussGlowStrength;
+        float _cutFrom = -1f, _cutTo, _cutTime;        // 타격: 메인이 깎이는 중(0 이상이면)
+        float _flash, _flashFrom, _flashTo;            // 타격: 번쩍(1 → 0)과 그 몫
+        float _shakeTime = -1f, _shakePower;           // 타격: 흔들림(0 이상이면)
         Coloring _gradient;
         string _stops = "";
         Gradient _custom, _built;
-        Color _glowColor = Color.clear;
+        Vector4 _applied;
         IVisualElementScheduledItem _tick;
         double _lastTime;
 
-        [UxmlAttribute] public Kind kind { get => _kind; set { _kind = value; Classes(); Repaint(); } }
-        [UxmlAttribute] public Shape shape { get => _shape; set { _shape = value; Repaint(); } }
-        [UxmlAttribute] public Frame frame { get => _frame; set { _frame = value; Repaint(); } }
+        void Put<T>(ref T field, T value) { field = value; _built = null; Classes(); Glow(); Repaint(); }
+
         [UxmlAttribute] public float value
         {
             get => _cutFrom >= 0f ? _cutTo : _main;   // 타격으로 깎이는 중이면 깎일 끝
@@ -90,24 +84,26 @@ namespace MomoiProject
                 Repaint();
             }
         }
-        [UxmlAttribute] public int segments { get => _segments; set { _segments = Mathf.Max(0, value); Repaint(); } }
-        [UxmlAttribute] public int units { get => _units; set { _units = Mathf.Max(1, value); Repaint(); } }
-        [UxmlAttribute] public bool fromRight { get => _fromRight; set { _fromRight = value; Repaint(); } }
-        [UxmlAttribute] public Coloring gradient { get => _gradient; set { _gradient = value; _built = null; Glow(); Repaint(); } }
-        [UxmlAttribute] public string stops { get => _stops; set { _stops = value ?? ""; _built = null; Glow(); Repaint(); } }
-        [UxmlAttribute] public bool glow { get => _glow; set { _glow = value; Glow(); } }
-        [UxmlAttribute] public Color color { get => _color; set { _color = value; _built = null; Glow(); Repaint(); } }
-        [UxmlAttribute] public Color endColor { get => _endColor; set { _endColor = value; _built = null; Glow(); Repaint(); } }
-        [UxmlAttribute] public Color trackColor { get => _trackColor; set { _trackColor = value; Repaint(); } }
-        [UxmlAttribute] public Color lossColor { get => _lossColor; set { _lossColor = value; Repaint(); } }
-        [UxmlAttribute] public Color gainColor { get => _gainColor; set { _gainColor = value; Repaint(); } }
-        [UxmlAttribute] public string text { get => _label.text; set { _label.text = value ?? ""; _label.style.display = string.IsNullOrEmpty(value) ? DisplayStyle.None : DisplayStyle.Flex; } }
-        [UxmlAttribute] public float slant { get; set; } = 8f;          // 평행사변형의 위 변이 오른쪽으로 밀린 거리(px)
-        [UxmlAttribute] public float radius { get; set; } = 2f;         // 모서리(아주 약간)
-        [UxmlAttribute] public float inset { get; set; } = 2f;          // Inset: 뒤 판이 게이지보다 큰 만큼(px)
-        [UxmlAttribute] public float unitGap { get; set; } = 4f;        // 도형 사이
-        [UxmlAttribute] public float thickness { get; set; } = 8f;      // 원 테두리 두께(Ring)
-        [UxmlAttribute] public float glowSize { get; set; } = 6f;       // 빛 번짐 크기(px)
+        [UxmlAttribute] public Shape shape { get => _shape; set => Put(ref _shape, value); }
+        [UxmlAttribute] public Fill fill { get => _fill; set => Put(ref _fill, value); }
+        [UxmlAttribute] public int cells { get => _cells; set => Put(ref _cells, Mathf.Max(1, value)); }
+        [UxmlAttribute] public float cellGap { get => _cellGap; set => Put(ref _cellGap, value); }
+        [UxmlAttribute] public float slant { get => _slant; set => Put(ref _slant, value); }
+        [UxmlAttribute] public float radius { get => _radius; set => Put(ref _radius, value); }
+        [UxmlAttribute] public float thickness { get => _thickness; set => Put(ref _thickness, value); }
+        [UxmlAttribute] public Sprite sprite { get => _sprite; set => Put(ref _sprite, value); }
+        [UxmlAttribute] public Color color { get => _color; set => Put(ref _color, value); }
+        [UxmlAttribute] public Color trackColor { get => _trackColor; set => Put(ref _trackColor, value); }
+        [UxmlAttribute] public Coloring gradient { get => _gradient; set => Put(ref _gradient, value); }
+        [UxmlAttribute] public string stops { get => _stops; set => Put(ref _stops, value ?? ""); }
+        [UxmlAttribute] public float glowSize { get => _glowSize; set => Put(ref _glowSize, value); }
+        [UxmlAttribute] public float glowStrength { get => _glowStrength; set => Put(ref _glowStrength, value); }
+        [UxmlAttribute] public float border { get => _border; set => Put(ref _border, Mathf.Max(0f, value)); }
+        [UxmlAttribute] public int ticks { get => _ticks; set => Put(ref _ticks, Mathf.Max(0, value)); }
+        [UxmlAttribute] public TickShape tickShape { get => _tickShape; set => Put(ref _tickShape, value); }
+        [UxmlAttribute] public float tickWidth { get => _tickWidth; set => Put(ref _tickWidth, value); }
+        [UxmlAttribute] public string text { get => _label.text; set { _label.Text = value ?? ""; _label.style.display = string.IsNullOrEmpty(value) ? DisplayStyle.None : DisplayStyle.Flex; } }
+        [UxmlAttribute] public KitHalo.Shadow textShadow { get => _label.shadow; set => _label.shadow = value; }
         [UxmlAttribute] public float followDelay { get; set; } = 0.35f; // 줄 때: 뒷 게이지가 남아 있는 시간
         [UxmlAttribute] public float followSeconds { get; set; } = 0.4f;
         [UxmlAttribute] public float fillDelay { get; set; } = 0.25f;   // 찰 때: 뒷 게이지가 먼저 떠 있는 시간
@@ -122,44 +118,42 @@ namespace MomoiProject
         public bool HasPendingGain => _backKind == Back.Gain && _back > _main && !_filling;
         public float BackValue => _back;
         public float preview => _preview;
-        // 그라데이션 색 지점(코드에서 Unity Gradient로 — 넣으면 color · end-color · stops보다 먼저).
-        public Gradient Gradient { get => Colors(); set { _custom = value; _built = null; Glow(); Repaint(); } }
+        // 그라데이션 색 지점(코드에서 Unity Gradient로 — 넣으면 stops보다 먼저).
+        public Gradient Gradient { get => Colors(); set => Put(ref _custom, value); }
 
-        Color Fill => _color.a > 0f ? _color : _ussFill ?? new Color(0.78f, 0.38f, 0.35f);
-        Color FillEnd => _endColor.a > 0f ? _endColor : _ussFillEnd ?? Color.Lerp(Fill, Color.white, 0.35f);
+        Color Main => _color.a > 0f ? _color : _ussFill ?? new Color(1f, 0.46f, 0.54f);
+        Color MainEnd => _ussFillEnd ?? Color.Lerp(Main, Color.white, 0.35f);
         Color Track => _trackColor.a > 0f ? _trackColor : _ussTrack ?? new Color(0.094f, 0.098f, 0.114f);
-        Color Current => _gradient == Coloring.None ? Fill : Colors().Evaluate(_main);   // 지금 값 끝의 색
-        Color Loss => _lossColor.a > 0f ? _lossColor : _ussLoss ?? Color.Lerp(Current, Color.white, 0.55f);    // 메인보다 밝게
-        Color Gain => _gainColor.a > 0f ? _gainColor : _ussGain ?? Color.Lerp(Current, Color.black, 0.45f);    // 메인보다 어둡게
+        Color Border => _ussBorder ?? Track;
+        Color Current => _gradient == Coloring.None ? Main : Colors().Evaluate(_main);   // 지금 값 끝의 색
+        Color Loss => _ussLoss ?? Color.Lerp(Current, Color.white, 0.55f);    // 메인보다 밝게
+        Color Gain => _ussGain ?? Color.Lerp(Current, Color.black, 0.45f);    // 메인보다 어둡게
 
         public KitGauge()
         {
             AddToClassList("kit-gauge");
             generateVisualContent += DrawTrack;
-            _backLayer = Layer("kit-gauge-layer--back", DrawBack);
-            _glowLayer = Layer("kit-gauge-layer--glow", DrawGlow);   // 빛 번짐은 단색 층에(필터는 그라데이션 칠하기와 함께 그려지지 않는다)
-            _fillLayer = Layer("kit-gauge-layer--fill", DrawFill);
-            _overLayer = Layer("kit-gauge-layer--over", DrawOver);
-            _label = new Label { pickingMode = PickingMode.Ignore };
+            _backLayer = Layer(DrawBack);
+            _glowLayer = Layer(context => { if (_glowSize > 0f && Ready) Range(context, 0f, _main, Current); });   // 빛은 단색 층에(필터는 그라데이션 칠하기와 함께 그려지지 않는다)
+            _fillLayer = Layer(DrawFill);
+            _overLayer = Layer(DrawOver);
+            _label = new KitHalo();
             _label.AddToClassList("kit-gauge-text");
             _label.style.display = DisplayStyle.None;
             Add(_label);
             RegisterCallback<CustomStyleResolvedEvent>(e =>
             {
                 var s = e.customStyle;
-                _ussFill = s.TryGetValue(FillProperty, out var c) ? c : (Color?)null;
-                _ussFillEnd = s.TryGetValue(FillEndProperty, out c) ? c : (Color?)null;
-                _ussTrack = s.TryGetValue(TrackProperty, out c) ? c : (Color?)null;
-                _ussLoss = s.TryGetValue(LossProperty, out c) ? c : (Color?)null;
-                _ussGain = s.TryGetValue(GainProperty, out c) ? c : (Color?)null;
-                if (s.TryGetValue(TickProperty, out c)) _tickColor = c;
-                if (s.TryGetValue(PreviewProperty, out c)) _previewColor = c;
-                _ussGlow = KitGlow.Read(s, out _ussGlowSize, out _ussGlowStrength);
-                _glowColor = Color.clear;
-                _built = null;
-                Glow();
-                Repaint();
+                Color? Read(CustomStyleProperty<Color> property) => s.TryGetValue(property, out var c) ? c : (Color?)null;
+                _ussFill = Read(FillProperty); _ussFillEnd = Read(FillEndProperty); _ussTrack = Read(TrackProperty); _ussBorder = Read(BorderProperty);
+                _ussGlow = Read(GlowProperty); _ussLoss = Read(LossProperty); _ussGain = Read(GainProperty);
+                _tickColor = Read(TickProperty) ?? _tickColor;
+                _previewColor = Read(PreviewProperty) ?? _previewColor;
+                _ussSprite = s.TryGetValue(SpriteProperty, out var sprite) ? sprite : null;
+                _ussTexture = s.TryGetValue(TextureProperty, out var texture) ? texture : null;
+                Put(ref _applied, Vector4.zero);
             });
+            RegisterCallback<GeometryChangedEvent>(_ => Repaint());
             RegisterCallback<DetachFromPanelEvent>(_ => { _tick?.Pause(); StopShake(); });
             Classes();
         }
@@ -231,79 +225,38 @@ namespace MomoiProject
             Run();
         }
 
-        // 게이지의 값 at(0~1) 자리(화면 좌표 — 끝의 가운데). 타격 숫자 · 불티를 띄울 곳: fx.WorldToLocal(gauge.PointOf(값)).
-        public Vector2 PointOf(float at)
-        {
-            if (!Ready(out var size)) return worldBound.center;
-            at = Mathf.Clamp01(at);
-            var c = size / 2f;
-            var r = Mathf.Min(size.x, size.y) / 2f;
-            Vector2 local;
-            switch (_kind)
-            {
-                case Kind.Ring:
-                    var angle = (-90f + at * 360f) * Mathf.Deg2Rad;
-                    local = c + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (r - thickness / 2f);
-                    break;
-                case Kind.Orb:
-                    local = new Vector2(c.x, c.y + (r - Inner) * (1f - 2f * at));
-                    break;
-                default:
-                {
-                    var a = _fromRight ? 1f - at : at;
-                    var boxes = Boxes(size);
-                    var i = Mathf.Clamp(Mathf.FloorToInt(a * boxes.Count), 0, boxes.Count - 1);
-                    float u0 = i / (float)boxes.Count, u1 = (i + 1) / (float)boxes.Count;
-                    var inner = Rect(boxes[i], Inner);
-                    local = new Vector2(Mathf.Lerp(inner.xMin, inner.xMax, Mathf.Clamp01((a - u0) / (u1 - u0))), c.y);
-                    if (_shape != Shape.Diamond) local = Shear(local, size);
-                    break;
-                }
-            }
-            return this.LocalToWorld(local);
-        }
+        /// <summary>값 at(0~1)에서 게이지가 끊기는 자리의 가운데(화면 좌표) — 타격 숫자를 띄울 곳.</summary>
+        public Vector2 PointOf(float at) { var (from, to) = EdgeOf(at); return (from + to) / 2f; }
 
-        // 값 at(0~1)에서 게이지가 끊기는 변의 두 끝(화면 좌표 — 직선 · 도형 나열 = 앞면의 위 → 아래(평행사변형은 기울기 그대로),
-        // 원형 패널 = 수면의 왼쪽 → 오른쪽, 원 테두리 = 안 → 바깥). 깎인 끝 변을 따라 베기를 그을 때: fx.Slash(…EdgeOf(값)…).
+        /// <summary>값 at에서 게이지가 끊기는 변의 두 끝(화면 좌표) — 베기를 그을 곳. 가로면 위 → 아래, 세로면 왼쪽 → 오른쪽, 시계 방향이면 안 → 바깥.</summary>
         public (Vector2 from, Vector2 to) EdgeOf(float at)
         {
-            if (!Ready(out var size)) return (worldBound.center, worldBound.center);
-            at = Mathf.Clamp01(at);
-            var c = size / 2f;
-            var r = Mathf.Min(size.x, size.y) / 2f;
+            if (!Ready) return (worldBound.center, worldBound.center);
+            var boxes = Boxes();
+            var u = Mathf.Clamp01(at) * boxes.Count;
+            var i = Mathf.Clamp(Mathf.FloorToInt(u), 0, boxes.Count - 1);
+            var box = Shrink(boxes[Order(i, boxes.Count)], _border);
+            u = Mathf.Clamp01(u - i);
             Vector2 a, b;
-            switch (_kind)
+            if (_fill == Fill.Clockwise)
             {
-                case Kind.Ring:
-                {
-                    var angle = (-90f + at * 360f) * Mathf.Deg2Rad;
-                    var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                    a = c + dir * (r - thickness + Inner);
-                    b = c + dir * (r - Inner);
-                    break;
-                }
-                case Kind.Orb:
-                {
-                    var inner = r - Inner;
-                    var y = c.y + inner * (1f - 2f * at);
-                    var half = HalfWidth(c, inner, y);
-                    a = new Vector2(c.x - half, y);
-                    b = new Vector2(c.x + half, y);
-                    break;
-                }
-                default:
-                {
-                    var u = _fromRight ? 1f - at : at;
-                    var boxes = Boxes(size);
-                    var i = Mathf.Clamp(Mathf.FloorToInt(u * boxes.Count), 0, boxes.Count - 1);
-                    float u0 = i / (float)boxes.Count, u1 = (i + 1) / (float)boxes.Count;
-                    var inner = Rect(boxes[i], Inner);
-                    var x = Mathf.Lerp(inner.xMin, inner.xMax, Mathf.Clamp01((u - u0) / (u1 - u0)));
-                    a = new Vector2(x, inner.yMin);
-                    b = new Vector2(x, inner.yMax);
-                    if (_shape != Shape.Diamond) { a = Shear(a, size); b = Shear(b, size); }
-                    break;
-                }
+                var angle = (u * 360f - 90f) * Mathf.Deg2Rad;
+                var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                var r = Mathf.Min(box.width, box.height) / 2f;
+                a = box.center + dir * (_thickness > 0f ? Mathf.Max(0f, r - _thickness + 2f * _border) : 0f);
+                b = box.center + dir * r;
+            }
+            else if (_fill == Fill.Right || _fill == Fill.Left)
+            {
+                var x = Mathf.Lerp(box.xMin, box.xMax, _fill == Fill.Right ? u : 1f - u);
+                a = Shear(new Vector2(x, box.yMin));
+                b = Shear(new Vector2(x, box.yMax));
+            }
+            else
+            {
+                var y = Mathf.Lerp(box.yMin, box.yMax, _fill == Fill.Down ? u : 1f - u);
+                a = Shear(new Vector2(box.xMin, y));
+                b = Shear(new Vector2(box.xMax, y));
             }
             return (this.LocalToWorld(a), this.LocalToWorld(b));
         }
@@ -411,13 +364,11 @@ namespace MomoiProject
         static float EaseOutCubic(float t) { var u = 1f - t; return 1f - u * u * u; }
         static float EaseInOutCubic(float t) => t < 0.5f ? 4f * t * t * t : 1f - Mathf.Pow(-2f * t + 2f, 3f) / 2f;
 
-        // ── 그리기: 뒤 판(이 요소) → 뒷 게이지 → 메인 게이지(그라데이션 · 빛 번짐) → 잃을 몫 표시 · 눈금 ──
+        // ── 그리기: 테두리 · 뒤 판(이 요소) → 뒷 게이지 → 메인 게이지 → 번쩍 · 잃을 몫 · 눈금 ──
 
-        VisualElement Layer(string className, System.Action<MeshGenerationContext> draw)
+        VisualElement Layer(System.Action<MeshGenerationContext> draw)
         {
             var layer = new VisualElement { pickingMode = PickingMode.Ignore };
-            layer.AddToClassList("kit-gauge-layer");
-            layer.AddToClassList(className);
             layer.style.position = Position.Absolute;
             layer.style.left = layer.style.top = layer.style.right = layer.style.bottom = 0;
             layer.generateVisualContent += draw;
@@ -427,9 +378,8 @@ namespace MomoiProject
 
         void Classes()
         {
-            EnableInClassList("kit-gauge--orb", _kind == Kind.Orb);
-            EnableInClassList("kit-gauge--ring", _kind == Kind.Ring);
-            EnableInClassList("kit-gauge--units", _kind == Kind.Units);
+            EnableInClassList("kit-gauge--circle", _shape == Shape.Circle && _cells == 1);
+            EnableInClassList("kit-gauge--cells", _cells > 1);
         }
 
         void Repaint()
@@ -439,89 +389,258 @@ namespace MomoiProject
             _glowLayer?.MarkDirtyRepaint();
             _fillLayer?.MarkDirtyRepaint();
             _overLayer?.MarkDirtyRepaint();
-            if (Glowing && _gradient != Coloring.None) Glow();   // 값에 따라 빛 색이 바뀐다
+            if (_glowSize > 0f && _gradient != Coloring.None) Glow();   // 값에 따라 빛 색이 바뀐다
         }
 
-        bool Glowing => _glow || _ussGlow;
-
-        // 빛 번짐: 메인 게이지 아래의 단색 층에만, 지금 값 끝의 색으로(색이 바뀔 때만 다시 건다).
+        // 빛 번짐: 메인 게이지 아래의 단색 층에만. 색 · 밝기 · 면적이 바뀔 때만 다시 건다.
         void Glow()
         {
             if (_glowLayer == null) return;
-            if (!Glowing) { _glowLayer.style.filter = StyleKeyword.Null; _glowColor = Color.clear; return; }
-            var light = Current;
-            if (_glowColor.a > 0f && Mathf.Abs(light.r - _glowColor.r) + Mathf.Abs(light.g - _glowColor.g) + Mathf.Abs(light.b - _glowColor.b) < 0.01f) return;
-            _glowColor = light;
-            if (_ussGlow)
-            {
-                KitGlow.Apply(_glowLayer, light, _ussGlowSize, _ussGlowStrength);
-                return;
-            }
-            var shadow = new FilterFunction(FilterFunctionType.DropShadow);
-            shadow.AddParameter(new FilterParameter(0f));
-            shadow.AddParameter(new FilterParameter(0f));
-            shadow.AddParameter(new FilterParameter(glowSize));
-            shadow.AddParameter(new FilterParameter(new Color(light.r, light.g, light.b, 0.9f)));
-            _glowLayer.style.filter = new List<FilterFunction> { shadow };
+            var c = _ussGlow ?? Current;
+            var key = new Vector4(c.r + _glowSize * 10f, c.g + _glowStrength * 10f, c.b, 1f);
+            if ((key - _applied).sqrMagnitude < 1e-5f) return;
+            _applied = key;
+            KitGlow.Apply(_glowLayer, c, _glowStrength, _glowSize);
         }
+
+        bool Ready => !float.IsNaN(layout.width) && layout.width > 0f && layout.height > 0f;
+        bool Ring => _shape == Shape.Circle && _thickness > 0f;
 
         void DrawTrack(MeshGenerationContext context)
         {
-            if (!Ready(out var size)) return;
-            var p = context.painter2D;
-            var c = size / 2f;
-            var r = Mathf.Min(size.x, size.y) / 2f;
-            switch (_kind)
-            {
-                case Kind.Ring: Stroke(p, c, r - thickness / 2f, thickness, 0f, 1f, Track); break;
-                case Kind.Orb: Disc(p, c, r, Track); break;
-                default:
-                    foreach (var box in Boxes(size)) Paint(p, ShapeOf(box, size, 0f), Track);
-                    break;
-            }
+            if (!Ready) return;
+            if (_border > 0f && Border != Track) Region(context, 0f, 1f, 0f, Border);
+            Region(context, 0f, 1f, _border > 0f && Border != Track ? _border : 0f, Track);
         }
 
         void DrawBack(MeshGenerationContext context)
         {
-            if (!Ready(out var size) || _back <= _main) return;
-            Range(context.painter2D, size, _main, _back, _backKind == Back.Gain ? Gain : Loss);
-        }
-
-        void DrawGlow(MeshGenerationContext context)
-        {
-            if (!Glowing || !Ready(out var size) || _main <= 0f) return;
-            Range(context.painter2D, size, 0f, _main, Current);
+            if (Ready && _back > _main) Range(context, _main, _back, _backKind == Back.Gain ? Gain : Loss);
         }
 
         void DrawFill(MeshGenerationContext context)
         {
-            if (!Ready(out var size) || _main <= 0f) return;
-            var p = context.painter2D;
-            if (_gradient == Coloring.Along)
+            if (!Ready || _main <= 0f) return;
+            if (_gradient != Coloring.Along) { Range(context, 0f, _main, Current); return; }
+            if (_fill != Fill.Clockwise && _shape != Shape.Sprite)
             {
-                if (_kind == Kind.Ring) { RingAlong(p, size, 0f, _main); return; }
-                UseGradient(p, size);
+                var boxes = Boxes();
+                Rect first = Shrink(boxes[Order(0, boxes.Count)], _border), last = Shrink(boxes[Order(boxes.Count - 1, boxes.Count)], _border);
+                Vector2 a, b;
+                if (_fill == Fill.Right) { a = new Vector2(first.xMin, 0f); b = new Vector2(last.xMax, 0f); }
+                else if (_fill == Fill.Left) { a = new Vector2(first.xMax, 0f); b = new Vector2(last.xMin, 0f); }
+                else if (_fill == Fill.Down) { a = new Vector2(0f, first.yMin); b = new Vector2(0f, last.yMax); }
+                else { a = new Vector2(0f, first.yMax); b = new Vector2(0f, last.yMin); }
+                context.painter2D.fillGradient = FillGradient.MakeLinearGradient(Colors(), a, b, AddressMode.Clamp);
+                Range(context, 0f, _main, null);
+                return;
             }
-            // 자리 그라데이션이면 칠하기 색을 건드리지 않는다(fillColor를 넣으면 fillGradient가 지워진다).
-            Range(p, size, 0f, _main, _gradient == Coloring.Along ? (Color?)null : _gradient == Coloring.ByValue ? Current : Fill);
+            // 시계 방향 · 스프라이트: 잘게 나눠 자리마다 색을 고정한다(이음새가 보이지 않게 살짝 겹친다).
+            const float Step = 1f / 90f;
+            for (var t = 0f; t < _main; t += Step) Range(context, t, Mathf.Min(_main, t + Step + 0.002f), Colors().Evaluate(Mathf.Min(_main, t + Step / 2f)));
         }
 
-        // 원 테두리의 자리 그라데이션: 0~100 자리마다 색이 고정되도록 잘게 나눠 긋는다(이음새가 보이지 않게 살짝 겹친다).
-        void RingAlong(Painter2D p, Vector2 size, float from, float to)
+        void DrawOver(MeshGenerationContext context)
         {
-            var r = Mathf.Min(size.x, size.y) / 2f;
-            var width = thickness - 2f * Inner;
-            if (width <= 0f) return;
-            var colors = Colors();
-            const float Step = 1f / 120f;
-            for (var a = from; a < to; a += Step)
+            if (!Ready) return;
+            if (_flash > 0f)
             {
-                var b = Mathf.Min(to, a + Step);
-                Stroke(p, size / 2f, r - thickness / 2f, width, a, Mathf.Min(to, b + 0.002f), colors.Evaluate((a + b) / 2f));
+                var a = _flash * _flash;   // 확 번쩍이고 빠르게 잦아든다
+                Range(context, 0f, _main, new Color(1f, 1f, 1f, 0.2f * a));                      // 게이지 전체가 살짝
+                Range(context, _flashFrom, _flashTo, new Color(1f, 1f, 1f, 0.9f * a));           // 깎인 몫은 하얗게
+            }
+            if (_preview < 0f) Range(context, Mathf.Max(0f, _main + _preview), _main, _previewColor);
+            if (_ticks < 2) return;
+            var p = context.painter2D;
+            p.strokeColor = p.fillColor = _tickColor;
+            p.lineWidth = _tickWidth;
+            p.lineCap = LineCap.Butt;
+            for (var c = 0; c < _cells; c++)
+                for (var i = _fill == Fill.Clockwise ? 0 : 1; i < _ticks; i++)
+                {
+                    var (from, to) = EdgeOf((c + Mathf.Clamp(i / (float)_ticks, 0f, 0.9999f)) / _cells);
+                    Vector2 a = this.WorldToLocal(from), b = this.WorldToLocal(to);
+                    switch (_tickShape)
+                    {
+                        case TickShape.Full: Segment(p, a, b); break;
+                        case TickShape.Half: Segment(p, Vector2.Lerp(a, b, 0.5f), b); break;
+                        case TickShape.Edges: Segment(p, a, Vector2.Lerp(a, b, 0.25f)); Segment(p, Vector2.Lerp(a, b, 0.75f), b); break;
+                        case TickShape.Dot:
+                            p.BeginPath();
+                            p.Arc((a + b) / 2f, _tickWidth, Angle.Degrees(0f), Angle.Degrees(360f));
+                            p.Fill();
+                            break;
+                    }
+                }
+        }
+
+        static void Segment(Painter2D p, Vector2 a, Vector2 b)
+        {
+            p.BeginPath();
+            p.MoveTo(a);
+            p.LineTo(b);
+            p.Stroke();
+        }
+
+        void Range(MeshGenerationContext context, float from, float to, Color? color) => Region(context, from, to, _border, color);
+
+        // 게이지의 from~to(0~1) 몫을 칸마다 나눠 그린다. inset = 가장자리에서 들인 px, color가 null이면 칠하기 상태(그라데이션)를 그대로 쓴다.
+        void Region(MeshGenerationContext context, float from, float to, float inset, Color? color)
+        {
+            if (to - from <= 0.0005f) return;
+            var boxes = Boxes();
+            for (var i = 0; i < boxes.Count; i++)
+            {
+                float a = Mathf.Clamp01(from * boxes.Count - i), b = Mathf.Clamp01(to * boxes.Count - i);
+                if (b - a <= 0.0005f) continue;
+                var box = Shrink(boxes[Order(i, boxes.Count)], inset);
+                if (box.width <= 0f || box.height <= 0f) continue;
+                if (Ring)
+                {
+                    var r = Mathf.Min(box.width, box.height) / 2f;
+                    var width = _thickness - 2f * inset;
+                    if (width > 0f && r > width / 2f) Arc(context.painter2D, box.center, r - width / 2f, width, a, b, color ?? Current);
+                    continue;
+                }
+                var part = Part(box, a, b);
+                if (part.Count < 3) continue;
+                if (_shape == Shape.Sprite) Picture(context, part, box, color ?? Current);
+                else { if (color.HasValue) context.painter2D.fillColor = color.Value; KitGeometry.Fill(context.painter2D, part); }
             }
         }
 
-        // 그라데이션 색 지점: 코드의 Gradient → stops → color · end-color 둘.
+        // 칸의 상자들(기울이기 전). 칸은 채우는 방향으로 늘어놓는다(시계 방향이면 가로로).
+        List<Rect> Boxes()
+        {
+            var list = new List<Rect>();
+            float width = layout.width - Lean, height = layout.height;
+            var down = _fill == Fill.Up || _fill == Fill.Down;
+            var unit = ((down ? height : width) - _cellGap * (_cells - 1)) / _cells;
+            for (var i = 0; i < _cells; i++)
+            {
+                var box = down ? new Rect(0f, i * (unit + _cellGap), width, unit) : new Rect(i * (unit + _cellGap), 0f, unit, height);
+                if (_shape == Shape.Circle || _shape == Shape.Sprite)
+                {
+                    // 원과 그림은 제 비율을 지킨다.
+                    var picture = Picture();
+                    var ratio = _shape == Shape.Sprite && picture.texture != null ? picture.pixels.x / picture.pixels.y : 1f;
+                    var size = box.width / box.height > ratio ? new Vector2(box.height * ratio, box.height) : new Vector2(box.width, box.width / ratio);
+                    box = new Rect(box.center - size / 2f, size);
+                }
+                list.Add(box);
+            }
+            return list;
+        }
+
+        int Order(int i, int count) => _fill == Fill.Left || _fill == Fill.Up ? count - 1 - i : i;
+        static Rect Shrink(Rect box, float d) => new Rect(box.x + d, box.y + d, box.width - 2f * d, box.height - 2f * d);
+
+        // 평행사변형: 아래 변을 기준으로 위로 갈수록 오른쪽으로 민다.
+        float Lean => _shape == Shape.Slant ? Mathf.Min(_slant, layout.width * 0.25f) : 0f;
+        Vector2 Shear(Vector2 q) => new Vector2(q.x + Lean * (layout.height - q.y) / layout.height, q.y);
+
+        // 칸 하나에서 a~b 몫의 윤곽(시계 방향).
+        List<Vector2> Part(Rect box, float a, float b)
+        {
+            List<Vector2> shape;
+            if (_shape == Shape.Circle) shape = KitGeometry.Circle(box.center, box.width / 2f);
+            else
+            {
+                var corner = new KitGeometry.CornerSpec { style = KitGeometry.CornerStyle.Round, size = _shape == Shape.Sprite ? 0f : _radius };
+                shape = KitGeometry.Outline(box, new[] { corner, corner, corner, corner });
+            }
+            if (_fill == Fill.Clockwise) shape = Wedge(shape, box.center, a, b);
+            else
+            {
+                var side = _fill == Fill.Right || _fill == Fill.Left;
+                var forward = _fill == Fill.Right || _fill == Fill.Down;
+                float low = side ? box.xMin : box.yMin, high = side ? box.xMax : box.yMax;
+                float from = Mathf.Lerp(low, high, forward ? a : 1f - b), to = Mathf.Lerp(low, high, forward ? b : 1f - a);
+                if (from > low + 0.001f) shape = Clip(shape, side, from, true);
+                if (to < high - 0.001f) shape = Clip(shape, side, to, false);
+            }
+            if (Lean > 0f) for (var i = 0; i < shape.Count; i++) shape[i] = Shear(shape[i]);
+            return shape;
+        }
+
+        static List<Vector2> Clip(List<Vector2> polygon, bool horizontal, float at, bool keepAfter)
+        {
+            var result = new List<Vector2>();
+            for (var i = 0; i < polygon.Count; i++)
+            {
+                Vector2 a = polygon[i], b = polygon[(i + 1) % polygon.Count];
+                float da = (horizontal ? a.x : a.y) - at, db = (horizontal ? b.x : b.y) - at;
+                bool aIn = keepAfter ? da >= 0f : da <= 0f, bIn = keepAfter ? db >= 0f : db <= 0f;
+                if (aIn) result.Add(a);
+                if (aIn != bIn) result.Add(Vector2.Lerp(a, b, da / (da - db)));
+            }
+            return result;
+        }
+
+        // 12시부터 시계 방향으로 a~b 몫(부채꼴): 가운데 + 시작 변 + 그 사이의 꼭짓점 + 끝 변.
+        static List<Vector2> Wedge(List<Vector2> polygon, Vector2 c, float a, float b)
+        {
+            if (b - a >= 0.9995f) return polygon;
+            float Turn(Vector2 q) { var t = Mathf.Atan2(q.x - c.x, c.y - q.y) / (2f * Mathf.PI); return t < 0f ? t + 1f : t; }
+            Vector2 Hit(float t)
+            {
+                var dir = new Vector2(Mathf.Sin(t * 2f * Mathf.PI), -Mathf.Cos(t * 2f * Mathf.PI));
+                for (var i = 0; i < polygon.Count; i++)
+                {
+                    Vector2 p = polygon[i] - c, e = polygon[(i + 1) % polygon.Count] - polygon[i];
+                    var d = dir.x * e.y - dir.y * e.x;
+                    if (Mathf.Abs(d) < 1e-6f) continue;
+                    float along = (p.x * e.y - p.y * e.x) / d, on = (p.x * dir.y - p.y * dir.x) / d;
+                    if (along > 0f && on >= -1e-4f && on <= 1.0001f) return c + dir * along;
+                }
+                return c;
+            }
+            var result = new List<Vector2> { c, Hit(a) };
+            var between = polygon.FindAll(q => { var t = Turn(q); return t > a + 1e-4f && t < b - 1e-4f; });
+            between.Sort((p, q) => Turn(p).CompareTo(Turn(q)));
+            result.AddRange(between);
+            result.Add(Hit(b));
+            return result;
+        }
+
+        // 고리의 a~b 몫(12시부터 시계 방향).
+        static void Arc(Painter2D p, Vector2 c, float r, float width, float a, float b, Color color)
+        {
+            p.strokeColor = color;
+            p.lineWidth = width;
+            p.lineCap = LineCap.Butt;
+            p.BeginPath();
+            p.Arc(c, r, Angle.Degrees(a * 360f - 90f), Angle.Degrees(b * 360f - 90f), ArcDirection.Clockwise);
+            p.Stroke();
+        }
+
+        (Texture2D texture, Rect uv, Vector2 pixels) Picture()
+        {
+            var s = _sprite != null ? _sprite : _ussSprite;
+            if (s != null)
+            {
+                var r = s.textureRect;
+                return (s.texture, new Rect(r.x / s.texture.width, r.y / s.texture.height, r.width / s.texture.width, r.height / s.texture.height), r.size);
+            }
+            return _ussTexture != null ? (_ussTexture, new Rect(0f, 0f, 1f, 1f), new Vector2(_ussTexture.width, _ussTexture.height)) : (null, default, Vector2.one);
+        }
+
+        // 그림을 윤곽만큼만 그린다. 색은 그림에 곱해진다(흰 그림이면 그 색 그대로).
+        void Picture(MeshGenerationContext context, List<Vector2> part, Rect box, Color color)
+        {
+            var picture = Picture();
+            if (picture.texture == null) return;
+            var mesh = context.Allocate(part.Count, (part.Count - 2) * 3, picture.texture);
+            var region = mesh.uvRegion;
+            foreach (var q in part)
+            {
+                float u = picture.uv.x + picture.uv.width * (q.x - box.x) / box.width, v = picture.uv.y + picture.uv.height * (1f - (q.y - box.y) / box.height);
+                mesh.SetNextVertex(new Vertex { position = new Vector3(q.x, q.y, Vertex.nearZ), tint = color, uv = new Vector2(region.x + region.width * u, region.y + region.height * v) });
+            }
+            for (var i = 1; i + 1 < part.Count; i++) { mesh.SetNextIndex(0); mesh.SetNextIndex((ushort)i); mesh.SetNextIndex((ushort)(i + 1)); }
+        }
+
+        // 그라데이션 색 지점: 코드의 Gradient → stops → 채움 색 · --gauge-fill-end 둘.
         Gradient Colors()
         {
             if (_custom != null) return _custom;
@@ -539,241 +658,12 @@ namespace MomoiProject
                 points.Sort((x, y) => x.t.CompareTo(y.t));
                 if (points.Count > 8) points.RemoveRange(8, points.Count - 8);   // Unity Gradient는 색 지점 8개까지
             }
-            if (points.Count < 2) points = new List<(float, Color)> { (0f, Fill), (1f, FillEnd) };
+            if (points.Count < 2) points = new List<(float, Color)> { (0f, Main), (1f, MainEnd) };
             _built = new Gradient();
             _built.SetKeys(points.ConvertAll(point => new GradientColorKey(point.c, Mathf.Clamp01(point.t))).ToArray(),
                 points.ConvertAll(point => new GradientAlphaKey(point.c.a, Mathf.Clamp01(point.t))).ToArray());
             return _built;
         }
 
-        void DrawOver(MeshGenerationContext context)
-        {
-            if (!Ready(out var size)) return;
-            var p = context.painter2D;
-            if (_flash > 0f)
-            {
-                var a = _flash * _flash;   // 확 번쩍이고 빠르게 잦아든다
-                Range(p, size, 0f, _main, new Color(1f, 1f, 1f, 0.2f * a));                      // 게이지 전체가 살짝
-                Range(p, size, _flashFrom, _flashTo, new Color(1f, 1f, 1f, 0.9f * a));           // 깎인 몫은 하얗게
-            }
-            if (_preview < 0f) Range(p, size, Mathf.Max(0f, _main + _preview), _main, _previewColor);
-            if (_kind == Kind.Line && _segments >= 2)
-            {
-                var inner = Rect(Boxes(size)[0], Inner);
-                p.strokeColor = _tickColor;
-                p.lineWidth = 1f;
-                for (var i = 1; i < _segments; i++)
-                {
-                    var x = Mathf.Round(Mathf.Lerp(inner.xMin, inner.xMax, i / (float)_segments)) + 0.5f;
-                    p.BeginPath();
-                    p.MoveTo(Shear(new Vector2(x, inner.yMin), size));
-                    p.LineTo(Shear(new Vector2(x, inner.yMax), size));
-                    p.Stroke();
-                }
-            }
-        }
-
-        bool Ready(out Vector2 size)
-        {
-            size = contentRect.size;
-            return !float.IsNaN(size.x) && size.x > 0f && size.y > 0f;
-        }
-
-        float Inner => _frame == Frame.Inset ? inset : 0f;
-
-        // 게이지의 from~to(0~1) 몫을 종류에 맞게 그린다.
-        void Range(Painter2D p, Vector2 size, float from, float to, Color? color)
-        {
-            if (to - from <= 0.0005f) return;
-            switch (_kind)
-            {
-                case Kind.Ring:
-                {
-                    var r = Mathf.Min(size.x, size.y) / 2f;
-                    var width = thickness - 2f * Inner;
-                    if (width > 0f) Stroke(p, size / 2f, r - thickness / 2f, width, from, to, color ?? Fill);
-                    break;
-                }
-                case Kind.Orb:
-                {
-                    var r = Mathf.Min(size.x, size.y) / 2f - Inner;
-                    if (r > 0f) Paint(p, Band(size / 2f, r, from, to), color);
-                    break;
-                }
-                default:
-                {
-                    // 가로 몫(fromRight면 뒤집는다)을 도형마다 나눈다 — 도형 나열은 한 칸씩 차례로.
-                    float a = _fromRight ? 1f - to : from, b = _fromRight ? 1f - from : to;
-                    var boxes = Boxes(size);
-                    for (var i = 0; i < boxes.Count; i++)
-                    {
-                        float u0 = i / (float)boxes.Count, u1 = (i + 1) / (float)boxes.Count;
-                        float s = Mathf.Max(a, u0), e = Mathf.Min(b, u1);
-                        if (e - s <= 0.0005f) continue;
-                        var inner = Rect(boxes[i], Inner);
-                        var x0 = Mathf.Lerp(inner.xMin, inner.xMax, (s - u0) / (u1 - u0));
-                        var x1 = Mathf.Lerp(inner.xMin, inner.xMax, (e - u0) / (u1 - u0));
-                        var clipped = ClipX(ClipX(ShapeOf(boxes[i], size, Inner, unshearedOnly: true), x0, true), x1, false);
-                        if (clipped.Count < 3) continue;
-                        if (_shape != Shape.Diamond) for (var k = 0; k < clipped.Count; k++) clipped[k] = Shear(clipped[k], size);
-                        Paint(p, clipped, color);
-                    }
-                    break;
-                }
-            }
-        }
-
-        // 직선은 상자 하나, 도형 나열은 units개(가로로, 사이 unitGap). 상자는 기울이기 전(unsheared) 좌표.
-        List<Rect> Boxes(Vector2 size)
-        {
-            var sheared = _shape == Shape.Slant ? Mathf.Min(slant, size.x * 0.25f) : 0f;
-            var width = size.x - sheared;
-            var list = new List<Rect>();
-            if (_kind != Kind.Units) { list.Add(new Rect(0f, 0f, width, size.y)); return list; }
-            var unit = (width - unitGap * (_units - 1)) / _units;
-            for (var i = 0; i < _units; i++) list.Add(new Rect(i * (unit + unitGap), 0f, unit, size.y));
-            return list;
-        }
-
-        static Rect Rect(Rect box, float d) => new Rect(box.x + d, box.y + d, Mathf.Max(0f, box.width - 2f * d), Mathf.Max(0f, box.height - 2f * d));
-
-        // 상자를 d만큼 안으로 줄인 도형의 점들(시계 방향). 사각 · 평행사변형은 모서리를 radius만큼 둥글리고 기울인다, 마름모는 기울이지 않는다.
-        List<Vector2> ShapeOf(Rect box, Vector2 size, float d, bool unshearedOnly = false)
-        {
-            var points = new List<Vector2>();
-            if (_shape == Shape.Diamond)
-            {
-                var inner = Rect(box, d * 1.4f);
-                var c = inner.center;
-                var cut = Mathf.Min(radius, inner.width * 0.2f);
-                AddBevel(points, new Vector2(c.x, inner.yMin), new Vector2(inner.xMax, c.y), new Vector2(inner.xMin, c.y), cut);
-                AddBevel(points, new Vector2(inner.xMax, c.y), new Vector2(c.x, inner.yMax), new Vector2(c.x, inner.yMin), cut);
-                AddBevel(points, new Vector2(c.x, inner.yMax), new Vector2(inner.xMin, c.y), new Vector2(inner.xMax, c.y), cut);
-                AddBevel(points, new Vector2(inner.xMin, c.y), new Vector2(c.x, inner.yMin), new Vector2(c.x, inner.yMax), cut);
-                return points;
-            }
-            var r = Rect(box, d);
-            var round = Mathf.Min(radius, r.width / 2f, r.height / 2f);
-            AddCorner(points, new Vector2(r.xMin + round, r.yMin + round), round, 180f);
-            AddCorner(points, new Vector2(r.xMax - round, r.yMin + round), round, 270f);
-            AddCorner(points, new Vector2(r.xMax - round, r.yMax - round), round, 0f);
-            AddCorner(points, new Vector2(r.xMin + round, r.yMax - round), round, 90f);
-            if (!unshearedOnly) for (var i = 0; i < points.Count; i++) points[i] = Shear(points[i], size);
-            return points;
-        }
-
-        static void AddCorner(List<Vector2> points, Vector2 center, float r, float startDegrees)
-        {
-            if (r <= 0.01f) { points.Add(center); return; }
-            for (var i = 0; i <= 3; i++)
-            {
-                var a = (startDegrees + i * 30f) * Mathf.Deg2Rad;
-                points.Add(center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r);
-            }
-        }
-
-        // 꼭짓점 corner를 이웃 점 쪽으로 cut만큼 잘라 낸 두 점(아주 약간의 둥글림 대신).
-        static void AddBevel(List<Vector2> points, Vector2 corner, Vector2 next, Vector2 previous, float cut)
-        {
-            if (cut <= 0.01f) { points.Add(corner); return; }
-            points.Add(corner + (previous - corner).normalized * cut);
-            points.Add(corner + (next - corner).normalized * cut);
-        }
-
-        // 평행사변형: 아래 변을 기준으로 위로 갈수록 오른쪽으로 민다.
-        Vector2 Shear(Vector2 point, Vector2 size)
-        {
-            if (_shape != Shape.Slant) return point;
-            var sheared = Mathf.Min(slant, size.x * 0.25f);
-            return new Vector2(point.x + sheared * (size.y - point.y) / size.y, point.y);
-        }
-
-        // 볼록 다각형을 세로선 x로 자른다(keepRight = 그 오른쪽을 남김).
-        static List<Vector2> ClipX(List<Vector2> polygon, float x, bool keepRight)
-        {
-            var result = new List<Vector2>();
-            for (var i = 0; i < polygon.Count; i++)
-            {
-                var a = polygon[i];
-                var b = polygon[(i + 1) % polygon.Count];
-                var aIn = keepRight ? a.x >= x : a.x <= x;
-                var bIn = keepRight ? b.x >= x : b.x <= x;
-                if (aIn) result.Add(a);
-                if (aIn != bIn) result.Add(Vector2.Lerp(a, b, (x - a.x) / (b.x - a.x)));
-            }
-            return result;
-        }
-
-        // 원 안의 from~to 높이 띠(아래에서 위로 차오름).
-        static List<Vector2> Band(Vector2 c, float r, float from, float to)
-        {
-            var bottom = c.y + r - from * 2f * r;
-            var top = c.y + r - to * 2f * r;
-            var points = new List<Vector2>();
-            const int Steps = 24;
-            for (var i = 0; i <= Steps; i++)
-            {
-                var y = Mathf.Lerp(top, bottom, i / (float)Steps);
-                points.Add(new Vector2(c.x + HalfWidth(c, r, y), y));
-            }
-            for (var i = Steps; i >= 0; i--)
-            {
-                var y = Mathf.Lerp(top, bottom, i / (float)Steps);
-                points.Add(new Vector2(c.x - HalfWidth(c, r, y), y));
-            }
-            return points;
-        }
-
-        static float HalfWidth(Vector2 c, float r, float y) => Mathf.Sqrt(Mathf.Max(0f, r * r - (y - c.y) * (y - c.y)));
-
-        // 자리 그라데이션(직선 · 도형 나열 = 가로 0~100, 원형 패널 = 아래 0 → 위 100). 원 테두리는 RingAlong.
-        void UseGradient(Painter2D p, Vector2 size)
-        {
-            if (_kind == Kind.Orb)
-            {
-                var r = Mathf.Min(size.x, size.y) / 2f - Inner;
-                p.fillGradient = FillGradient.MakeLinearGradient(Colors(), new Vector2(size.x / 2f, size.y / 2f + r), new Vector2(size.x / 2f, size.y / 2f - r), AddressMode.Clamp);
-                return;
-            }
-            var boxes = Boxes(size);
-            float left = boxes[0].xMin + Inner, right = boxes[boxes.Count - 1].xMax - Inner;
-            var start = new Vector2(_fromRight ? right : left, size.y / 2f);
-            var end = new Vector2(_fromRight ? left : right, size.y / 2f);
-            p.fillGradient = FillGradient.MakeLinearGradient(Colors(), start, end, AddressMode.Clamp);
-        }
-
-        // color가 null이면 칠하기 상태(그라데이션)를 그대로 쓴다.
-        static void Paint(Painter2D p, List<Vector2> points, Color? color)
-        {
-            if (points.Count < 3) return;
-            if (color.HasValue) p.fillColor = color.Value;
-            p.BeginPath();
-            p.MoveTo(points[0]);
-            for (var i = 1; i < points.Count; i++) p.LineTo(points[i]);
-            p.ClosePath();
-            p.Fill();
-        }
-
-        static void Disc(Painter2D p, Vector2 c, float r, Color color)
-        {
-            if (r <= 0f) return;
-            p.fillColor = color;
-            p.BeginPath();
-            p.Arc(c, r, Angle.Degrees(0f), Angle.Degrees(360f));
-            p.ClosePath();
-            p.Fill();
-        }
-
-        // 원 테두리의 from~to 몫(12시부터 시계 방향).
-        static void Stroke(Painter2D p, Vector2 c, float r, float width, float from, float to, Color color)
-        {
-            if (r <= 0f || width <= 0f) return;
-            p.strokeColor = color;
-            p.lineWidth = width;
-            p.lineCap = LineCap.Butt;
-            p.BeginPath();
-            p.Arc(c, r, Angle.Degrees(-90f + from * 360f), Angle.Degrees(-90f + to * 360f), ArcDirection.Clockwise);
-            p.Stroke();
-        }
     }
 }

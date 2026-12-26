@@ -41,7 +41,7 @@ namespace GBible
     // Undo·되감기로 취소되지 않는다. 행동이 바꾼 값(소지 골드·누적 수치)만 돌아가므로 Undo하고 다시 해도 쌓이지 않는다.
     // 행동 안에서 발동하면 그 바깥 행동이 성공한 뒤에 달성한다(달성 표시·보상·AchievementUnlocked·Unlocked가 그때, 발동한 차례대로).
     // 행동이 실패하거나 미리보기(Preview·CanDo)면 달성하지 않고 트리거도 그대로 감시한다 — 없던 일이 된 실행이 되돌릴 수 없는 달성을 남기지 않게.
-    public sealed class AchievementSystem : IInspectable
+    public sealed class AchievementSystem
     {
         readonly Dictionary<string, AchievementDefinition> _definitions = new Dictionary<string, AchievementDefinition>(StringComparer.Ordinal);
         readonly GameSession _session;
@@ -83,7 +83,6 @@ namespace GBible
             session.Events.Retracted += evt => _pending.RemoveAll(p => p.moment?.Event != null && ReferenceEquals(p.moment.Event, evt));
         }
 
-        public string InspectName => "도전과제";
         public IEnumerable<AchievementDefinition> Definitions => _definitions.Values;
         public ConditionWatcher Watcher => _session.Triggers.Watcher;
 
@@ -252,17 +251,5 @@ namespace GBible
         // 불러오기 직후: 이미 조건을 넘은 상태에서 추가된 도전과제도 소급 달성시킨다.
         public void EvaluateAll() => Watcher.EvaluateAll();
 
-        public void Inspect(InspectNode root)
-        {
-            foreach (var definition in _definitions.Values)
-            {
-                var unlocked = IsUnlocked(definition.Id);
-                string value = unlocked ? "달성" : "미달성";
-                if (!unlocked && TryGetProgress(definition.Id, out var current, out var target))
-                    value = $"{current.ToString("0.##", CultureInfo.InvariantCulture)} / {target.ToString("0.##", CultureInfo.InvariantCulture)}";
-                var node = root.Add(definition.DisplayName ?? definition.Id, value, PlayerDataKeys.Achievement(definition.Id));
-                node.Note = definition.When?.Describe(_session);
-            }
-        }
     }
 }

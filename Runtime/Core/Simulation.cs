@@ -303,7 +303,7 @@ namespace GBible
                         catch (Exception) { }   // 맞추지 못한 값(형식 범위 밖 등)은 아래 검사가 알린다
                         if (!fired.filter.Test(evt))
                         {
-                            problems.Add($"{EventBus.DisplayNameOf(type)}의 값 조건 '{fired.filter.Natural()}'을 자동으로 맞출 수 없음(이벤트 탭에서 값을 채워 직접 쏘세요)");
+                            problems.Add($"{EventBus.DisplayNameOf(type)}의 값 조건 '{fired.filter.Natural()}'을 자동으로 맞출 수 없음(맞는 값을 채운 이벤트를 테스트에서 직접 쏘세요)");
                             return;
                         }
                     }

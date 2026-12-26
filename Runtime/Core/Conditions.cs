@@ -6,7 +6,7 @@ using System.Linq;
 namespace GBible
 {
     [Serializable]
-    [BlockInfo("비교", Category = "로그", Description = "로그 값을 기준값과 비교합니다.", Sentence = "{stat} {op} {value}")]
+    [BlockInfo("비교", Category = "로그", Description = "로그 값을 기준값과 비교합니다.")]
     public sealed class StatCompareCondition : Condition
     {
         [StatRef, FieldLabel("로그")] public string stat;
@@ -51,7 +51,7 @@ namespace GBible
     [BlockInfo("플레이어 데이터 검사", Category = "플레이어 데이터", Description = "저장소 값(클래스·컬렉션 포함)을 조건식으로 검사합니다. 예: 인벤토리 › 아이템 중 [태그 legendary 포함]인 항목이 하나라도 있음")]
     public sealed class PlayerDataCondition : Condition
     {
-        [PlayerDataRef, FieldPathRoot(FieldPathRootKind.PlayerDataKey), FieldLabel("플레이어 데이터")] public string key;
+        [PlayerDataRef, FieldLabel("플레이어 데이터")] public string key;
 #if UNITY_2020_1_OR_NEWER
         [UnityEngine.SerializeReference]
 #endif
@@ -78,7 +78,7 @@ namespace GBible
         }
     }
     [Serializable]
-    [BlockInfo("&& AND", Category = "논리", Description = "안의 조건을 모두 만족해야 합니다(그리고).", Keyword = "AND")]
+    [BlockInfo("&& AND", Category = "논리", Description = "안의 조건을 모두 만족해야 합니다(그리고).")]
     public sealed class AllOfCondition : Condition
     {
 #if UNITY_2020_1_OR_NEWER
@@ -148,7 +148,7 @@ namespace GBible
     }
 
     [Serializable]
-    [BlockInfo("|| OR", Category = "논리", Description = "안의 조건 중 하나만 만족하면 됩니다(또는).", Keyword = "OR")]
+    [BlockInfo("|| OR", Category = "논리", Description = "안의 조건 중 하나만 만족하면 됩니다(또는).")]
     public sealed class AnyOfCondition : Condition
     {
 #if UNITY_2020_1_OR_NEWER
@@ -179,7 +179,7 @@ namespace GBible
     }
 
     [Serializable]
-    [BlockInfo("! NOT", Category = "논리", Description = "안의 조건을 만족하지 않아야 합니다.", Keyword = "NOT")]
+    [BlockInfo("! NOT", Category = "논리", Description = "안의 조건을 만족하지 않아야 합니다.")]
     public sealed class NotCondition : Condition
     {
 #if UNITY_2020_1_OR_NEWER
@@ -209,7 +209,7 @@ namespace GBible
     }
 
     [Serializable]
-    [BlockInfo("도전과제 달성", Category = "도전과제", Description = "다른 도전과제를 달성했는지 확인합니다.", Sentence = "{achievement} 달성")]
+    [BlockInfo("도전과제 달성", Category = "도전과제", Description = "다른 도전과제를 달성했는지 확인합니다.")]
     public sealed class AchievementUnlockedCondition : Condition
     {
         [AchievementRef, FieldLabel("도전과제")] public string achievement;

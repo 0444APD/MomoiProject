@@ -14,9 +14,9 @@
 
 ## 2. 켜기와 준비
 
-1. **켜기**(선택 기능 ID `dialogue`): AI는 `ProjectSettings/MomoiProject/Features.json`의 `enabled`에 `dialogue`를 더한다(명세서에 켠 것만). 개발자 쪽 버튼은 DB 사이드바 "다이얼로그 시스템" › **기능 활성화**. 다시 컴파일될 때 스크립팅 심볼 `GBIBLE_DIALOGUE`와 프로젝트 asmdef 참조(Rules · Client · Editor · Tests에 `GBible.Dialogue`, Editor · Tests에 `GBible.Dialogue.Editor`)가 저절로 맞춰지고, DB 탭 **이야기 설정** · **대화 배경**과 메뉴 `MomoiProject › 씬 모니터`가 열린다. 끄면 모두 빠지고 만든 데이터는 남는다. 이 모듈의 형식을 쓰는 코드는 그 컴파일이 끝난 뒤에 쓴다(`Modules/Setup.md` 9절).
+1. **켜기**(선택 기능 ID `dialogue`): AI는 `ProjectSettings/MomoiProject/Features.json`의 `enabled`에 `dialogue`를 더한다(명세서에 켠 것만). 개발자가 켜 달라고 하면 `Editor.request`의 `선택 기능 켜기`로도 된다. 다시 컴파일될 때 스크립팅 심볼 `GBIBLE_DIALOGUE`와 프로젝트 asmdef 참조(Rules · Client · Editor · Tests에 `GBible.Dialogue`, Editor · Tests에 `GBible.Dialogue.Editor`)가 저절로 맞춰지고, DB 종류 **이야기 설정** · **대화 배경**과 통합 모니터의 명령 **씬 모니터 열기**가 생긴다. 끄면 모두 빠지고 만든 데이터는 남는다. 이 모듈의 형식을 쓰는 코드는 그 컴파일이 끝난 뒤에 쓴다(`Modules/Setup.md` 9절).
 2. **캐릭터**: 무대의 인물 ID = 캐릭터 DB 항목 ID다. 그 DB 종류가 `IStoryCharacter`(표정 그림 · 표정 ID 목록 · 키 · 그림 속 키)를 구현한다. 캐릭터 종류가 없으면 `Templates/Dialogue/CharacterData.cs.txt`를 `Code/Rules/CharacterData.cs`로 들이고, 있으면 그 종류에 인터페이스만 붙인다. 보일 이름은 텍스트 `<캐릭터 ID>.name`. 구현한 종류가 없으면 인물은 자리용 색 상자 + 이름표로 선다.
-3. **대화 화면**: `Templates/Dialogue/`의 `DialogueScreen.cs.txt` → `Code/Client/Screens/DialogueScreen.cs`, `Dialogue.uxml` → `UI/Screens/`, `DialogueLogLine.uxml` → `UI/Items/`, `Dialogue.uss`는 프로젝트 화면 USS에 붙인다(UI 키트 `Kit.uss` · 키트 코드가 먼저 들어 있어야 한다 — `Modules/UI-Design.md` 5-2. 글 띠 그림 `Templates/UI/Textures/gradient_up.png` → `UI/Images/`). 화면 항목은 반영 스크립트로: ID `dialogue` · 층 바탕 · 뒤로 가기 없음 · 아이템 `DialogueLogLine`(이야기 씬을 따로 두면 그 씬에). 버튼 글은 텍스트 `momoi.dialogue.*`(없으면 한국어 기본 글). 모양을 고치는 법은 `Modules/UI-Design.md` 3-10.
+3. **대화 화면**: `Templates/Dialogue/`의 `DialogueScreen.cs.txt` → `Code/Client/Screens/DialogueScreen.cs`, `Dialogue.uxml` → `UI/Screens/`, `DialogueLogLine.uxml` → `UI/Items/`, `Dialogue.uss`는 프로젝트 화면 USS에 붙인다(UI 키트 `Kit.uss` · 키트 코드가 먼저 들어 있어야 한다 — `Modules/UI-Kit.md` 2절). 화면 항목은 반영 스크립트로: ID `dialogue` · 층 바탕 · 뒤로 가기 없음 · 아이템 `DialogueLogLine`(이야기 씬을 따로 두면 그 씬에). 버튼 글은 텍스트 `momoi.dialogue.*`(없으면 한국어 기본 글). '메뉴' 버튼은 DB › 화면 설정의 '일시정지 화면'을 열고, 정하지 않았으면 보이지 않는다. 대화 화면도 보통 화면(`GameScreen`)이라 다른 화면처럼 테마 변수 · 키트 클래스로 고친다. 요소 이름(`advance` · `box` · `speaker` · `text` · `bar` · `log-panel` · `choices` …)은 화면 코드가 찾으므로 지킨다. 선택지 버튼은 모듈이 `story-ch-*` 클래스로 만들므로 모양은 USS의 그 클래스로만 고친다(새 방식 · 버튼 모양은 `Modules/Dialogue-Extend.md` 8절).
 4. **시작 코드**(`Client/Bootstrap.cs`):
 
 ```csharp
@@ -48,7 +48,7 @@ EditorUtility.SetDirty(database);
 
 ## 3. 씬 모니터 — 편집 창
 
-메뉴 `MomoiProject › 씬 모니터`. 화면이 둘이다.
+통합 모니터 › 명령 › 제작 도구의 **씬 모니터 열기**(게임이 꺼져 있어도 보인다)로 연다. 화면이 둘이다.
 
 - **플로우 화면**(플레이 전에도): 스토리 지도를 '고른 길 한 줄 + 갈림길'로 보인다. 칸 사이 ＋로 새 노드 · 폴더를 만들어 종류(장면 · 이벤트 · 전투 · 분기 · 엔딩)를 정하고, 아래 인스펙터에서 칸을 고친다. 장면 · 이벤트 노드를 열면 **연출 탭**이 뜬다.
 - **연출 탭**: 장면 하나를 순간(T1 · T2 …)과 줄(대상)마다의 타임라인으로 짠다. 미리보기 무대가 게임과 같은 무대 코드로 그리고, 재생 막대로 그 시각의 모습을 본다. 노드 메뉴는 그 줄의 것만 띄운다(맨 위에 연출 프리셋). 노드들을 오른쪽 클릭 → "커스텀으로 저장"이면 연출 묶음이 되어 메뉴 '커스텀 › 이름'에 뜬다.
@@ -150,6 +150,16 @@ EditorUtility.SetDirty(database);
 - **되감기**: 멈춘 곳마다 흐름 지점이 남는다(`StoryHost.Flow` — 씬 모니터의 흐름 서랍). Undo · 되감기로 판 데이터가 돌아가면 다음 프레임에 장면을 그 멈춘 곳에 다시 놓는다.
 - **읽은 대사 건너뛰기**(`SceneRunner.SkipRead`): 읽은 대사만 넘긴다 — 안 읽은 줄 · 선택 · 장면 끝에서 멈춘다. 자동 진행(`AutoMode` · `AutoDelay`), 대화 기록(`Log` — 마지막 고르기 뒤는 `RecentLogStart`부터).
 - **클릭 한 번**: 멈춘 곳이면 넘기고, 넘길 수 있는 연출이 도는 중이면 그 단위의 끝으로 건너뛴다(그 뒤 잠깐 클릭을 받지 않는다). 넘길 수 없는 연출이 도는 중이면 받지 않는다.
+
+### 6-1. 세이브 슬롯 화면
+
+이야기를 여러 칸에 남기는 게임(A 루트 · B 루트를 따로 보기)의 저장 · 불러오기 화면이다. 화면은 프로젝트가 만들고, 저장은 `GBibleRuntime`의 슬롯을 쓴다(`Modules/Save-Settings.md` 9절).
+
+- **칸마다 보일 것**: `SlotInfoOf(이름)`의 요약 · 플레이 시간 · 저장한 때. 비었으면(`IsEmpty`) 빈 칸이라고 보인다. 요약은 `GBibleRuntime.SlotSummary`가 저장할 때 남기는 한 줄이다 — 이야기 게임은 지금 장면의 이름이 알맞다.
+- **지금 칸의 플레이 시간**은 저장된 값과 `GBibleRuntime.PlayTime` 가운데 큰 것이다(저장한 뒤에 흐른 시간까지 보이게).
+- **불러오기**: 지금 칸이 아니면 `UseSlot(이름)` → 화면을 닫음 → `LoadRun`(이어 할 판이 없으면 새 판). `UseSlot` 뒤에는 세션이 새것이므로 앞에서 들고 있던 `Game`을 쓰지 않는다. 예는 `Modules/Save-Settings.md` 12절.
+- **다른 칸에 남기기**(갈림길에서 저장): `CopySlot(GBibleRuntime.Slot, 이름)` — 지금 진행을 먼저 저장한 뒤 그 칸에 덮는다. 빈 칸이 아니면 확인을 거친다.
+- **지우기**: `DeleteSlot(이름)`. 확인을 거친다. 지금 칸과 빈 칸에는 지우기를 두지 않는다.
 
 ## 7. 게임 코드에서
 

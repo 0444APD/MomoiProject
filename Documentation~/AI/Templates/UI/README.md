@@ -1,16 +1,14 @@
 # UI 키트 (AI용 템플릿)
 
-화면을 짜는 USS · UXML · 코드 틀이다(프리팹이 아니다). 프로젝트에 복사해 쓴다.
+개념마다의 속성으로 쓰는 UI Toolkit 틀이다(프리팹이 아니다). 프로젝트에 복사해 쓴다. **완성품도 화면의 짜임도 주지 않는다** — 생김새는 속성표에서 사용자가 고르고(`../../Modules/UI-Kit.md` 1절), 화면은 `UI-Design.md`의 대전제로 내용에서 짠다.
 
-**설치 · 요소 표 · 견본 설명은 `../../Modules/UI-Design.md` 5절에 있다** — 설치 5-2 · 요소 5-3 · 견본 5-4.
-
-키트와 견본에 든 크기 · 위치 · 모양(둥글림 · 자름) · 색은 **예시 값**이다. 지침이 아니며 프로젝트마다 바뀐다 — 화면을 짤 때 그 값을 규칙처럼 지키지 않는다. 글 단계(`kit-t-…`의 글 크기 · 굵기 · 자간)만 예외로 그대로 쓴다(`UI-Design.md` 3-3).
+고르는 흐름 · 설치와 미리보기 판 · 색은 `UI-Kit.md`, 속성표는 `UI-Kit-Basics.md`(글 · 버튼 · 메뉴 · 줄 · 칸) · `UI-Kit-Gauge.md`(슬라이더 · 베기) · `UI-Kit-Backdrop.md`(그라데이션 · 블러) · `UI-Kit-Shape.md`(패널 · 선 · 별 · 빛 번짐) · `UI-List.md`(목록 · 그림 자리).
 
 | 폴더 · 파일 | 무엇 |
 |---|---|
-| `Kit.uss` | 키트 모양. 맨 위 변수 블록(`--kit-…`)이 프로젝트 색 |
-| `Code/*.cs.txt` | `KitPanel` · `KitOutline` · `KitAccent` · `KitLine` · `KitFx` · `KitIcon` · `KitGauge` · `KitColor` · `KitHalo` · `KitFade` — 모두 들인다 |
-| `Samples/` | 보고 베끼는 견본 화면(UXML) · 견본 코드(`*Sample.cs.txt`) · 견본 전용 모양 `Samples.uss` |
-| `Textures/` | 대화 화면 틀(`../Dialogue/`)의 글 띠 그림(`gradient_up.png`). 키트의 그라데이션 판은 그림 없이 `KitFade` |
+| `Kit.uss` | 요소의 클래스와 맨 위 테마 변수(`--kit-…` — 역할마다의 색 · 모서리). 요소는 역할 변수만 쓴다 |
+| `Code/*.cs.txt` | `KitPanel` 패널 · `KitLine` 선(+ `KitRule` 나누는 선 · `KitSpark` 별) · `KitFade` 그라데이션 · `KitBlur` 블러 · `KitGlow` 빛 번짐 · `KitHalo` 그림자 두른 글 · `KitGauge` 슬라이더 · `KitSlash` 베기 · `KitIcon` 임시 아이콘 — 서로 부르므로 모두 들인다 |
+| `Resources/KitBrush.shader` | 붓터치 블러의 셰이더. 프로젝트의 `UI/Kit/Resources/`에 넣는다(`KitBlur`가 이름으로 읽는다) |
+| `Preview.uxml` | 미리보기 판 — 고르는 동안 후보를 놓고 찍는 자리. 정해지면 비운다 |
 
 키트는 전부 화면 UI(UI Toolkit)다 — 장면이 2D든 3D든 같게 놓인다. GBible 기법 · 틀이 무엇(화면 UI · 2D · 3D)에 닿는지는 `../../Modules/View-Scenes.md` 9절.

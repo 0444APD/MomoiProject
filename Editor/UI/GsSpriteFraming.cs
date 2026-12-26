@@ -27,7 +27,7 @@ namespace GBible.EditorTools.UI
             if (presets.Count == 0)
             {
                 box.Add(Gs.Label(frameData == null
-                    ? $"틀 '{frame}'을(를) 찾지 못했습니다. Project 창에서 Create › MomoiProject › 스프라이트 틀로 만들거나, 필드 규칙의 틀을 다시 고르세요."
+                    ? $"틀 '{frame}'을(를) 찾지 못했습니다. AI에게 만들어 달라고 하거나, 필드 규칙의 틀을 다시 고르세요."
                     : $"틀 '{frame}'에 크기가 없습니다. 틀 파일을 골라 인스펙터의 표에 크기를 더하세요.", "gs-caption"));
                 var close = Gs.Box("gs-dialog__buttons");
                 box.Add(close);

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using GBible.EditorTools;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -96,6 +98,66 @@ namespace GBible.Tests
             GameAudio.SetMuted(AudioChannel.Master, true);
             Assert.AreEqual(0f, Source(bgm).volume, 1e-4);
             GameAudio.SetMuted(AudioChannel.Master, false);
+        }
+
+        [Test]
+        public void 지금_나는_소리를_들어오고_빠지는_것까지_알려_준다()
+        {
+            var sounds = new List<AudioNow>();
+            GameAudio.Sounding(sounds);
+            Assert.AreEqual(0, sounds.Count, "아무것도 틀지 않았다");
+            GameAudio.PlayBgm(_a, 0.5f, fade: 0f);
+            GameAudio.PlayBgm(_b, 1f, fade: 1f);
+            GameAudio.PlaySfx(_short);
+            GameAudio.Tick(0.25f);
+            GameAudio.Sounding(sounds);
+            var (first, second, third) = (sounds.Find(s => s.Clip == _a), sounds.Find(s => s.Clip == _b), sounds.Find(s => s.Clip == _short));
+            Assert.AreEqual((3, -1, 1, 0), (sounds.Count, first.Fading, second.Fading, third.Fading), "빠지는 중 · 들어오는 중 · 그대로");
+            Assert.AreEqual(0.75f, first.Level, 0.02f);
+            Assert.AreEqual(0.25f, second.Level, 0.02f);
+            Assert.AreEqual((0.5f, true, AudioChannel.Bgm), (first.Base, first.Loop, first.Channel));
+            Assert.AreEqual((AudioChannel.Sfx, false, 1f), (third.Channel, third.Loop, third.Length));
+            Assert.AreEqual(0.25f, third.Time, 0.02f);
+            Assert.IsFalse(first.Same(second));
+            GameAudio.Tick(1f);
+            GameAudio.Sounding(sounds);
+            Assert.AreEqual(new[] { "b" }, sounds.ConvertAll(s => s.Clip.name).ToArray(), "다 빠진 것과 끝난 것은 없다");
+        }
+
+        [Test]
+        public void 소리의_기록은_들어온_때와_빠진_때를_남긴다()
+        {
+            var tape = new HubTape();
+            var sounds = new List<AudioNow>();
+            var now = 0.0;
+            void Pass(float seconds)
+            {
+                for (var t = 0f; t < seconds - 0.001f; t += 0.05f) { GameAudio.Tick(0.05f); now += 0.05; GameAudio.Sounding(sounds); tape.Hear(now, sounds); }
+            }
+            Pass(0.1f);
+            Assert.AreEqual((false, "조용함"), (tape.Any, tape.Brief()));
+            GameAudio.PlayBgm(_a, 1f, fade: 0f);
+            Pass(1f);
+            GameAudio.PlayBgm(_b, 1f, fade: 0.5f);
+            GameAudio.PlaySfx(_short);
+            GameAudio.PlaySfx(_short, 0.5f);
+            Pass(0.25f);
+            Assert.AreEqual("a · b · 그 밖에 2개", tape.Brief());
+            var (first, second) = (tape.Notes.Find(n => n.Name == "a"), tape.Notes.Find(n => n.Name == "b"));
+            Assert.AreEqual((0, 1), (first.Row, second.Row), "겹치는 둘은 위아래로 놓인다");
+            StringAssert.StartsWith("빠지는 중", HubTape.State(first, now));
+            StringAssert.StartsWith("들어오는 중", HubTape.State(second, now));
+            Assert.AreEqual(new[] { 0, 1 }, tape.Notes.FindAll(n => n.Name == "short").ConvertAll(n => n.Row).ToArray());
+            Pass(1f);
+            Assert.AreEqual((false, true), (first.On, second.On));
+            Assert.AreEqual(1.6, first.To, 0.11, "다 빠진 때");
+            Assert.AreEqual(0, first.Levels[first.Levels.Count - 1].level, 0.15f);
+            Assert.Less(tape.Notes.Find(n => n.Name == "short").Levels.Count, 3, "크기가 그대로면 점을 더하지 않는다");
+            Assert.AreEqual("b", tape.Brief());
+            Pass((float)HubTape.Span + 1);
+            Assert.AreEqual(new[] { "b" }, tape.Notes.ConvertAll(n => n.Name).ToArray(), "오래된 것은 잊는다");
+            StringAssert.StartsWith("되풀이", HubTape.State(second, now));
+            Assert.IsFalse(tape.Moving, "그대로 나는 소리 하나뿐이면 다시 그리지 않는다");
         }
     }
 }

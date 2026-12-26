@@ -3,9 +3,10 @@
 //   외곽선처럼 붙어 있지만 칼같이 끊기지 않는다.
 //   뒤 겹(kit-halo-back) = 같은 글을 짙은 색 · 외곽선으로 부풀려 가운데 + 여덟 방향으로 글 크기 × --halo-spread(기본 0.08, 최소 1px)만큼 밀어 찍은 묶음.
 //   묶음 전체에 반투명 · 아주 약한 흐림을 한 번에 건다(USS filter: opacity · blur — 묶음째 섞어 겹친 곳이 더 짙어지지 않는다).
+//   얇게(Thin — 기본): 뒤 겹을 한 장만 찍고 더 흐린다 — 그림자가 얇고 바깥으로 부드럽게 옅어지며, 그리는 겹도 열에서 둘로 준다.
 //   맨 위 글(kit-halo-face)에는 외곽선을 주지 않는다(외곽선은 글자 안쪽도 깎아 글이 얇아 보인다).
 //   크기 · 굵기 · 색 · 정렬은 이 요소에 준 클래스를 모든 겹이 물려받는다. 그림자 색(--kit-halo) · 짙기 · 흐림은 Kit.uss의 kit-halo-*.
-// UXML: <MomoiProject.KitHalo text="12 / 30" class="kit-t-body" /> · 코드: halo.Text = "…";
+// UXML: <MomoiProject.KitHalo text="12 / 30" class="kit-t-body" />(그림자 shadow="None · Thin · Thick") · 텍스트 키는 Label처럼 binding-path="@키" · 코드: halo.Text = "…";
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -14,6 +15,8 @@ namespace MomoiProject
     [UxmlElement]
     public partial class KitHalo : VisualElement
     {
+        public enum Shadow { Thin, Thick, None }
+
         static readonly CustomStyleProperty<float> SpreadProperty = new CustomStyleProperty<float>("--halo-spread");
         static readonly Vector2[] Directions =
         {
@@ -23,7 +26,9 @@ namespace MomoiProject
 
         readonly Label[] _stamps = new Label[Directions.Length];
         readonly Label _face;
+        readonly VisualElement _back;
         float _spreadRatio = 0.08f;
+        Shadow _shadow;
         float _spread = -1f;
 
         [UxmlAttribute] public string text { get => _face.text; set => Text = value; }
@@ -39,18 +44,40 @@ namespace MomoiProject
             }
         }
 
+        /// <summary>Label의 binding-path와 같다(@텍스트 키 · run:경로). 화면이 맨 위 글에 넣은 값을 뒤 겹이 따라간다.</summary>
+        [UxmlAttribute("binding-path")] public string bindingPath { get => _face.bindingPath; set => _face.bindingPath = value; }
+
+        /// <summary>그림자: None 없음 · Thin 얇게(기본) · Thick 두껍게. 얇은 것은 가운데 한 장만, 없음은 뒤 겹을 모두 뺀다.</summary>
+        [UxmlAttribute] public Shadow shadow
+        {
+            get => _shadow;
+            set
+            {
+                _shadow = value;
+                EnableInClassList("kit-halo--thin", value == Shadow.Thin);
+                for (var i = 0; i < _stamps.Length; i++)
+                {
+                    if (value == Shadow.Thick || (value == Shadow.Thin && i == 0)) _back.Add(_stamps[i]);
+                    else _stamps[i].RemoveFromHierarchy();
+                }
+                _back.style.display = value == Shadow.None ? DisplayStyle.None : DisplayStyle.Flex;
+            }
+        }
+
         public KitHalo() : this("") { }
 
         public KitHalo(string text)
         {
             pickingMode = PickingMode.Ignore;
             AddToClassList("kit-halo");
-            var back = new VisualElement { pickingMode = PickingMode.Ignore };
-            back.AddToClassList("kit-halo-back");
-            Add(back);
-            for (var i = 0; i < _stamps.Length; i++) _stamps[i] = Layer(back, "kit-halo-stamp");
+            _back = new VisualElement { pickingMode = PickingMode.Ignore };
+            _back.AddToClassList("kit-halo-back");
+            Add(_back);
+            for (var i = 0; i < _stamps.Length; i++) _stamps[i] = Layer(_back, "kit-halo-stamp");
             _face = Layer(this, "kit-halo-face");
+            _face.RegisterValueChangedCallback(e => { foreach (var stamp in _stamps) stamp.text = e.newValue; });
             Text = text;
+            shadow = Shadow.Thin;
             RegisterCallback<CustomStyleResolvedEvent>(e =>
             {
                 _spreadRatio = e.customStyle.TryGetValue(SpreadProperty, out var spread) ? spread : 0.08f;

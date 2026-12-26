@@ -1,11 +1,9 @@
 // GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitFade.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitFade도).
-// UI 템플릿 — 그라데이션 판(대상: 화면 UI): 한 색의 판이 한쪽으로 갈수록 옅어진다 — 장면 위 HUD 아래 · 패널 뒤 · 글 띠 뒤에 까는 어둠.
-//   그림 파일 없이 꼭짓점 알파를 조절한 메시로 그린다. 누르기는 막지 않는다.
-//   toward = 옅어지는 쪽(Up · Down · Left · Right). USS(단위 없는 숫자):
-//   --fade-color(알파 = 가장 짙은 곳의 짙기) · --fade-length(투명한 끝에서부터 옅어지는 구간 — 요소 길이 비율, 나머지는 가장 짙은 색 그대로)
-//   · --fade-curve(1 = 고르게, 크면 짙은 쪽에 몰림) · --fade-edge(옆 두 변 — 옅어지는 쪽과 직각인 변 — 이 흐려지는 폭 px, 0 = 또렷한 변).
-//   구간의 끝은 부드럽게 이어진다(smoothstep — 가장 짙은 곳이 시작하는 자리에 줄이 보이지 않게).
-// UXML: <MomoiProject.KitFade toward="Up" class="kit-fade" />
+// 그라데이션: 이 요소의 상자 = 컨텐츠 면적. 상자 안은 가장 짙은 색(100) 그대로이고, 옅어지는 부분은 상자 바깥에 덧붙여 그린다 — 옅어지는 구간이 내용 위로 들어오지 않는다.
+//   안에 내용을 넣으면 그 내용에 맞춰 커지는 판이 되고, 비워 두고 크기를 주면 배경이 된다. 자리 · 방향은 자유다. 누르기는 막지 않는다.
+//   fade = 옅어지는 쪽: up · down · left · right(여럿이면 "left up", 사방이면 all). 비우면 옅어지지 않는 단색 판.
+//   USS: --fade-color(100인 부분의 색 — 어둡기는 색, 불투명도는 알파) · --fade-width(옅어지는 범위의 폭 px).
+// UXML: <MomoiProject.KitFade fade="left" class="kit-fade"> 내용 </MomoiProject.KitFade>
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -15,27 +13,15 @@ namespace MomoiProject
     [UxmlElement]
     public partial class KitFade : VisualElement
     {
-        public enum Side { Up, Down, Left, Right }
-
         static readonly CustomStyleProperty<Color> ColorProperty = new CustomStyleProperty<Color>("--fade-color");
-        static readonly CustomStyleProperty<float> LengthProperty = new CustomStyleProperty<float>("--fade-length");
-        static readonly CustomStyleProperty<float> CurveProperty = new CustomStyleProperty<float>("--fade-curve");
-        static readonly CustomStyleProperty<float> EdgeProperty = new CustomStyleProperty<float>("--fade-edge");
-        // 옅어지는 구간을 이만큼의 띠로, 옆 변의 흐려지는 폭을 이만큼의 띠로 나눈다(곡선이 매끈해 보이게).
-        const int Steps = 24;
-        const int EdgeSteps = 8;
+        static readonly CustomStyleProperty<float> WidthProperty = new CustomStyleProperty<float>("--fade-width");
+        const int Steps = 20;
 
-        [UxmlAttribute] public Side toward { get => _toward; set { _toward = value; MarkDirtyRepaint(); } }
+        [UxmlAttribute] public string fade { get => _fade; set { _fade = value ?? ""; MarkDirtyRepaint(); } }
 
-        Side _toward = Side.Up;
-        Color _color = new Color(0.04f, 0.04f, 0.06f, 0.8f);
-        float _length = 1f, _curve = 1f, _edge;
-        readonly List<float> _along = new List<float>();
-        readonly List<float> _alongAlpha = new List<float>();
-        readonly List<float> _across = new List<float>();
-        readonly List<float> _acrossAlpha = new List<float>();
-        readonly List<Vertex> _vertices = new List<Vertex>();
-        readonly List<ushort> _indices = new List<ushort>();
+        string _fade = "";
+        Color _color = new Color(0.05f, 0.05f, 0.08f, 0.75f);
+        float _width = 160f;
 
         public KitFade()
         {
@@ -44,89 +30,44 @@ namespace MomoiProject
             RegisterCallback<CustomStyleResolvedEvent>(e =>
             {
                 if (e.customStyle.TryGetValue(ColorProperty, out var color)) _color = color;
-                if (e.customStyle.TryGetValue(LengthProperty, out var length)) _length = length;
-                if (e.customStyle.TryGetValue(CurveProperty, out var curve)) _curve = curve;
-                if (e.customStyle.TryGetValue(EdgeProperty, out var edge)) _edge = edge;
+                if (e.customStyle.TryGetValue(WidthProperty, out var width)) _width = Mathf.Max(0f, width);
                 MarkDirtyRepaint();
             });
             RegisterCallback<GeometryChangedEvent>(_ => MarkDirtyRepaint());
         }
 
-        static float Smooth(float t) => t * t * (3f - 2f * t);
-
         void Draw(MeshGenerationContext context)
         {
-            var box = contentRect;
-            if (box.width < 1f || box.height < 1f || _color.a <= 0f) return;
-            var length = Mathf.Clamp(_length, 0.01f, 1f);
-            // 옅어지는 방향: s = 투명한 끝에서의 거리(요소 길이 비율).
-            _along.Clear();
-            _alongAlpha.Clear();
-            for (var i = 0; i <= Steps + 1; i++)
-            {
-                var s = i <= Steps ? length * i / Steps : 1f;
-                _along.Add(s);
-                _alongAlpha.Add(Mathf.Pow(Smooth(Mathf.Clamp01(s / length)), Mathf.Max(0.05f, _curve)));
-            }
-            // 직각 방향: t = 한 옆 변에서의 거리(비율). 옆 변이 흐리면 양 끝에 띠를 더 둔다.
-            var acrossLength = _toward == Side.Up || _toward == Side.Down ? box.width : box.height;
-            var edge = Mathf.Clamp(_edge / acrossLength, 0f, 0.5f);
-            _across.Clear();
-            _acrossAlpha.Clear();
-            if (edge <= 0f)
-            {
-                _across.Add(0f); _acrossAlpha.Add(1f);
-                _across.Add(1f); _acrossAlpha.Add(1f);
-            }
-            else
-            {
-                for (var j = 0; j <= EdgeSteps; j++) { var t = edge * j / EdgeSteps; _across.Add(t); _acrossAlpha.Add(Smooth(t / edge)); }
-                for (var j = EdgeSteps; j >= 0; j--) { var t = edge * j / EdgeSteps; _across.Add(1f - t); _acrossAlpha.Add(Smooth(t / edge)); }
-            }
-
-            _vertices.Clear();
-            _indices.Clear();
-            var columns = _across.Count;
-            for (var i = 0; i < _along.Count; i++)
-                for (var j = 0; j < columns; j++)
+            var size = layout.size;
+            if (float.IsNaN(size.x) || size.x < 1f || size.y < 1f || _color.a <= 0f) return;
+            var sides = _fade.ToLowerInvariant();
+            bool On(string side) => sides.Contains(side) || sides.Contains("all");
+            var xs = Axis(size.x, On("left"), On("right"));
+            var ys = Axis(size.y, On("up"), On("down"));
+            var mesh = context.Allocate(xs.Count * ys.Count, (xs.Count - 1) * (ys.Count - 1) * 6);
+            foreach (var (y, ay) in ys)
+                foreach (var (x, ax) in xs)
+                    mesh.SetNextVertex(new Vertex { position = new Vector3(x, y, Vertex.nearZ), tint = new Color(_color.r, _color.g, _color.b, _color.a * ax * ay) });
+            for (var j = 0; j + 1 < ys.Count; j++)
+                for (var i = 0; i + 1 < xs.Count; i++)
                 {
-                    var tint = (Color32)new Color(_color.r, _color.g, _color.b, _color.a * _alongAlpha[i] * _acrossAlpha[j]);
-                    _vertices.Add(new Vertex { position = Point(box, _along[i], _across[j]), tint = tint });
+                    var a = j * xs.Count + i;
+                    var b = a + xs.Count;
+                    foreach (var k in new[] { a, a + 1, b + 1, a, b + 1, b }) mesh.SetNextIndex((ushort)k);
                 }
-            for (var i = 0; i + 1 < _along.Count; i++)
-                for (var j = 0; j + 1 < columns; j++)
-                {
-                    var a = i * columns + j;
-                    Triangle(a, a + columns, a + columns + 1);
-                    Triangle(a, a + columns + 1, a + 1);
-                }
-            if (_vertices.Count > ushort.MaxValue) return;
-            var mesh = context.Allocate(_vertices.Count, _indices.Count);
-            mesh.SetAllVertices(_vertices.ToArray());
-            mesh.SetAllIndices(_indices.ToArray());
         }
 
-        // 방향마다 감김이 달라지므로 넓이의 부호로 시계 방향(화면 좌표)을 맞춘다.
-        void Triangle(int a, int b, int c)
+        // 한 축의 자리와 짙기: 상자 안은 1, 옅어지는 쪽은 상자 바깥으로 폭만큼 부드럽게 0까지.
+        List<(float at, float alpha)> Axis(float length, bool before, bool after)
         {
-            Vector2 pa = _vertices[a].position, pb = _vertices[b].position, pc = _vertices[c].position;
-            var cross = (pb.x - pa.x) * (pc.y - pa.y) - (pb.y - pa.y) * (pc.x - pa.x);
-            if (Mathf.Abs(cross) < 1e-6f) return;
-            _indices.Add((ushort)a);
-            if (cross > 0f) { _indices.Add((ushort)b); _indices.Add((ushort)c); }
-            else { _indices.Add((ushort)c); _indices.Add((ushort)b); }
+            var list = new List<(float, float)>();
+            if (before && _width > 0f) for (var i = 0; i < Steps; i++) list.Add((-_width * (1f - i / (float)Steps), Smooth(i / (float)Steps)));
+            list.Add((0f, 1f));
+            list.Add((length, 1f));
+            if (after && _width > 0f) for (var i = 1; i <= Steps; i++) list.Add((length + _width * i / Steps, Smooth(1f - i / (float)Steps)));
+            return list;
         }
 
-        // s = 투명한 끝에서의 거리, t = 직각 방향 비율 → 요소 좌표.
-        Vector3 Point(Rect box, float s, float t)
-        {
-            switch (_toward)
-            {
-                case Side.Up: return new Vector3(box.xMin + t * box.width, box.yMin + s * box.height, Vertex.nearZ);
-                case Side.Down: return new Vector3(box.xMin + t * box.width, box.yMax - s * box.height, Vertex.nearZ);
-                case Side.Left: return new Vector3(box.xMin + s * box.width, box.yMin + t * box.height, Vertex.nearZ);
-                default: return new Vector3(box.xMax - s * box.width, box.yMin + t * box.height, Vertex.nearZ);
-            }
-        }
+        static float Smooth(float t) => t * t * (3f - 2f * t);
     }
 }

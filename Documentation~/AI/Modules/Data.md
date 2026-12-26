@@ -5,7 +5,7 @@
 
 ## 1. 핵심 규칙
 
-공통 규칙(행동 안에서만 바꾸기 · `[Serializable]` · 컬렉션 형식 · 에셋 참조 · 원본 고치지 않기 · 난수 · 시각)은 `Modules/Core.md` 1절에 있다. 여기는 데이터에만 해당하는 것이다.
+공통 규칙(행동 안에서만 바꾸기 · `[Serializable]` · 컬렉션 형식 · 에셋 참조 · 원본 고치지 않기 · 난수 · 시각)은 `Modules/Core.md` 1절과 `Modules/Core-Rules.md` 1절에 있다. 여기는 데이터에만 해당하는 것이다.
 
 - 게임 중에 바뀌고, 되돌리거나·저장하거나·기록하거나·조건으로 검사할 값은 플레이어 데이터에 둔다. 넣지 않는 것: 매 프레임 바뀌는 위치·속도·애니메이션 상태(매 프레임 기록이 쌓인다 — MonoBehaviour 쪽에 둔다), 화면 상태, 계산으로 얻는 값(합산 공격력), 게임 중에 안 바뀌는 정의 데이터(DB 항목).
 - 자리: 시작 설정이 만든 두 키 — `run`(`RunState`, 세션 구역 = 이번 판)·`profile`(`Profile`, 메타 구역 = 판이 끝나도 남음). 값은 `Assets/MomoiProject/Code/Rules/PlayerData.cs`의 이 클래스에 필드로 더한다. 새 키가 필요하면 DB 반영 스크립트로 만든다(2-2).
@@ -35,7 +35,7 @@
 
 ### 2-2. 키 만들기
 
-DB › 플레이어 데이터(`PlayerDataEntry`, 사이드바 **요소** 그룹) 항목이다. 게임이 시작할 때 저절로 등록되고 코드에서는 생성된 상수로 쓴다. 이 탭의 **+ 새로 만들기**는 개발자에게 잠겨 있다 — AI가 DB 반영 스크립트로 만든다.
+DB › 플레이어 데이터(`PlayerDataEntry`) 항목이다. 게임이 시작할 때 저절로 등록되고 코드에서는 생성된 상수로 쓴다. AI가 DB 반영 스크립트로 만든다.
 
 ```csharp
 // Assets/MomoiProject/Code/Editor/Seeds/DataSeeds.cs — [DbSeed] 함수 안
@@ -50,9 +50,9 @@ if (EditorDatabase.Instance.FindById("battle.board") == null)
 - **ID**: lowerCamelCase, 분류는 점(`player.gold`, `battle.board`). 대소문자만 다른 ID는 같은 ID로 본다.
 - **칸**: 구역(`zone`) = `Session` 또는 `Meta` · 값 형식(`valueType`) = 기본 형식(double·int·long·float·bool·string·DateTime·TimeSpan), 내 코드 범위의 enum, 내 코드 범위의 공개 `[Serializable]` 클래스 중 추상이 아니고 담을 수 없는 필드가 없는 것 · 기본값(`defaultValue`) = 단순 값만(글자로 적는다 — 클래스는 필드 초기화·생성자로 시작한다).
 - **멀티 칸**(명세서 0절 '있음'): '플레이어마다'(`perPlayer` — 판 구역만, 실제 키 `ID:번호`, 코드·Block은 ID 그대로 쓰면 행동한 플레이어 몫) · '그 사람에게만 보임'(`ownerOnly`) · '방이 끝나도 서버에 남김'(`onAccount` — 그 사람의 서버 계정에 둔다. 판 저장·새 판에는 들지 않는다). 자세히는 `Modules/Multiplayer.md`.
-- **`GameIds` 상수가 생기는 때**: 새 항목이 적용되고 Unity가 다시 컴파일한 **뒤에** `GameIds.PlayerData.X`·`Game.Data().X`를 쓸 수 있다. 같은 응답 안의 코드는 그 전까지 ID 글자로 읽는다.
+- **`GameIds` 상수가 생기는 때**: 새 항목이 적용되고 Unity가 다시 컴파일한 **뒤에** `GameIds.PlayerData.X`·`Game.Data().X`를 쓸 수 있다. 그 이름을 쓰는 코드는 그 뒤에 넣는다(`Modules/DB-Editor.md` 5-2).
 - **DB 검증**: 값 형식을 못 찾음 · 담을 수 없는 필드 · 기본값을 못 읽음 → 오류. 비교 코드로 못 다루면 "비교 코드로 다룰 수 없어 예전 방식(리플렉션, 더 느림)으로 비교합니다" 경고.
-- 플레이 중에는 **MomoiProject › 모니터 › 데이터** 탭에서 판 데이터(세션 구역)·프로필 데이터(메타 구역)를 보고 고친다.
+- 플레이 중에는 **통합 모니터 › 지금**의 모든 값에서 판 데이터(세션 구역)·프로필 데이터(메타 구역)를 보고 고친다.
 
 ### 2-3. 읽고 쓰기
 
@@ -77,7 +77,7 @@ int gold = GBibleRuntime.Game.Data().PlayerGold;
 | `data.Modify(key, v => …)` | 람다 안에서 무엇을 하든(여러 필드·추가·삭제·정렬) 끝날 때 그 키를 Sync. 람다에서 예외면 그 키를 바꾸기 전으로 되돌리고 다시 던진다. `T`는 클래스. 단순 값 키면 "단순 값입니다. Set으로 바꾸세요" 예외 |
 | 꺼낸 객체를 그냥 고침 | 비교 코드로 다루는 데이터는 된다 — 다음 Sync에 기록. 행동 안 = 그 행동의 변경(Undo됨), 밖 = 행동 밖 변경(Undo 안 됨) |
 | `Game.Get<T>(id)` · `Game.Set(id, 값)` | 단순 값을 ID로(`session.Data`와 같다). `Set`은 행동 안에서 |
-| `data.Define(key, zone, 기본값, label)` · `Define(PlayerDataKey<T>, zone, 값)` · `DefineOfType(key, zone, Type, null)` | 코드로 등록 — 규칙 테스트·서버·시제품·코드만 아는 내부 값(프로젝트가 쓰는 키는 DB 항목으로). 기본값의 형식이 키의 형식이 되고 실제 객체를 돌려준다. 정의할 때 기본값의 사본을 떠 두고 `NewRun()`이 세션 구역을 그 사본으로 되돌린다. `label`은 모니터 이름(생략하면 ID). 같은 키를 다시 정의하면 기본값만 바뀌고, 다른 구역·형식이면 예외. 저장 파일을 먼저 불러온 뒤에 정의해도 된다(보관했다가 정의하는 순간 적용, 날짜 글자 → `DateTime`). 담을 수 없는 필드면 어느 필드인지 적은 예외. Unity에서 시작과 함께 코드로 등록하면 `Client/Bootstrap.cs`의 `RegisterRules`(`GBibleRuntime.SessionCreated`, 모든 세션) 안에서 |
+| `data.Define(key, zone, 기본값, label)` · `Define(PlayerDataKey<T>, zone, 값)` · `DefineOfType(key, zone, Type, null)` | 코드로 등록 — 규칙 테스트·서버·시제품·코드만 아는 내부 값(프로젝트가 쓰는 키는 DB 항목으로). 기본값의 형식이 키의 형식이 되고 실제 객체를 돌려준다. 정의할 때 기본값의 사본을 떠 두고 `NewRun()`이 세션 구역을 그 사본으로 되돌린다. `label`은 통합 모니터 이름(생략하면 ID). 같은 키를 다시 정의하면 기본값만 바뀌고, 다른 구역·형식이면 예외. 저장 파일을 먼저 불러온 뒤에 정의해도 된다(보관했다가 정의하는 순간 적용, 날짜 글자 → `DateTime`). 담을 수 없는 필드면 어느 필드인지 적은 예외. Unity에서 시작과 함께 코드로 등록하면 `Client/Bootstrap.cs`의 `RegisterRules`(`GBibleRuntime.SessionCreated`, 모든 세션) 안에서 |
 
 그 밖의 저장소 멤버:
 
@@ -122,7 +122,7 @@ int gold = GBibleRuntime.Game.Data().PlayerGold;
 | Unity 구조체 | `Vector2` `Vector3` `Vector4` `Vector2Int` `Vector3Int` `Quaternion` `Color` `Color32` `Rect` `RectInt` `Bounds` |
 | 클래스 | `[Serializable]` 클래스. 다른 클래스를 품어도 된다(256단계까지 — 더 깊으면 복제·저장이 멈추거나 경고). `null`도 된다. 같은 객체를 두 곳에서 가리키거나 서로 가리켜도 된다(2-6) |
 | 리스트·배열 | `List<T>`, 1차원 배열 `T[]`(요소는 위의 값·구조체·클래스) |
-| 딕셔너리 | `Dictionary<K, V>`. 키 `K` = `string`·정수 형식·`char`·`bool`·enum. 값 `V` = 위의 값·구조체·클래스 |
+| 딕셔너리 | `Dictionary<K, V>`. 키 `K` = `string`·정수 형식·`char`·`bool`·enum. 값 `V` = 위의 값·구조체·클래스. 필드에는 public이어도 `[UnityEngine.SerializeField]`를 붙인다(안 붙이면 Unity 6.6 분석기 경고 UAC1015) |
 | 다형성 | 추상 클래스·인터페이스·부모 형식의 필드·리스트 요소에 자식 객체. 실제 객체가 `[Serializable]`이면 안쪽까지 기록되고, 저장 파일에 실제 형식 이름이 남아 같은 자식 클래스로 돌아온다(컬렉션 자체는 인터페이스 형식으로 선언하지 않는다 — 표 C) |
 | 에셋 참조 | `Sprite`·`GameData` 같은 `UnityEngine.Object`. 참조가 바뀌었는지만 비교. 저장 파일에는 `GameData`(DB 항목)만 ID로 담기고 나머지는 "저장할 수 없는 참조입니다" 경고(넣지 않는다) |
 
@@ -135,11 +135,11 @@ int gold = GBibleRuntime.Game.Data().PlayerGold;
 - 중첩 컬렉션(`List<List<int>>`, 값이 리스트인 딕셔너리 등) — 컴파일 때 "중첩 컬렉션·이 형식은 비교 코드로 다루지 않습니다" 경고
 - 컬렉션 클래스를 상속한 클래스(`class Deck : List<Card>`) — 컴파일 경고, 행동·이벤트에 담으면 보낼 때 오류. 상속 대신 `List<Card> cards` 필드를 둔다
 - `float`·`double`·`Guid`·`DateTime`·`DateTimeOffset`·`TimeSpan` 키 딕셔너리(저장·불러오기는 된다)
-- 안쪽에 객체·컬렉션 필드(클래스·List·배열·Dictionary)가 있는 `[Serializable]` 구조체 — 값으로 복사되어 안쪽 변경을 못 따라간다. 컴파일 경고 "구조체 안의 객체·컬렉션 필드(…)는 안쪽 변경을 따라가지 못합니다…". 클래스로 바꾼다
+- 안쪽에 객체·컬렉션 필드(클래스·List·배열·Dictionary)가 있는 `[Serializable]` 구조체 — 값으로 복사되어 안쪽 변경을 못 따라간다. 컴파일 경고 "구조체 안의 객체·컬렉션 필드(…)는 안쪽 변경을 따라가지 못합니다…". 클래스로 바꾼다. 지역 변수로 꺼낸 구조체 복사본을 고쳐도 원본은 그대로다
 - 쓰고 읽는 방법이 없는 구조체(`KeyValuePair<K, V>` · `(int, int)` 같은 튜플 · `[Serializable]` 없는 구조체)를 담은 칸. `[Serializable]` 구조체의 필드·요소로 들어 있어도 같다
 - 뿌리 값이 컬렉션 그 자체
 
-예전 방식 데이터를 정의하면 기록(모니터 타임라인·콘솔)에 "'이름'은(는) 예전 방식(리플렉션)으로 비교합니다: 이유" 경고가 한 번 남는다.
+예전 방식 데이터를 정의하면 기록(통합 모니터의 기록·콘솔)에 "'이름'은(는) 예전 방식(리플렉션)으로 비교합니다: 이유" 경고가 한 번 남는다.
 
 **표 C — 담을 수 없다**(`Define`, DB 플레이어 데이터면 게임 시작 등록이 오류)
 
@@ -173,7 +173,8 @@ int gold = GBibleRuntime.Game.Data().PlayerGold;
 - **같은 객체를 한 키 안의 두 곳에 넣어도 된다.** `slots[0] = items[3]`처럼 여러 곳에서 가리키거나 서로 가리켜도(`parent`·`child`) 복제·비교·Undo(제자리 복원)·저장·불러오기·받는 쪽(`MirrorReceiver`)이 같은 인스턴스를 지킨다. 그 객체의 변경은 한 번만(먼저 만난 자리의 경로로) 기록된다. 저장 파일에는 `"$n"`·`"$ref"`.
 - **이 약속은 키 하나 안에서만이다.** 두 키가 **동시에** 같은 객체를 가리키면 Undo가 두 번 적용되고, 키마다 따로 저장되어 불러오면 둘로 갈라진다. 다른 키의 객체는 id로 가리키고 `Game.Find`로 찾는다. 한 키에서 빼고 다른 키에 넣는 옮기기는 된다(2-7).
 - **컬렉션(List·배열·Dictionary) 인스턴스는 한 곳에서만 가리킨다.** 두 곳이면 변경이 두 번 기록되어 Undo·멀티에서 데이터가 깨진다(콘솔 경고 "X.f: 다른 곳과 같은 컬렉션 인스턴스를 가리킵니다. …"). 나눠 줄 때는 `new List<T>(원본)`.
-- 크고 자주 바뀌는 부분(틱마다 바뀌는 적 목록)은 별도 키로 나눈다 — 한 키 안의 무엇이 바뀌어도 그 키를 보는 화면 전체가 다시 그려진다.
+- 리스트에 더하기 · 빼기 · 순서 바꾸기는 행동 안에서 한다(밖에서 하면 앞 행동의 Undo가 막힌다). 행동 밖의 변경이 마지막 행동과 겹치면 Undo가 덮고 "행동 밖에서 바뀐 값을 덮었습니다" 경고가 남는다.
+- 크고 자주 바뀌는 부분(틱마다 바뀌는 적 목록, 객체가 수만 개를 넘는 것)은 별도 키로 나눈다 — 한 키 안의 무엇이 바뀌어도 그 키를 보는 화면 전체가 다시 그려진다.
 
 ### 2-7. 키 사이 옮기기
 
@@ -195,19 +196,11 @@ int gold = GBibleRuntime.Game.Data().PlayerGold;
 
 ## 3. Game API
 
-`Game`(`GameApi`)은 세션 하나에 붙은 창구다(세션마다 하나, `session.Game`). 결과는 **MomoiProject › 모니터**의 데이터·행동·타임라인 탭에서 본다.
+`Game`(`GameApi`)은 세션 하나에 붙은 창구다(세션마다 하나, `session.Game`). 결과는 **통합 모니터**의 지금 · 기록 칸에서 본다.
 
 ### 3-1. 얻는 곳
 
-| 위치 | 쓰는 법 |
-|---|---|
-| 행동(`GameAction`)·조건(`SimpleCondition`)·효과·대상 Block 안 | 물려받은 `Game` 속성. 그 코드가 실행되는 동안만 있다 |
-| `[BindTo]` 함수 | 컨텍스트의 `c.Game`(`TriggerContext`) |
-| 화면 코드(`GameScreen`) | 물려받은 `Game`(= `GBibleRuntime.Game`) |
-| 씬 코드(MonoBehaviour) | `GBibleRuntime.Game`(보통 `GameApi Game => GBibleRuntime.Game;`). 세션은 게임이 켜질 때(씬을 불러오기 전) 만들어지고 그 전에는 `null` |
-| 테스트·서버·시뮬레이션 | `session.Game` |
-
-`Game.Session`으로 세션 전체(`Undo()`·`Clock`·`Data`·`Events`)에 닿는다.
+`Modules/Core-Rules.md` 2-1의 표. 세션은 게임이 켜질 때(씬을 불러오기 전) 만들어지고 그 전에는 `GBibleRuntime.Game`이 `null`이다. `Game.Session`으로 세션 전체(`Undo()`·`Clock`·`Data`·`Events`)에 닿는다.
 
 ### 3-2. 찾기: `All` · `Find`
 
@@ -249,13 +242,13 @@ string child = Game.NewId("u1");                // "u1_1", "u1_2", …(숫자로
 
 ### 3-5. 이벤트
 
-`Game.Events`(= `session.Events`, `EventBus`). 쏘기 `Publish(new EnemyKilled { … })`(행동 안). 받는 길은 둘: 화면 연출·UI는 `SubscribeAfterAction`(행동이 성공한 뒤, 데이터를 바꾸지 않는다 — 받은 `IDisposable`을 `Dispose`해 끊는다), 규칙은 `Subscribe`(행동 안에서 바로 — 거기서 바꾼 값은 그 행동의 변경, 던지면 행동 전체 취소). 반응하는 기능(유물·도전과제·로그)은 보통 코드로 받지 않고 DB 트리거로 만든다(`Modules/Triggers-Outcomes.md`).
+`Game.Events`(= `session.Events`, `EventBus`)로 쏘고 받는다. 쏘는 법과 받는 두 길은 `Modules/Triggers-Outcomes.md` 3절.
 
 ### 3-6. id 도우미 · 규칙 함수
 
 - `GameApi.IdOf(객체)`: `id` 필드(또는 `Id` 속성) 값. 없으면 예외. 형식을 알면 `hero.id`를 바로 쓴다.
 - `GameApi.HasId(type)`: 그 형식에 `string id`가 있나(찾거나 가리킬 수 있나). 행동의 필드가 참조 필드인지도 이것으로 정해진다.
-- 프로젝트의 계산·조회는 규칙 함수(`public static partial class Rules`, `Assets/MomoiProject/Code/Rules/Rules/<주제>Rules.cs`, 첫 인자 `GameApi game`)에 모아 행동·Block·`[BindTo]`가 같은 함수를 부른다(`Modules/Core.md`). `GameApi`는 `sealed`이지만 확장 메서드(`this GameApi game`)로 써도 같다.
+- 프로젝트의 계산·조회는 규칙 함수(`public static partial class Rules`, `Assets/MomoiProject/Code/Rules/Rules/<주제>Rules.cs`, 첫 인자 `GameApi game`)에 모아 행동·Block·`[BindTo]`가 같은 함수를 부른다(`Modules/Core-Rules.md` 2-3). `GameApi`는 `sealed`이지만 확장 메서드(`this GameApi game`)로 써도 같다.
 - 거리·이웃·이동 범위·길·시야는 라이브러리의 `Grid`·`Cell`(`Modules/Grid-Placement.md`). 이름이 `Grid`인 클래스를 직접 만들지 않는다(`using GBible;`의 `Grid`와 겹친다).
 
 ### 3-7. 다른 문서가 다루는 `Game` 멤버
@@ -264,14 +257,14 @@ string child = Game.NewId("u1");                // "u1_1", "u1_2", …(숫자로
 |---|---|
 | `Random` · `Chance` · `Now` · `Day` · `Week` · `Preview` · `CanDo` · `IsPreviewing` | `Modules/Actions-Time.md` |
 | `Attribute` · `AddModifier` · `RemoveModifiers` · `Modifiers` · `Intercept` · `Pay(key, path, 양, what, forId, user)` · `CanPay`(행동 직전 이벤트 전 값 — 화면 미리 확인에만) · `TryPay` · `Use` 계열 | `Modules/Stats-Abilities.md` |
-| `ApplyStatus`(막히면 `null`) · `RemoveStatus` · `StatusStacks` · `HasStatus` · `Statuses` · `StatusCount` · `RemoveStatuses` · `ShortenStatus` · `Owned` · `BorrowPassive` · `ScheduleAfter` · `ScheduleOn<T>` · `CancelSchedule(s)` · `Ask`(행동 안) · `Answer`(행동 밖) · `Choice(s)` · `IsWaiting` · `CancelChoice` · `RerollChoice` · `Entry<T>(id)` · `Entries<T>()`(DB 항목 원본, 읽기만 — 없거나 형식이 다르면 `null`, `GameIds` 상수가 생기기 전에는 ID 글자로) | `Modules/Statuses-Choices.md` |
+| `ApplyStatus`(막히면 `null`) · `RemoveStatus` · `StatusStacks` · `HasStatus` · `Statuses` · `StatusCount` · `RemoveStatuses` · `ShortenStatus` · `Owned` · `BorrowPassive` · `ScheduleAfter` · `ScheduleOn<T>` · `CancelSchedule(s)` · `Ask`(행동 안) · `Answer`(행동 밖) · `Choice(s)` · `IsWaiting` · `CancelChoice` · `RerollChoice` · `Entry<T>(id)` · `Entries<T>()`(DB 항목 원본, 읽기만 — 없거나 형식이 다르면 `null`) | `Modules/Statuses-Choices.md` |
 | `Balance` · `BalanceSum` · `BalanceCount` · `Roll` · `Fail` | `Modules/Progress-Balance.md` |
 | `World` · `WorldFlag` · `SetWorld` · `ClearWorld` | `Modules/View-Scenes.md` |
 | `MarkRewind` · `Rewind` · `RewindKey` · `RewindEntity` · `RewindMarks` | `Modules/Multiplayer.md` |
 
 ## 4. 인스턴스
 
-코드로 정의한 클래스(아이템·몬스터·카드)의 **원본 하나**(철검·고블린·화염구 카드)를 DB › 인스턴스(`InstanceData`, 사이드바 **DB** 그룹)에 값으로 채워 둔 것. 클래스·로직·원본은 AI가 만들고 개발자는 DB에서 값을 바꾼다. 에셋은 껍데기이고 실제 값은 `value` 필드의 클래스 객체다.
+코드로 정의한 클래스(아이템·몬스터·카드)의 **원본 하나**(철검·고블린·화염구 카드)를 DB › 인스턴스(`InstanceData`)에 값으로 채워 둔 것. 클래스·로직·원본은 AI가 만들고 개발자는 통합 모니터 › DB에서 값을 바꾼다. 에셋은 껍데기이고 실제 값은 `value` 필드의 클래스 객체다.
 
 ### 4-1. 원본과 판 객체
 
@@ -301,20 +294,20 @@ static void Items() => Instance("ironSword", new GearItem { price = 120, weapon 
 
 - 새 항목은 저절로 적용되고 `GameIds.Instance.IronSword`(ID `ironSword`)가 생긴다(Unity가 다시 컴파일한 뒤).
 - 형식 목록에 나오는 클래스: 내 코드 범위(`ProjectSettings/MomoiProject/ProjectCode.json`) 안의 공개 `[Serializable]` 클래스 중 추상이 아니고 담을 수 없는 필드가 없는 것. 필드 규칙(무엇이 저장·기록되나)은 2-4와 같다.
-- 개발자는 항목 상세의 **값** 칸(탐색기)에서 필드를 바꾼다. **형식**을 다른 클래스로 바꾸면 그 클래스의 새 객체가 된다(같은 형식을 다시 고르면 값을 둔다).
+- 개발자는 통합 모니터의 상세 창에서 값의 칸을 바꾼다. 형식(`instanceType`)을 바꾸는 것은 구조라 AI가 한다 — 반영 스크립트에서 `instanceType`과 새 `value`를 함께 넣는다.
 - DB 검증 오류: "형식이 선택되지 않았습니다." · 형식을 찾을 수 없음 · "값이 비어 있습니다. 형식을 다시 고르면 새로 만들어집니다." · 값의 형식이 고른 형식과 다름.
 
 ### 4-3. 칸 숨기기: `[Hide]` · `[ShowIf]`
 
 | 어트리뷰트 | 보이는 때 |
 |---|---|
-| `[Hide]` | 늘 숨김(인스턴스 편집 화면 = DB 상세의 값 탐색기). 값은 그대로 저장·복사되고 기본값(필드 초기화)이 사본에 들어간다 |
+| `[Hide]` | 통합 모니터의 DB 상세 창에서 늘 숨김. 값은 그대로 저장·복사되고 기본값(필드 초기화)이 사본에 들어간다 |
 | `[ShowIf(nameof(f))]` | 조건 필드 `f`가 bool이면 참일 때, string이면 비어 있지 않을 때, 그 밖(객체·기능 필드)이면 `null`이 아닐 때 |
 | `[ShowIf(nameof(f), 값, …)]` | `f`의 값과 적은 값을 **글자로 바꿔 비교**해 하나라도 같으면(enum은 이름 `"Weapon"`, 숫자 `"3"`, 참거짓 `"True"`/`"False"`) |
 
 - 조건 필드는 같은 객체 안(부모 포함)에서 이름으로 찾고, 못 찾으면 늘 보인다 → `nameof`로 쓴다.
-- `[ShowIf]`는 DB의 모든 칸(목록 줄 · 상세 맨 위 칸 · 묶음 필드 · 블록 안쪽 칸 · 조건식 블럭 · 값 탐색기)에 적용된다. 조건 필드가 숨으면 딸린 필드도 숨는다. 모니터는 모든 필드를 보인다.
-- 코드가 원본(AI가 붙인다). 사이드바 **요소 › 클래스**(또는 인스턴스 탭 머리의 **필드 연결**)의 클래스 상세는 보이기만 한다.
+- `[ShowIf]`는 DB 항목의 모든 칸(목록 줄 · 묶음 필드 · 블록 안쪽 칸)에 적용된다. 조건 필드가 숨으면 딸린 필드도 숨는다. 플레이 중인 값(지금)은 모든 필드를 보인다.
+- 코드가 원본이다(AI가 붙인다).
 
 ### 4-4. 기능 필드 · `Usable`
 
@@ -335,7 +328,7 @@ public class Item
 |---|---|
 | 형식 | 클래스 하나(리스트·배열·구조체·글자 아님). 조건·보상·효과·대상 같은 Block 형식이 아님 |
 | 표시 | `[SerializeReference]`가 있어야 기능 필드로 인정된다 |
-| `null` | 기능이 없다. 붙이는 것은 구조라 AI가 반영 스크립트에서 값을 넣는다. **+ 기능** 버튼은 구조 편집(`MomoiProject › 개발 › 구조 편집 열기`)에서만 보인다 |
+| `null` | 기능이 없다. 붙이는 것은 구조라 AI가 반영 스크립트에서 값을 넣는다 |
 | 넣을 수 있는 형식 | 선언한 형식(만들 수 있으면)과 그 자식 중 추상이 아니고 인자 없는 생성자가 있는 것. 자식으로 변형을 둔다(`Equip` → `TwoHandedEquip`) |
 
 `Usable`: AI가 `usable = new Usable { … }`로 붙이고 트리거(사용 + 조건)·결과 Block을 채운다. 게임이 켜질 때 사용 기능이 붙은 인스턴스를 **인스턴스 ID**로 액티브 효과처럼 등록하므로 `Game.Use("potion", hero)`로 쓴다. 개수 줄이기 같은 뒤처리는 게임 코드가 한다(`Modules/Stats-Abilities.md`).
@@ -372,6 +365,7 @@ DB 결과 칸 **플레이어 데이터에 주기**(`PlayerDataReward`)는 필드
 | `[DataRef(typeof(InstanceData))]` | 모든 인스턴스 | — |
 | `[DataRef(typeof(DB 종류))]` | 그 DB 종류의 항목(예: `WeightTableData`) | 없는 ID는 검증 오류 |
 
+- 선택 요소를 가리키면 규격 `typeof(IStatusData)`. 비우는 것이 뜻이 있는 칸(적 편성의 빈 칸)만 `Optional = true`. 그 밖의 고르기 칸: `[PlayerDataRef]` · `[StatRef]` · `[AchievementRef]` · `[EventTypeRef]`. 필드 경로 칸은 글자 그대로 적는다(비우는 뜻이 있으면 `Tooltip`에).
 - 에디터가 목록을 띄우고, 검증이 없는 ID를 찾고, ID를 바꾸면 이 칸도 따라 바뀌고, 출시 뒤 저장 안의 ID도 이어받는다.
 - 행동에서 원본을 가리킬 때도 `[DataRef]` 글자다. 원본 객체를 참조 필드에 넣으면 플레이어 데이터에 없으므로 "대상이 이미 없습니다"(`momoi.fail.targetGone`)로 실패한다 — 플레이어용 실패라 알림으로만 떠 코드 실수로 안 보인다.
 
@@ -413,7 +407,7 @@ public class DropLoot : GameAction
 
 ## 5. 키워드
 
-등급·부위·속성·태그처럼 정해진 목록에서 고르는 글자 값. **코드가 원본**이고(AI가 그룹 만들기·더하기·이름 바꾸기·지우기·필드 연결을 모두 코드로 한다), DB › **요소 › 키워드** 탭은 읽기만 한다(그룹 폴더의 **cs 열기**와 '연결된 필드' 칩만).
+등급·부위·속성·태그처럼 정해진 목록에서 고르는 글자 값. **코드가 원본**이고(AI가 그룹 만들기·더하기·이름 바꾸기·지우기·필드 연결을 모두 코드로 한다). 개발자가 목록이나 쓰는 곳을 물으면 코드에서 찾아 답한다.
 
 ```csharp
 // Assets/MomoiProject/Code/Rules/Keywords/MonsterTag.cs
@@ -444,7 +438,7 @@ public class Monster
 
 - **그룹** = `[KeywordGroup("표시 이름")]`을 붙인 `static class`(표시 이름을 생략하면 클래스 이름). **키워드** = 그 클래스에 **직접 선언한** `public const string`(값 = 저장되는 ID, 상수 이름 = 코드 이름). 빈 글자 상수는 키워드가 아니다. 그룹 ID = 형식 전체 이름(안쪽 클래스는 `+` 대신 `.`).
 - **자리**: 그룹 코드는 그 키워드를 쓰는 클래스와 같은 어셈블리 — `Assets/MomoiProject/Code/Rules/Keywords/그룹이름.cs`. asmdef가 없는 폴더(Assembly-CSharp)면 규칙 어셈블리가 참조하지 못해 컴파일 오류.
-- **ID**: lowerCamelCase이고 **모든 그룹을 통틀어 하나**다. 겹쳐도 경고가 없고 `Keywords.Find`·키워드 탭은 그룹 ID 순으로 앞선 그룹의 것 하나만 준다 — 더하기 전에 키워드 탭에서 ID를 찾아본다.
+- **ID**: lowerCamelCase이고 **모든 그룹을 통틀어 하나**다. 겹쳐도 경고가 없고 `Keywords.Find`는 그룹 ID 순으로 앞선 그룹의 것 하나만 준다 — 더하기 전에 코드에서 같은 ID를 찾아본다.
 - **하위 그룹**: 안쪽 static class에도 `[KeywordGroup]`. 정리용이다. 필드를 상위 그룹에 연결하면 상위에 **직접 선언한** 것(`boss`·`elite`)만 고를 수 있고 하위 키워드는 목록에 없으며 넣으면 검증 오류. 하위 키워드를 고르게 하려면 필드를 하위 그룹에 연결한다.
 - **연결**: 필드 쪽 `[Keyword(typeof(그룹))]`가 정한다(키워드 코드에는 어느 필드와 엮이는지 적지 않는다). 글자 필드에만 — `string` = 하나, `List<string>`·`string[]` = 여러 개. 같은 그룹을 여러 필드가 함께 쓴다. 용도가 정해진 어트리뷰트(`[DataRef]`)가 붙은 필드에는 연결 칸이 없다. 이벤트 필드에도 연결해 트리거 조건에서 목록으로 고른다.
 - **검증**: 그룹에 없는 값 → "…은(는) 키워드 그룹 …에 없는 키워드입니다. 목록에서 다시 고르거나, 필요한 키워드면 코드에 더하세요(AI에게)." 그룹을 지우면 그 `[Keyword(typeof(그룹))]`·상수 사용처를 함께 고친다(쓰는 곳 = 탭의 '연결된 필드').

@@ -315,6 +315,9 @@ namespace GBible
         public static string Get(string key, IReadOnlyDictionary<string, object> args) => Catalog.Get(key, args);
         public static string Get(string key, params (string name, object value)[] args) => Catalog.Get(key, args);
         public static string Get(string key, object args) => Catalog.Get(key, args);
+        // 키가 있으면 그 번역({이름} 틀), 없으면 기본 글. 라이브러리 · 템플릿이 텍스트 표 없이도 뜨게 할 때.
+        public static string GetOr(string key, string fallback, params (string name, object value)[] args) =>
+            Catalog.Has(key) ? Catalog.Get(key, args) : Catalog.FormatTemplate(fallback, TextArgs.From(args));
         public static string NameOf(string id) => Catalog.NameOf(id) ?? id;
         public static bool Has(string key) => Catalog.Has(key);
     }

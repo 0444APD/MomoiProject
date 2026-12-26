@@ -63,8 +63,7 @@ namespace GBible
     }
 
     [Serializable]
-    [BlockInfo("자리로 고르기", Category = "대상", Description = "목록(조커 칸·보드·가방)에서 기준이 놓인 자리를 찾아 그 방향 칸에 있는 것을 고릅니다(빈 칸은 뺍니다). 옆 칸·같은 줄·주변 8칸·맨 처음, 다른 목록을 고르면 맞은편 보드의 같은 줄 맨 앞 …",
-               Sentence = "{origin} 기준 {direction}")]
+    [BlockInfo("자리로 고르기", Category = "대상", Description = "목록(조커 칸·보드·가방)에서 기준이 놓인 자리를 찾아 그 방향 칸에 있는 것을 고릅니다(빈 칸은 뺍니다). 옆 칸·같은 줄·주변 8칸·맨 처음, 다른 목록을 고르면 맞은편 보드의 같은 줄 맨 앞 …")]
     public sealed class PlaceTarget : TargetSelector
     {
         [FieldLabel("기준")] public PlaceOrigin origin = PlaceOrigin.User;
@@ -118,8 +117,7 @@ namespace GBible
 
     // 조건 '자리 검사': 사용자(가진 쪽)나 이벤트의 개체가 목록에서 그 자리에 있나.
     [Serializable]
-    [BlockInfo("자리 검사", Category = "조건", Description = "사용자(가진 쪽)나 이벤트의 개체가 목록(조커 칸·보드·가방)에서 그 자리에 있는지 봅니다. 맨 위 줄·맨 아래 줄·가장자리·안쪽·양옆이 빈 칸·같은 줄에 혼자·맨 처음 …",
-               Sentence = "{spot}")]
+    [BlockInfo("자리 검사", Category = "조건", Description = "사용자(가진 쪽)나 이벤트의 개체가 목록(조커 칸·보드·가방)에서 그 자리에 있는지 봅니다. 맨 위 줄·맨 아래 줄·가장자리·안쪽·양옆이 빈 칸·같은 줄에 혼자·맨 처음 …")]
     public sealed class PlaceCondition : SimpleCondition
     {
         [FieldLabel("누구")] public PlaceOrigin who = PlaceOrigin.User;

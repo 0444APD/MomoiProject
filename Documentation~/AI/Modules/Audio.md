@@ -8,7 +8,7 @@
 ## 1. 핵심 규칙
 
 - [필수] **규칙에서 부르지 않는다**: `GameAudio`는 화면 쪽 기능이다. 행동 · Block · `[BindTo]` 안에서 부르지 않고 Client 코드에서 부른다. 행동 결과의 효과음(맞음 · 획득)은 행동이 끝난 뒤의 연출(`SubscribeAfterAction` → `GameView.Present` · `Play`) 안에서 튼다 — 그러면 실패한 행동 · 미리보기에서는 소리가 나지 않고, 피해 숫자와 같은 차례에 난다(`Modules/View-Scenes.md` 3절).
-- [필수] **클립 자리**: 소리 파일은 개발자가 넣는다. AI는 DB 반영 스크립트에서 `AssetRequests.Audio(경로, 쓰는 곳, 초)`로 임시 무음 파일과 넣을 것을 만들고, 그 경로의 클립을 DB 칸에 넣어 코드가 읽게 한다(`Modules/Testing-Assets.md`).
+- **클립 자리**: 소리는 개발자가 주고, AI가 `Assets/Dev/Audio`에 정리해 DB 칸에 잇는다(`Modules/Testing-Assets.md` 7절 — 그림과 같다). 코드는 DB 칸의 클립을 읽는다. 칸이 비어 있으면 그 소리만 나지 않으므로 무음 파일을 만들지 않는다.
 - [필수] **`handle.Source`의 `clip` · `loop` · `pitch`를 바꾸지 않는다**: 자리가 끝나는 시점은 재생을 시작할 때 클립 길이 · 피치로 정해진다. 바꾸면 소리가 끊기거나 자리가 다른 소리에 넘어간다. 3D 거리 같은 공간 설정만 만진다.
 - 음량 설정(DB › 설정)을 둔 채널은 설정(`GameSettings.Set`)으로만 바꾼다 — `SetVolume`으로 바꾸면 다음 실행 때 설정 값으로 돌아간다(3-2).
 
@@ -23,7 +23,7 @@
 | UI | 병렬, 음량만 따로 | — |
 
 - 페이드와 재생은 `Time.unscaledDeltaTime`으로 흐른다(5절). 재생 여부는 자체 시계로 판단한다(오디오 장치 없는 테스트에서도 같게).
-- **오디오 설정**(선택): `Assets/MomoiProject/Data/Resources/MomoiProject/GameAudioSettings.asset`(오디오 창의 **오디오 설정 만들기**, 또는 `Create → MomoiProject → 오디오 설정`). 없으면 기본값으로 동작한다.
+- **오디오 설정**(선택): `Assets/MomoiProject/Data/Resources/MomoiProject/GameAudioSettings.asset`(`GameAudioSettings` 에셋 — 반영 스크립트로 만든다). 없으면 기본값으로 동작한다.
 
 | 칸 | 뜻 | 기본 |
 |---|---|---|
@@ -33,7 +33,8 @@
 | bgmGroup · voiceGroup · sfxGroup · uiGroup | 채널별 믹서 그룹(이펙트 · 덕킹) | 없음 |
 | saveVolumes | 플레이어가 바꾼 채널 음량을 기기에 저장(PlayerPrefs) | 켬 |
 
-- **에디터**: 메뉴 `MomoiProject → 오디오`(플레이 중이 아니어도 동작) — 클립 · 채널(전체를 고르면 효과음으로) → **▶ 재생** · **■ 이 채널 정지** · **모두 정지**, 상태 글 "브금: 이름 · 목소리: 없음 · 효과음 n개 · UI n개", 채널 음량 슬라이더(플레이 중에는 플레이어 설정처럼 저장, 아니면 이 에디터에서만). 프로젝트 창에서 클립 우클릭 → `MomoiProject → 오디오 재생`(효과음 채널) / `오디오 정지`(모두).
+- **지금 나는 소리 보기**: 통합 모니터 › 지금 › `소리`(게임을 켠 뒤 소리가 한 번이라도 나면 나온다). 채널마다 소리 하나가 막대 하나로 지난 12초를 흐른다 — 높이가 크기라, 페이드로 들어오고 빠지는 모양과 겹치는 때가 그대로 보인다. 옆에는 이름과 `들어오는 중` · `빠지는 중` · 남은 시간이 있고, 이름을 누르면 그 파일이 표시된다. 채널 음량과 `음소거` · `소리 모두 멈추기`도 여기 있다. 코드로는 `GameAudio.Sounding(목록)`이 지금 나는 소리(`AudioNow` — 채널 · 클립 · 크기 · 들어오는지 빠지는지 · 시간)를 준다.
+- 소리를 틀어 보려면 그 소리가 나는 일을 통합 모니터의 명령으로 시킨다. 클립만 따로 듣는 창은 없다.
 
 ## 3. 쓰는 법
 
@@ -80,7 +81,7 @@ public sealed class ChargeSound : MonoBehaviour          // 긴 효과음을 중
 
 ### 3-2. 음량 · 음소거
 
-- **플레이어가 바꾸는 음량은 코드 없이 DB › 설정**: 종류 `숫자(슬라이더)`(0~1), 적용 대상 `브금 음량`(또는 전체 · 목소리 · 효과음 · UI 음량)인 칸을 두면 기본 설정 화면이 슬라이더를 그린다(`Modules/UI-Screens.md` 8절). 값을 바꾸면 라이브러리가 `GameAudio.SetVolume(채널, 값, save: false)`로 바로 적용하고, 값은 PlayerPrefs가 아니라 설정 파일(`settings.json`)에 남는다(`Modules/Save-Settings.md`). 게임이 켜질 때 설정 값으로 맞춰지고 저장된 PlayerPrefs 음량은 쓰이지 않는다.
+- **플레이어가 바꾸는 음량은 음량을 바꾸는 코드 없이 DB › 설정**: 종류 `숫자(슬라이더)`(0~1), 적용 대상 `브금 음량`(또는 전체 · 목소리 · 효과음 · UI 음량)인 칸을 둔다. 슬라이더는 프로젝트의 설정 화면이 그린다(`Modules/UI-Screens.md` 8절). 값을 바꾸면 라이브러리가 `GameAudio.SetVolume(채널, 값, save: false)`로 바로 적용하고, 값은 PlayerPrefs가 아니라 설정 파일(`settings.json`)에 남는다(`Modules/Save-Settings.md`). 게임이 켜질 때 설정 값으로 맞춰지고 저장된 PlayerPrefs 음량은 쓰이지 않는다.
 - 설정 칸이 없는 채널을 직접 만든 슬라이더로 바꿀 때만 아래를 쓴다.
 
 ```csharp
@@ -100,6 +101,20 @@ float real = GameAudio.Effective(AudioChannel.Sfx);      // 전체 × 채널(음
 `GameAudio.CurrentBgm` · `CurrentVoice`(`AudioClip`) · `Playing(채널)`(지금 나는 소리 수, `Master`면 전체) · `Settings`(설정 에셋, 없으면 `null`). `GameAudio.Tick(초)`는 시간을 직접 흘린다(오디오 오브젝트가 매 프레임 부른다 — 테스트는 직접). `GameAudio.Shutdown()`은 오디오 오브젝트를 없앤다.
 
 ## 4. 상황별
+
+- **한 쓰임에 소리 여럿**(발소리 넷 · 맞는 소리 셋): DB 칸을 `List<AudioClip>`으로 두고, 낼 때 화면 코드가 하나를 고른다. 바로 앞의 것은 피한다. 소리는 규칙이 아니므로 `Game.Random`이 아니라 `UnityEngine.Random`을 쓴다.
+
+```csharp
+static readonly Dictionary<List<AudioClip>, int> _last = new Dictionary<List<AudioClip>, int>();
+static void PlayOne(List<AudioClip> clips)
+{
+    if (clips == null || clips.Count == 0) return;
+    var last = _last.TryGetValue(clips, out var l) ? l : -1;
+    var next = clips.Count == 1 ? 0 : (last + UnityEngine.Random.Range(1, clips.Count) + clips.Count) % clips.Count;   // last를 뺀 나머지에서
+    _last[clips] = next;
+    GameAudio.PlaySfx(clips[next]);
+}
+```
 
 - **다이얼로그**(`Modules/Dialogue.md` 5-2): '배경 음악' 연출 → 브금 채널(소리를 비우면 멈춤, 연출의 시간 = 페이드). '효과음' 연출 → 효과음 채널. 대사의 '목소리' → 목소리 채널 — 목소리 없는 대사에서 이전 목소리가 멈추고, 자동 진행은 목소리가 끝날 때까지 기다린다. 미리보기(씬 모니터)는 소리를 내지 않는다.
 

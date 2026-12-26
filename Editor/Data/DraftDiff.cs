@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using GBible.EditorTools.UI;
 using UnityEditor;
 
 namespace GBible.EditorTools
@@ -13,52 +12,30 @@ namespace GBible.EditorTools
         public string Label;
         public string Old;
         public string New;
-        // 오브젝트 참조(스프라이트 등)면 확인 창에서 전후 이미지를 보여준다.
-        public UnityEngine.Object OldObject;
-        public UnityEngine.Object NewObject;
     }
 
     // 원본과 편집 중 사본을 최상위 필드 단위로 비교한다(조건 블록처럼 안쪽이 바뀐 것도 잡는다).
-    // hidden: 화면에 보이지 않는 칸([HideInInspector] — 프로젝트 DB 종류의 숨은 칸 등)까지 본다. 적용할 변경을 고를 때 쓰고,
-    // 화면(상세 패널)에 보일 변경 목록은 보이는 칸만 본다.
+    // hidden: 보이지 않는 칸([HideInInspector] — 프로젝트 DB 종류의 숨은 칸 등)까지 본다. 적용할 변경을 고를 때 쓴다.
     public static class DraftDiff
     {
-        public static List<DraftFieldChange> Compute(SerializedObject original, SerializedObject draft, ICollection<string> exclude = null, bool hidden = false)
+        public static List<DraftFieldChange> Compute(SerializedObject original, SerializedObject draft, bool hidden = false)
         {
             original.Update();
             draft.Update();
             var changes = new List<DraftFieldChange>();
             foreach (var property in hidden ? AllTopLevel(draft) : PropertyUtil.TopLevel(draft))
             {
-                if (exclude != null && exclude.Contains(property.propertyPath)) continue;
                 var before = original.FindProperty(property.propertyPath);
                 if (before != null && Fingerprint(before) == Fingerprint(property)) continue;
-                var field = PropertyUtil.GetField(property, out _);
                 changes.Add(new DraftFieldChange
                 {
                     Path = property.propertyPath,
-                    Label = GsPropertyEditor.LabelOf(property, field),
+                    Label = property.name,
                     Old = before == null ? "(없음)" : Text(before),
                     New = Text(property),
-                    OldObject = property.propertyType == SerializedPropertyType.ObjectReference ? before?.objectReferenceValue : null,
-                    NewObject = property.propertyType == SerializedPropertyType.ObjectReference ? property.objectReferenceValue : null,
                 });
             }
             return changes;
-        }
-
-        // 값이 다른 최상위 칸의 경로만(사람이 읽는 글 없이 — 상세 패널이 옮길 칸·맞출 칸을 고를 때). 같은 형식끼리 비교한다.
-        public static List<string> ChangedPaths(SerializedObject original, SerializedObject draft, bool hidden)
-        {
-            original.Update();
-            draft.Update();
-            var paths = new List<string>();
-            foreach (var property in hidden ? AllTopLevel(draft) : PropertyUtil.TopLevel(draft))
-            {
-                var before = original.FindProperty(property.propertyPath);
-                if (before == null || Fingerprint(before) != Fingerprint(property)) paths.Add(property.propertyPath);
-            }
-            return paths;
         }
 
         // 숨은 칸까지 모든 최상위 직렬화 칸. Unity 내부 칸(m_ObjectHideFlags·m_Name·m_Script …)은 뺀다(사본은 숨김 플래그가 달라 늘 다르다).
@@ -106,8 +83,8 @@ namespace GBible.EditorTools
                 return string.Join(" · ", PropertyUtil.Children(property).Select(Text).Where(t => !string.IsNullOrEmpty(t)));
             }
 
-            var (value, empty, _) = GsInlineProperty.Describe(property);
-            return empty ? $"({value})" : value;
+            var value = PropertyUtil.Summary(property);
+            return value.Length > 0 ? value : "(비어 있음)";
         }
 
         // 속성과 그 안쪽 전체(관리 참조 포함)의 값을 한 줄로 요약해 비교에 쓴다.

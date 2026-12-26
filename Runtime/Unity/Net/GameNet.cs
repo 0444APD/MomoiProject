@@ -101,7 +101,7 @@ namespace GBible
 
         static double Now => Time.realtimeSinceStartupAsDouble;
 
-        // 모니터가 고를 수 있는 세션들(이름, 세션).
+        // 통합 모니터가 고를 수 있는 세션들(이름, 세션).
         public static IEnumerable<(string name, GameSession session)> Sessions
         {
             get
@@ -154,7 +154,7 @@ namespace GBible
         static Dictionary<string, string> _ownSaved;
         static double _ownSaveAt;
 
-        // 매칭큐 서버의 매칭을 만드는 곳(비우면 LocalMatchmaker { PlayersPerMatch = 인원 }). 명령줄 -momoi-matchserver · 테스트 패널의 매칭큐 서버도 이것을 쓴다 —
+        // 매칭큐 서버의 매칭을 만드는 곳(비우면 LocalMatchmaker { PlayersPerMatch = 인원 }). 명령줄 -momoi-matchserver · 통합 모니터의 매칭큐 서버도 이것을 쓴다 —
         // 종류(모드)마다 정원이 다른 매칭은 여기서: GameNet.CreateMatchmaker = players => new MyMatchmaker(players);
         public static Func<int, INetMatchmaker> CreateMatchmaker;
 
@@ -719,7 +719,7 @@ namespace GBible
             server.PlayerLeft += _ => PlayersChanged?.Invoke();
         }
 
-        // 클라이언트의 개발 명령(모니터 › 명령·테스트 패널)은 서버에서 돈다(다시 접속해도 지금 연결로). 화면·시간·프로필 명령은 이쪽 그대로.
+        // 클라이언트의 개발 명령(통합 모니터 › 명령)은 서버에서 돈다(다시 접속해도 지금 연결로). 화면·시간·프로필 명령은 이쪽 그대로.
         const string RemoteSuffix = " — 서버에서 실행";
 
         static void RemapDeveloperCommands(GameSession session)

@@ -51,7 +51,7 @@ namespace GBible
         // 게임을 끌 때: 멀티를 닫고 판·프로필을 저장한 뒤(외부 연동을 마지막에 닫는 곳 — Steam 통계 올리기·SteamAPI 종료).
         public static event Action Quitting;
 
-        // 지금 슬롯의 프로필 저장 파일. DB › Bootstrap '세이브 슬롯이 프로필을 함께 씀'이면 모든 슬롯이 기본 폴더의 프로필 하나를 쓴다
+        // 지금 슬롯의 프로필 저장 파일. Bootstrap 칸 '세이브 슬롯이 프로필을 함께 씀'이면 모든 슬롯이 기본 폴더의 프로필 하나를 쓴다
         // (테스트 씬의 'test' 슬롯처럼 따로 프로필을 쓰게 연 슬롯은 제외 — 개발자의 실제 저장을 건드리지 않게).
         public static string SavePath => Path.Combine(SharesProfile ? SlotFolder("") : SlotFolder(Slot), "profile.json");
 
@@ -246,7 +246,7 @@ namespace GBible
             SafeFile.WriteAllText(Path.Combine(SlotFolder(Slot), "slot.json"), MiniJson.Serialize(root));
         }
         // 종료할 때 진행 중인 판을 자동으로 저장할지(불러오기는 게임이 LoadRun으로 직접 한다: 타이틀의 '이어하기' 등).
-        // 기본은 DB › 시작 파일 › Bootstrap의 '판 저장'(저장하지 않음이면 거짓). 코드에서 값을 넣으면 그 값이 우선한다.
+        // 기본은 GameDatabase의 Bootstrap 칸 '판 저장'(저장하지 않음이면 거짓). 코드에서 값을 넣으면 그 값이 우선한다.
         public static bool AutoSaveRun
         {
             get => _autoSaveRun ?? _runSaveMode != RunSaveMode.Never;
@@ -321,7 +321,7 @@ namespace GBible
             // 플레이어마다 따로인 플레이어 데이터: 싱글은 이 화면의 플레이어 몫을 만든다(멀티 클라이언트는 서버가 보낸다 · 서버는 들어올 때마다).
             if (asClient == null) session.Data.AddPlayer(session.LocalPlayer);
 
-            // 판 저장(DB › 시작 파일 › Bootstrap): 행동마다 저장·판 끝 이벤트.
+            // 판 저장(GameDatabase의 Bootstrap 칸): 행동마다 저장·판 끝 이벤트.
             _runSaveMode = database?.RunSave ?? RunSaveMode.OnQuit;
             var endEvent = FindEvent(session, database?.RunEndEvent, "판 끝 이벤트");
             var undoBoundary = FindEvent(session, database?.UndoBoundaryEvent, "Undo 끊는 이벤트");
@@ -333,7 +333,7 @@ namespace GBible
             session.Debug.Register("저장", "프로필 삭제", DeleteProfile, "저장 파일을 지웁니다. 다음 플레이부터 적용됩니다.");
             session.Debug.Register("저장", "판 저장", () => SaveRun(session), "진행 중인 판(세션 구역·난수·시간)을 저장합니다.");
             session.Debug.Register("저장", "판 불러오기", () => LoadRun(session), "저장한 판을 이어서 진행합니다.");
-            session.Debug.Register("저장", "새 판", () => StartNewRun(session), "이번 판 내용을 처음 값으로 되돌리고(판 저장을 지움) DB › Bootstrap의 '새 판 행동'을 돌립니다.");
+            session.Debug.Register("저장", "새 판", () => StartNewRun(session), "이번 판 내용을 처음 값으로 되돌리고(판 저장을 지움) Bootstrap 칸의 '새 판 행동'을 돌립니다.");
             session.Debug.Register("시간", "일시정지 / 재개", () => GameTime.TogglePause("개발 도구"));
             session.Debug.Register("시간", "1프레임 진행", () => GameTime.StepFrame(), "일시정지 중에만 동작합니다.");
             session.Debug.Register("시간", "배속 0.25", () => GameTime.SetSpeed(0.25f));
@@ -352,7 +352,7 @@ namespace GBible
                 _host.AddComponent<GBibleHost>();
             }
 
-            // DB › 시작 파일 › Bootstrap의 씬 흐름(정해 두었으면).
+            // GameDatabase의 Bootstrap 칸 씬 흐름(정해 두었으면).
             if (database != null && !string.IsNullOrEmpty(database.SceneKey)) GameScenes.Follow(database.SceneKey, database.ScenePath, database.EmptyScene);
             // DB › 화면·화면 설정(UI Toolkit). 슬롯을 바꿔 다시 시작해도 한 번만 준비한다. 화면 없는 실행(서버 빌드)은 만들지 않는다.
             if (!IsHeadless) GameScreens.Initialize(database);
@@ -387,7 +387,7 @@ namespace GBible
         {
             // 예전 방식 데이터의 Modify 누락 검사는 값 전체를 비교하므로 개발 빌드에서만 켠다.
             var options = new SessionOptions { Seed = (ulong)DateTime.UtcNow.Ticks, DetectUntrackedChanges = Debug.isDebugBuild };
-            // DB › 시작 파일 › Bootstrap에서 정한 옵션이 먼저 들어가고, 코드(Configuring)가 바꾸면 그 값이 우선한다.
+            // GameDatabase의 Bootstrap 칸에서 정한 옵션이 먼저 들어가고, 코드(Configuring)가 바꾸면 그 값이 우선한다.
             database?.ApplyTo(options, Debug.isDebugBuild);
             // DB › 저장 변환(버전 순서, 같은 버전은 ID 글자 순서 — DB 목록 차례). 코드(Configuring)가 그 뒤에 더 등록할 수 있다.
             if (database != null)
@@ -403,7 +403,7 @@ namespace GBible
             var session = new GameSession(options);
             // 오류·경고를 콘솔에도 — 프로필을 불러올 때(저장 변환·읽기 실패)의 것도 보이게 불러오기 전에 붙인다.
             if (main) session.Journal.Appended += ForwardToConsole;
-            // 개발 명령(모니터 › 명령)은 개발 빌드에서만 등록된다. 출시 빌드에서는 Register가 아무것도 하지 않는다.
+            // 개발 명령(통합 모니터 › 명령)은 개발 빌드에서만 등록된다. 출시 빌드에서는 Register가 아무것도 하지 않는다.
             session.Debug.Enabled = Debug.isDebugBuild;
             if (database != null && main) NoteCodeOverrides(session, database, fromDatabase, options);
 
@@ -412,7 +412,7 @@ namespace GBible
             DataModel.IdToReference = (id, type) => database == null ? null : database.Entries.FirstOrDefault(e => e != null && e.Id == id && type.IsInstanceOfType(e));
             if (database == null)
             {
-                session.Journal.Append(JournalKind.Warning, "Runtime", "GameDatabase를 찾을 수 없습니다. 에디터에서 DB 창을 한 번 열면 자동으로 만들어집니다.");
+                session.Journal.Append(JournalKind.Warning, "Runtime", "GameDatabase를 찾을 수 없습니다. 에디터에서 시작 설정을 하면 만들어집니다.");
             }
             else
             {
@@ -436,7 +436,7 @@ namespace GBible
                 session.Entries = id => id != null && entries.TryGetValue(id, out var found) ? found : null;
                 var list = database.Entries.Where(e => e != null).Cast<object>().ToList();
                 session.EntriesOfType = type => list.Where(type.IsInstanceOfType);
-                // 필드 규칙의 '필수': 저장소 값에서 비면 경고하고 채워질 때까지 모니터에 남긴다.
+                // 필드 규칙의 '필수': 저장소 값에서 비면 경고하고 채워질 때까지 통합 모니터에 남긴다.
                 foreach (var rule in database.All<FieldRuleData>())
                     if (rule.required && rule.TargetType != null) session.Data.Require(rule.TargetType, rule.field);
                 // 저장 호환: 지금 데이터 구조를 저장 파일에 남기고, 개발 중이면 호환되지 않는 저장을 지운다.
@@ -465,7 +465,7 @@ namespace GBible
                 foreach (var instance in database.All<InstanceData>())
                     if (UsableOf(instance.value) is Usable use) session.Abilities.Define(use.ToDefinition(instance.Id));
                 foreach (var achievement in database.All<AchievementData>()) session.Achievements.Define(achievement.ToDefinition());
-                // DB › 개발 명령 → 모니터 › 명령 탭 버튼(개발 빌드에서만 등록된다).
+                // DB › 개발 명령 → 통합 모니터 › 명령(개발 빌드에서만 등록된다).
                 foreach (var command in database.All<DebugCommandData>()) command.Register(session);
                 // [BindTo] ID가 DB의 어느 항목(도전과제·로그·액티브 효과·인스턴스·프로젝트 고유 기능 …)에도 없으면 알린다(오타·지운 항목).
                 var entryIds = new System.Collections.Generic.HashSet<string>(database.Entries.Where(e => e != null && !string.IsNullOrEmpty(e.Id)).Select(e => e.Id), StringComparer.Ordinal);
@@ -516,7 +516,7 @@ namespace GBible
             return type;
         }
 
-        // DB › Bootstrap의 '시작할 때 이어 하기': 저장된 판이 있으면 이어 하고, 없으면 새 판 행동을 실행한다.
+        // Bootstrap 칸의 '시작할 때 이어 하기': 저장된 판이 있으면 이어 하고, 없으면 새 판 행동을 실행한다.
         // 형식 이름 → 객체 만들기는 게임이 켜질 때 한 번뿐이다(실행 중 리플렉션 아님).
         static void ContinueOrStartRun(GameSession session, GameDatabase database)
         {
@@ -528,7 +528,7 @@ namespace GBible
             RunNewRunAction(session, database);
         }
 
-        // DB › 시작 파일 › Bootstrap의 '새 판 행동'(있으면)을 그 세션에서 돌린다. 형식 이름 → 객체 만들기는 새 판마다 한 번뿐이다(실행 중 리플렉션 아님).
+        // GameDatabase의 Bootstrap 칸 '새 판 행동'(있으면)을 그 세션에서 돌린다. 형식 이름 → 객체 만들기는 새 판마다 한 번뿐이다(실행 중 리플렉션 아님).
         internal static void RunNewRunAction(GameSession session, GameDatabase database = null)
         {
             database ??= GameDatabase.Load();
@@ -549,7 +549,7 @@ namespace GBible
             }
         }
 
-        // 새 판 = 처음 값으로 되돌리기(NewRun) + DB › Bootstrap의 '새 판 행동'. 테스트 패널·개발 명령·시험 모드 서버가 같은 뜻으로 쓴다.
+        // 새 판 = 처음 값으로 되돌리기(NewRun) + Bootstrap 칸의 '새 판 행동'. 개발 명령 · 시험 모드 서버가 같은 뜻으로 쓴다.
         public static void StartNewRun(GameSession session, ulong? seed = null)
         {
             NewRun(session, seed);
@@ -590,7 +590,7 @@ namespace GBible
             if (before.snapshots != after.SnapshotLimit) changed.Add($"스냅샷 보관 수 {before.snapshots} → {after.SnapshotLimit}");
             if (database.FixSeedInDevelopment && Debug.isDebugBuild && before.seed != after.Seed) changed.Add($"시드 {before.seed} → {after.Seed}");
             if (changed.Count > 0)
-                session.Journal.Append(JournalKind.System, "Runtime", "코드(Configuring)가 DB › Bootstrap의 세션 옵션을 바꿨습니다: " + string.Join(", ", changed));
+                session.Journal.Append(JournalKind.System, "Runtime", "코드(Configuring)가 Bootstrap 칸의 세션 옵션을 바꿨습니다: " + string.Join(", ", changed));
         }
 
         static void ForwardToConsole(JournalEntry entry)

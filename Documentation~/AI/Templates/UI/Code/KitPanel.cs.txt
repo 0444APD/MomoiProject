@@ -1,21 +1,12 @@
 // GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitPanel.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitPanel도).
-// UI 템플릿 — 패널 · 도형 판(대상: 화면 UI. 그림 파일 없이 코드로 그린다): 단색 면 + 명도가 아주 조금 다른 불규칙한 폴리곤 조각(적은 수) + 간단한 선.
-// 모양: 직각(Square) · 약간 둥근(Round) · 모서리 자름(Chamfer) · 알약(Pill) · 원(Circle — 상자의 짧은 변이 지름, 가운데). 둥근·자른 모서리는 corners로 고른다("tl tr br bl" 중 — 비우면 모두).
-//   기울기 --panel-skew(px): 위 변이 그만큼 오른쪽으로 밀린 평행사변형(음수면 왼쪽) — 상자 안에 들고, 모서리 마감은 그대로 붙는다. 원에는 없다.
-// 조각(Shards): 흩어진 점을 잇는 삼각형 몇 개를 볼록한 다각형으로 합친 것 — 꼭짓점마다 아무 각도로 만나고, 한 직선이 길게 이어지지 않는다.
-//   크기·꼭짓점 수가 제각각이다. 조각 수는 pieces(적게 — 많으면 지저분하다). 경계에 선을 긋지 않는다. 좌우 두 색이면 조각은 그리지 않는다.
-// 선(line): None · Inset(안쪽으로 gap만큼 들어온 얇은 테두리) · Outer(바깥으로 gap만큼 나간 얇은 테두리) · Double(두 겹 — 가장자리 굵게 + 안쪽 gap에 얇게, 아웃라인 버튼) — 테두리 전체라 '한 면 끝에서 끝까지' 규칙을 지킨다.
-//   겹 선(USS — 색의 알파가 0이면 없음): 안쪽 둘째 선 --panel-line2 · 바깥 선 --panel-outer · 그 바깥 둘째 선 --panel-outer2. 모든 gap은 가장자리에서 선 가운데까지(px).
-//   다른 선 포인트(두 면 · 한쪽 면 · 끊긴 테두리 · 2선 · 원호 모서리 · 바깥 옆선 …)는 KitAccent. 한 화면에 선 포인트는 하나.
-// 색·크기는 USS 커스텀 속성(단위 없는 숫자): --panel-fill(면) · --panel-fill-right(주면 가운데 세로선의 오른쪽 반만 이 색 — 좌우 두 색)
-//   · --panel-shard(조각 명암 차 — 0.014가 최대, 0이면 조각 없음) · --panel-corner(둥근·자른 크기) · --panel-skew
-//   · --panel-line(선 색) · --panel-line-auto(0보다 크면 선 색을 면 색의 인접색으로 — 값 = 밝기 차, KitColor.Adjacent. --panel-line보다 앞선다)
-//   · --panel-line-gap · --panel-line-width · --panel-line-inner(두 겹의 안쪽 두께) · --panel-line2 · -gap · -width · --panel-outer · -gap · -width · --panel-outer2 · -gap · -width
-//   · --panel-shadow · --panel-shadow-x · --panel-shadow-y(같은 모양을 밀어 맨 아래 깐 또렷한 그림자).
-// 빛 번짐: USS --glow: 1(KitGlow 공통 빛). 포인트 색 부분만 번진다 — 바깥 선 · 면의 번짐은 면 아래, 안쪽 선의 번짐은 면 위. 켜면 그림을 이 요소의 첫 자식 층 넷에 나눠 그린다.
-// 불투명한 둥근 면 · 원은 둘레를 매끄럽게 칠한다(UI-Design 3-4).
-// 그리는 것은 이 요소의 바탕뿐이고 안쪽 요소(글·그림·다른 패널)는 그 위에 그대로 놓인다. 이 요소에는 background-color를 주지 않는다.
-// UXML: <MomoiProject.KitPanel shape="Chamfer" corners="tr bl" pattern="Shards" seed="3" class="kit-pn-dark"> … </MomoiProject.KitPanel>
+// 패널: 모양이 있는 단색 면. 사각이고 모서리만 둥글면 보통 요소에 kit-surface만 붙여도 된다 — 깎음 · 알약 · 평행사변형 · 조각 무늬가 필요할 때 이것을 쓴다.
+//   shape = Square 사각 · Round 라운딩 · Chamfer 깎음 · Pill 알약(가로 = 세로면 원)
+//   corners = 모서리마다 다르게 "tr bl"(그 모서리만) · "tl:24 br:8"(크기 다르게) · 크기 뒤 r 둥글게 · c 깎기 "br:18c". 비우면 네 모서리 모두.
+//   USS: --panel-fill(면 색 — 불투명도는 알파) · --panel-corner(모서리 크기 px) · --panel-skew(평행사변형 — 위 변이 오른쪽으로 밀린 px, 음수면 왼쪽)
+//     · --panel-shard(조각 무늬의 명도 차이, 0 = 무늬 없음. 0.01이면 겨우 보이고 0.05면 뚜렷하다)
+//   조각 무늬: pieces = 조각 수 · seed = 다른 모양으로.
+//   선은 안에 KitLine을, 빛은 바깥에 KitGlow를, 옅어지는 판은 KitFade를 쓴다. 이 요소에 background-color를 주지 않는다.
+// UXML: <MomoiProject.KitPanel shape="Chamfer" corners="tr bl" class="kit-surface"> … </MomoiProject.KitPanel>
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -25,326 +16,92 @@ namespace MomoiProject
     [UxmlElement]
     public partial class KitPanel : VisualElement
     {
-        public enum Shape { Square, Round, Chamfer, Pill, Circle }
-        public enum Pattern { None, Shards }
-        public enum Edge { None, Inset, Outer, Double }
+        public enum Shape { Square, Round, Chamfer, Pill }
 
         static readonly CustomStyleProperty<Color> FillProperty = new CustomStyleProperty<Color>("--panel-fill");
-        static readonly CustomStyleProperty<Color> FillRightProperty = new CustomStyleProperty<Color>("--panel-fill-right");
-        static readonly CustomStyleProperty<float> ShardProperty = new CustomStyleProperty<float>("--panel-shard");
         static readonly CustomStyleProperty<float> CornerProperty = new CustomStyleProperty<float>("--panel-corner");
         static readonly CustomStyleProperty<float> SkewProperty = new CustomStyleProperty<float>("--panel-skew");
-        static readonly CustomStyleProperty<Color> LineProperty = new CustomStyleProperty<Color>("--panel-line");
-        static readonly CustomStyleProperty<float> LineAutoProperty = new CustomStyleProperty<float>("--panel-line-auto");
-        static readonly CustomStyleProperty<float> GapProperty = new CustomStyleProperty<float>("--panel-line-gap");
-        static readonly CustomStyleProperty<float> LineWidthProperty = new CustomStyleProperty<float>("--panel-line-width");
-        static readonly CustomStyleProperty<float> InnerWidthProperty = new CustomStyleProperty<float>("--panel-line-inner");
-        static readonly CustomStyleProperty<Color> Line2Property = new CustomStyleProperty<Color>("--panel-line2");
-        static readonly CustomStyleProperty<float> Line2GapProperty = new CustomStyleProperty<float>("--panel-line2-gap");
-        static readonly CustomStyleProperty<float> Line2WidthProperty = new CustomStyleProperty<float>("--panel-line2-width");
-        static readonly CustomStyleProperty<Color> OuterProperty = new CustomStyleProperty<Color>("--panel-outer");
-        static readonly CustomStyleProperty<float> OuterGapProperty = new CustomStyleProperty<float>("--panel-outer-gap");
-        static readonly CustomStyleProperty<float> OuterWidthProperty = new CustomStyleProperty<float>("--panel-outer-width");
-        static readonly CustomStyleProperty<Color> Outer2Property = new CustomStyleProperty<Color>("--panel-outer2");
-        static readonly CustomStyleProperty<float> Outer2GapProperty = new CustomStyleProperty<float>("--panel-outer2-gap");
-        static readonly CustomStyleProperty<float> Outer2WidthProperty = new CustomStyleProperty<float>("--panel-outer2-width");
-        static readonly CustomStyleProperty<Color> ShadowProperty = new CustomStyleProperty<Color>("--panel-shadow");
-        static readonly CustomStyleProperty<float> ShadowXProperty = new CustomStyleProperty<float>("--panel-shadow-x");
-        static readonly CustomStyleProperty<float> ShadowYProperty = new CustomStyleProperty<float>("--panel-shadow-y");
+        static readonly CustomStyleProperty<float> ShardProperty = new CustomStyleProperty<float>("--panel-shard");
 
         [UxmlAttribute] public Shape shape { get => _shape; set { _shape = value; Dirty(); } }
         [UxmlAttribute] public string corners { get => _corners; set { _corners = value; Dirty(); } }
-        [UxmlAttribute] public Pattern pattern { get => _pattern; set { _pattern = value; Dirty(); } }
         [UxmlAttribute] public int seed { get => _seed; set { _seed = value; Dirty(); } }
         [UxmlAttribute] public int pieces { get => _pieces; set { _pieces = value; Dirty(); } }
-        [UxmlAttribute] public Edge line { get => _line; set { _line = value; Dirty(); } }
 
         Shape _shape = Shape.Round;
         string _corners = "";
-        Pattern _pattern = Pattern.Shards;
-        int _seed = 1;
-        int _pieces = 14;
-        Edge _line = Edge.None;
-
+        int _seed = 1, _pieces = 14;
         Color _fill = new Color(0.15f, 0.155f, 0.175f, 1f);
-        Color _fillRight = Color.clear;
-        float _shard = 0.009f;
-        float _corner = 10f;
-        float _skew;
-        Color _lineColor = new Color(1f, 1f, 1f, 0f);
-        float _gap = 6f;
-        float _lineWidth = 1f;
-        float _innerWidth = 0.5f;
-        Color _line2 = Color.clear;
-        float _line2Gap = 12f, _line2Width = 1f;
-        Color _outer = Color.clear;
-        float _outerGap = 6f, _outerWidth = 1f;
-        Color _outer2 = Color.clear;
-        float _outer2Gap = 10f, _outer2Width = 1f;
-        Color _shadow = Color.clear;
-        Vector2 _shadowOffset = new Vector2(0f, 6f);
+        float _corner = 12f, _skew, _shard;
 
-        // 빛 번짐을 켜면 그림을 첫 자식 층 넷(아래 번짐 · 바탕 · 위 번짐 · 안쪽 선)에 나눠 그린다. 끄면 이 요소가 직접 그린다.
-        bool _glowOn;
-        float _glowSize = KitGlow.Size, _glowStrength = KitGlow.Strength;
-        VisualElement _glowBack, _back, _glowFront, _front;
-        bool _placing;
-        Vector4 _applied;
-        Color _appliedBack, _appliedFront;
-
-        // 조각은 크기·모양·씨앗이 같으면 다시 계산하지 않는다(다시 그릴 때마다 계산하지 않게).
+        // 조각은 크기 · 모양 · 씨앗이 같으면 다시 계산하지 않는다.
         string _cacheKey;
         readonly List<(List<Vector2> poly, float shade)> _cells = new List<(List<Vector2>, float)>();
+
+        public float Skew => _skew;
 
         public KitPanel()
         {
             generateVisualContent += Draw;
             RegisterCallback<CustomStyleResolvedEvent>(e =>
             {
-                var style = e.customStyle;
-                if (style.TryGetValue(FillProperty, out var fill)) _fill = fill;
-                _fillRight = style.TryGetValue(FillRightProperty, out var fillRight) ? fillRight : Color.clear;
-                if (style.TryGetValue(ShardProperty, out var shard)) _shard = shard;
-                if (style.TryGetValue(CornerProperty, out var corner)) _corner = corner;
-                _skew = style.TryGetValue(SkewProperty, out var skew) ? skew : 0f;
-                if (style.TryGetValue(LineProperty, out var lineColor)) _lineColor = lineColor;
-                if (style.TryGetValue(LineAutoProperty, out var lineAuto) && lineAuto > 0f) _lineColor = KitColor.Adjacent(_fill, lineAuto);
-                if (style.TryGetValue(GapProperty, out var gap)) _gap = gap;
-                if (style.TryGetValue(LineWidthProperty, out var width)) _lineWidth = width;
-                if (style.TryGetValue(InnerWidthProperty, out var inner)) _innerWidth = inner;
-                _line2 = style.TryGetValue(Line2Property, out var line2) ? line2 : Color.clear;
-                if (style.TryGetValue(Line2GapProperty, out var line2Gap)) _line2Gap = line2Gap;
-                if (style.TryGetValue(Line2WidthProperty, out var line2Width)) _line2Width = line2Width;
-                _outer = style.TryGetValue(OuterProperty, out var outer) ? outer : Color.clear;
-                if (style.TryGetValue(OuterGapProperty, out var outerGap)) _outerGap = outerGap;
-                if (style.TryGetValue(OuterWidthProperty, out var outerWidth)) _outerWidth = outerWidth;
-                _outer2 = style.TryGetValue(Outer2Property, out var outer2) ? outer2 : Color.clear;
-                if (style.TryGetValue(Outer2GapProperty, out var outer2Gap)) _outer2Gap = outer2Gap;
-                if (style.TryGetValue(Outer2WidthProperty, out var outer2Width)) _outer2Width = outer2Width;
-                _shadow = style.TryGetValue(ShadowProperty, out var shadow) ? shadow : Color.clear;
-                if (style.TryGetValue(ShadowXProperty, out var shadowX)) _shadowOffset.x = shadowX;
-                if (style.TryGetValue(ShadowYProperty, out var shadowY)) _shadowOffset.y = shadowY;
-                _glowOn = KitGlow.Read(style, out _glowSize, out _glowStrength);
+                var s = e.customStyle;
+                if (s.TryGetValue(FillProperty, out var fill)) _fill = fill;
+                if (s.TryGetValue(CornerProperty, out var corner)) _corner = corner;
+                _skew = s.TryGetValue(SkewProperty, out var skew) ? skew : 0f;
+                _shard = s.TryGetValue(ShardProperty, out var shard) ? shard : 0f;
                 Dirty();
             });
-            RegisterCallback<GeometryChangedEvent>(_ => Repaint());
+            RegisterCallback<GeometryChangedEvent>(_ => MarkDirtyRepaint());
         }
 
         void Dirty()
         {
             _cacheKey = null;
-            Repaint();
-        }
-
-        bool Layered => _glowOn && _back != null && _back.parent == this;
-
-        void Repaint()
-        {
             MarkDirtyRepaint();
-            if (_glowOn && !Layered && !_placing)
-            {
-                _placing = true;
-                schedule.Execute(PlaceLayers);   // 층은 스타일을 푸는 중이 아니라 다음 차례에 넣는다
-            }
-            if (_back == null) return;
-            _glowBack.MarkDirtyRepaint();
-            _back.MarkDirtyRepaint();
-            _glowFront.MarkDirtyRepaint();
-            _front.MarkDirtyRepaint();
-            // 번짐 색 = 그 층의 포인트 색 가운데 가장 밝은 색. 바뀔 때만 다시 건다.
-            var back = _glowOn ? KitGlow.Brightest(_outer2, _outer, _line == Edge.Outer ? _lineColor : Color.clear, _fill, _fillRight) : Color.clear;
-            var front = _glowOn ? KitGlow.Brightest(_line == Edge.Inset || _line == Edge.Double ? _lineColor : Color.clear, _line2) : Color.clear;
-            var key = new Vector4(_glowSize, _glowStrength, 1f, 0f);
-            if (back == _appliedBack && front == _appliedFront && key == _applied) return;
-            _appliedBack = back;
-            _appliedFront = front;
-            _applied = key;
-            KitGlow.Apply(_glowBack, back, _glowSize, _glowStrength);
-            KitGlow.Apply(_glowFront, front, _glowSize, _glowStrength);
-        }
-
-        // 층 넷을 맨 아래(UXML의 안쪽 요소보다 먼저)에 둔다 — 누가 Clear()로 지웠으면 다시 넣는다.
-        void PlaceLayers()
-        {
-            _placing = false;
-            if (!_glowOn) return;
-            if (_back == null)
-            {
-                _glowBack = NewLayer(c => DrawLayer(c, true, true));
-                _back = NewLayer(c => DrawLayer(c, true, false));
-                _glowFront = NewLayer(c => DrawLayer(c, false, true));
-                _front = NewLayer(c => DrawLayer(c, false, false));
-            }
-            var layers = new[] { _glowBack, _back, _glowFront, _front };
-            for (var i = 0; i < layers.Length; i++)
-            {
-                if (layers[i].parent == this && hierarchy.IndexOf(layers[i]) == i) continue;
-                layers[i].RemoveFromHierarchy();
-                hierarchy.Insert(i, layers[i]);
-            }
-            _applied = Vector4.zero;
-            Repaint();
-        }
-
-        static VisualElement NewLayer(System.Action<MeshGenerationContext> draw)
-        {
-            var layer = new VisualElement { pickingMode = PickingMode.Ignore };
-            layer.style.position = Position.Absolute;
-            layer.style.left = layer.style.top = layer.style.right = layer.style.bottom = 0;
-            layer.generateVisualContent += draw;
-            return layer;
         }
 
         void Draw(MeshGenerationContext context)
         {
-            if (Layered || !Frame(Vector2.zero, out var rect)) return;
-            Paint(context.painter2D, rect, true, true, false);
-        }
-
-        // 층은 이 요소의 테두리 안쪽에 놓이므로 테두리만큼 당겨 같은 자리에 그린다.
-        void DrawLayer(MeshGenerationContext context, bool back, bool glowOnly)
-        {
-            if (!Layered || !Frame(new Vector2(-resolvedStyle.borderLeftWidth, -resolvedStyle.borderTopWidth), out var rect)) return;
-            Paint(context.painter2D, rect, back, !back, glowOnly);
-        }
-
-        bool Frame(Vector2 origin, out Rect rect)
-        {
             var size = layout.size;
-            rect = new Rect(origin, size);
-            return !float.IsNaN(size.x) && size.x > 1 && size.y > 1;
-        }
-
-        // back = 그림자 · 바깥 선 · 면 · 조각, front = 안쪽 선. glowOnly면 포인트 색 부분만(번짐의 원천).
-        void Paint(Painter2D p, Rect rect, bool back, bool front, bool glowOnly)
-        {
+            if (float.IsNaN(size.x) || size.x <= 1f || size.y <= 1f || _fill.a <= 0f) return;
+            var rect = new Rect(Vector2.zero, size);
             var specs = Corners;
-            var quad = KitGeometry.Quad(rect, _shape == Shape.Circle ? 0f : _skew);
-            var outline = ShapeAt(rect, quad, specs, 0f);
-            if (outline == null || outline.Count < 3) return;
-            if (back)
+            var quad = KitGeometry.Quad(rect, _skew);
+            var outline = KitGeometry.Outline(quad, specs);
+            if (outline.Count < 3) return;
+            var p = context.painter2D;
+            p.fillColor = p.strokeColor = _fill;
+            // 불투명하고 네 모서리가 똑같이 둥글면 '들인 면 + 둥근 이음의 굵은 선'으로 — 둘레가 매끄럽다.
+            if (_fill.a >= 0.999f && SmoothCore(quad, specs, out var core, out var radius))
             {
-                if (!glowOnly) FillShape(p, rect, quad, specs, outline, _shadow, _shadowOffset);
-                StrokeAt(p, rect, quad, specs, _outer2, _outer2Gap, _outer2Width, glowOnly);
-                StrokeAt(p, rect, quad, specs, _outer, _outerGap, _outerWidth, glowOnly);
-                if (_line == Edge.Outer) StrokeAt(p, rect, quad, specs, _lineColor, _gap, _lineWidth, glowOnly);
-                var split = _fillRight.a > 0f;
-                if (!split)
-                {
-                    if (!glowOnly || KitGlow.IsPoint(_fill)) FillShape(p, rect, quad, specs, outline, _fill, Vector2.zero);
-                }
-                else if (!glowOnly)
-                {
-                    // 좌우 두 색: 온 면을 왼쪽 색으로 칠한 위에 오른쪽 반을 덮는다(이음매에 바탕이 비치지 않게).
-                    FillShape(p, rect, quad, specs, outline, _fill, Vector2.zero);
-                    FillPlain(p, KitGeometry.ClipX(outline, rect.center.x, true), _fillRight);
-                }
-                else
-                {
-                    if (KitGlow.IsPoint(_fill)) FillPlain(p, KitGeometry.ClipX(outline, rect.center.x, false), _fill);
-                    if (KitGlow.IsPoint(_fillRight)) FillPlain(p, KitGeometry.ClipX(outline, rect.center.x, true), _fillRight);
-                }
-                // 조각: 면 색에서 명도만 아주 조금 다르게(밝게·어둡게 섞어서). 경계에 선을 긋지 않는다.
-                if (!glowOnly && !split && _pattern == Pattern.Shards && _shard > 0.0001f)
-                {
-                    BuildCells(rect, outline, specs);
-                    foreach (var (poly, shade) in _cells)
-                    {
-                        if (Mathf.Abs(shade) < 0.0001f) continue;
-                        var d = shade * _shard;
-                        FillPlain(p, poly, new Color(Mathf.Clamp01(_fill.r + d), Mathf.Clamp01(_fill.g + d), Mathf.Clamp01(_fill.b + d), _fill.a));
-                    }
-                }
-            }
-            if (!front) return;
-            switch (_line)
-            {
-                case Edge.Inset:
-                    StrokeAt(p, rect, quad, specs, _lineColor, -_gap, _lineWidth, glowOnly);
-                    break;
-                case Edge.Double:   // 두 겹(아웃라인 버튼): 바깥은 가장자리에 굵게(--panel-line-width), 안쪽은 gap만큼 들어와 얇게(--panel-line-inner)
-                    StrokeAt(p, rect, quad, specs, _lineColor, -_lineWidth / 2f, _lineWidth, glowOnly);
-                    StrokeAt(p, rect, quad, specs, _lineColor, -_gap, _innerWidth, glowOnly);
-                    break;
-            }
-            StrokeAt(p, rect, quad, specs, _line2, -_line2Gap, _line2Width, glowOnly);
-        }
-
-        // 지금 모양을 grow만큼(+ 바깥 · − 안쪽) 평행하게 옮긴 윤곽(시계 방향). 너무 줄어 뒤집히면 null.
-        List<Vector2> ShapeAt(Rect rect, Vector2[] quad, KitGeometry.CornerSpec[] specs, float grow)
-        {
-            if (_shape == Shape.Circle)
-            {
-                var radius = Mathf.Min(rect.width, rect.height) / 2f + grow;
-                return radius > 0.5f ? KitGeometry.Circle(rect.center, radius) : null;
-            }
-            var moved = KitGeometry.GrowQuad(quad, grow);
-            return moved == null ? null : KitGeometry.Outline(moved, KitGeometry.GrowCorners(specs, grow));
-        }
-
-        void StrokeAt(Painter2D p, Rect rect, Vector2[] quad, KitGeometry.CornerSpec[] specs, Color color, float grow, float width, bool glowOnly)
-        {
-            if (color.a <= 0.001f || width <= 0f || (glowOnly && !KitGlow.IsPoint(color))) return;
-            var path = ShapeAt(rect, quad, specs, grow);
-            if (path == null || path.Count < 3) return;
-            p.strokeColor = color;
-            p.lineWidth = width;
-            p.lineJoin = LineJoin.Miter;
-            p.lineCap = LineCap.Butt;
-            KitGeometry.Stroke(p, path);
-        }
-
-        static void FillPlain(Painter2D p, List<Vector2> poly, Color color)
-        {
-            if (color.a <= 0f || poly == null) return;
-            p.fillColor = color;
-            KitGeometry.Fill(p, poly);
-        }
-
-        // 면을 칠한다. 불투명한 둥근 면 · 원은 '반지름만큼 들인 뾰족한 면 + 그 둘레를 굵기 2 × 반지름 · 둥근 이음으로 그은 선'으로 — 둘레가 매끄럽다.
-        void FillShape(Painter2D p, Rect rect, Vector2[] quad, KitGeometry.CornerSpec[] specs, List<Vector2> outline, Color color, Vector2 offset)
-        {
-            if (color.a <= 0f) return;
-            if (color.a >= 0.999f && SmoothCore(rect, quad, specs, out var core, out var radius))
-            {
-                for (var i = 0; i < core.Count; i++) core[i] += offset;
-                FillPlain(p, core, color);
-                p.strokeColor = color;
+                KitGeometry.Fill(p, core);
                 p.lineWidth = radius * 2f;
                 p.lineJoin = LineJoin.Round;
                 KitGeometry.Stroke(p, core);
-                return;
             }
-            if (offset == Vector2.zero) { FillPlain(p, outline, color); return; }
-            var moved = new List<Vector2>(outline.Count);
-            foreach (var point in outline) moved.Add(point + offset);
-            FillPlain(p, moved, color);
+            else KitGeometry.Fill(p, outline);
+            if (_shard <= 0.0001f) return;
+            BuildCells(rect, outline, specs);
+            foreach (var (poly, shade) in _cells)
+            {
+                if (Mathf.Abs(shade) < 0.0001f) continue;
+                var d = shade * _shard;
+                p.fillColor = new Color(Mathf.Clamp01(_fill.r + d), Mathf.Clamp01(_fill.g + d), Mathf.Clamp01(_fill.b + d), _fill.a);
+                KitGeometry.Fill(p, poly);
+            }
         }
 
-        // 매끄럽게 칠할 수 있는 모양이면 들인 면과 반지름을 준다: 원, 또는 네 모서리가 모두 같은 크기로 둥글고 변이 그 반지름을 다 받는 모양.
-        bool SmoothCore(Rect rect, Vector2[] quad, KitGeometry.CornerSpec[] specs, out List<Vector2> core, out float radius)
+        static bool SmoothCore(Vector2[] quad, KitGeometry.CornerSpec[] specs, out List<Vector2> core, out float radius)
         {
             core = null;
-            radius = 0f;
-            if (_shape == Shape.Circle)
-            {
-                var r = Mathf.Min(rect.width, rect.height) / 2f;
-                if (r < 2f) return false;
-                core = KitGeometry.Circle(rect.center, r - 1f);
-                radius = 1f;
-                return true;
-            }
-            var size = specs[0].size;
+            radius = specs[0].size;
             for (var i = 0; i < 4; i++)
-                if (specs[i].style != KitGeometry.CornerStyle.Round || Mathf.Abs(specs[i].size - size) > 0.01f || KitGeometry.RoundRadius(quad, i, size) < size - 0.01f)
-                    return false;
-            if (size < 0.5f) return false;
-            var inset = KitGeometry.GrowQuad(quad, -size);
+                if (specs[i].style != KitGeometry.CornerStyle.Round || Mathf.Abs(specs[i].size - radius) > 0.01f || KitGeometry.RoundRadius(quad, i, radius) < radius - 0.01f) return false;
+            var inset = radius < 0.5f ? null : KitGeometry.GrowQuad(quad, -radius);
             if (inset == null) return false;
-            for (var i = 0; i < 4; i++)
-                if ((inset[(i + 1) % 4] - inset[i]).magnitude < 0.5f) return false;
+            for (var i = 0; i < 4; i++) if ((inset[(i + 1) % 4] - inset[i]).magnitude < 0.5f) return false;
             core = new List<Vector2>(inset);
-            radius = size;
             return true;
         }
 
@@ -409,7 +166,7 @@ namespace MomoiProject
         }
     }
 
-    // 패널·선 포인트가 함께 쓰는 도형 계산(그림을 그리는 것만 — 데이터를 바꾸지 않는다).
+    // 패널 · 선 · 슬라이더가 함께 쓰는 도형 계산(그림을 그리는 것만 — 데이터를 바꾸지 않는다).
     public static class KitGeometry
     {
         public static Rect Grow(Rect r, float by) => new Rect(r.x - by, r.y - by, r.width + by * 2, r.height + by * 2);
@@ -549,22 +306,6 @@ namespace MomoiProject
                 points.Add(center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius);
             }
             return points;
-        }
-
-        // 볼록한 다각형을 세로선 x로 자른다(keepRight = 그 오른쪽을 남김).
-        public static List<Vector2> ClipX(List<Vector2> polygon, float x, bool keepRight)
-        {
-            var result = new List<Vector2>();
-            for (var i = 0; i < polygon.Count; i++)
-            {
-                var a = polygon[i];
-                var b = polygon[(i + 1) % polygon.Count];
-                var aIn = keepRight ? a.x >= x : a.x <= x;
-                var bIn = keepRight ? b.x >= x : b.x <= x;
-                if (aIn) result.Add(a);
-                if (aIn != bIn) result.Add(Vector2.Lerp(a, b, (x - a.x) / (b.x - a.x)));
-            }
-            return result;
         }
 
         // 볼록한 윤곽 안인가(경계에서 margin만큼 안쪽까지).

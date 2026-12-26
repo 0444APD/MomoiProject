@@ -7,8 +7,7 @@ namespace GBible
 
     // 효과 '스탯 보정': 대상의 숫자 필드에 Modifier를 붙인다. 출처는 이 효과를 가진 항목(아이템·유물·상태 효과 ID).
     [Serializable]
-    [BlockInfo("스탯 보정", Category = "스탯", Description = "대상의 스탯(숫자 필드)에 보정을 붙입니다. 같은 칸은 더하고 칸끼리는 곱합니다(플랫 → 퍼센트 → 독립 곱).",
-               Sentence = "{attribute} {kind} {value}")]
+    [BlockInfo("스탯 보정", Category = "스탯", Description = "대상의 스탯(숫자 필드)에 보정을 붙입니다. 같은 칸은 더하고 칸끼리는 곱합니다(플랫 → 퍼센트 → 독립 곱).")]
     public sealed class AttributeModifierEffect : Effect
     {
         [FieldLabel("스탯(숫자 필드 이름)")] public string attribute = "";
@@ -55,8 +54,8 @@ namespace GBible
     [BlockInfo("비용 내기", Category = "결과", Description = "플레이어 데이터의 숫자(골드·에너지 …)를 냅니다. 모자라면 실패하고 이 행동의 변경이 모두 취소됩니다. 행동 직전 이벤트 '비용 지불'을 받는 쪽이 양을 바꿀 수 있습니다.")]
     public sealed class PayOutcome : Outcome
     {
-        [PlayerDataRef, FieldPathRoot(FieldPathRootKind.PlayerDataKey), FieldLabel("플레이어 데이터")] public string key = "";
-        [FieldPath(EmptyLabel = "값 전체"), FieldLabel("필드(비우면 값 전체)")] public string path = "";
+        [PlayerDataRef, FieldLabel("플레이어 데이터")] public string key = "";
+        [FieldLabel("필드(비우면 값 전체)")] public string path = "";
         [FieldLabel("양")] public double amount = 1;
         [FieldLabel("보일 이름(모자랄 때 실패 글에, 텍스트 키 또는 글, 비우면 플레이어 데이터 › 필드)")] public string what = "";
 
@@ -95,8 +94,7 @@ namespace GBible
     //   조커 "이 조커 배수 +1"(대상 = 사용자 자신) · 카운터 −1 · 처치 횟수 +1(진화) · 카드 칩 +5(영구).
     //   값에 틀: {level}(이 항목의 레벨) · {level:2/4/7} · {stacks} · {balance:ID}. 스탯을 잠깐 올리는 것은 '스탯 보정'.
     [Serializable]
-    [BlockInfo("필드 바꾸기", Category = "필드", Description = "대상의 숫자 필드를 더하기·곱하기·값으로 바꿉니다(저장되는 값 자체). 예: 이 조커 배수 +1(대상 = 사용자 자신), 카운터 −1, 처치 횟수 +1. 잠깐 올리는 것은 '스탯 보정'.",
-               Sentence = "{field} {change} {value}")]
+    [BlockInfo("필드 바꾸기", Category = "필드", Description = "대상의 숫자 필드를 더하기·곱하기·값으로 바꿉니다(저장되는 값 자체). 예: 이 조커 배수 +1(대상 = 사용자 자신), 카운터 −1, 처치 횟수 +1. 잠깐 올리는 것은 '스탯 보정'.")]
     public sealed class ChangeFieldEffect : Effect
     {
         [FieldLabel("필드(대상의 숫자 필드·경로)")] public string field = "";

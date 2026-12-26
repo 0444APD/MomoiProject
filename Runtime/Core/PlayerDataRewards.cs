@@ -201,8 +201,8 @@ namespace GBible
         Description = "플레이어 데이터 필드 하나에 줍니다. 숫자는 증감, 글자·enum은 값, 클래스는 인스턴스, 리스트는 요소(숫자·값·인스턴스)를 넣습니다.")]
     public sealed class PlayerDataReward : Reward
     {
-        [PlayerDataRef, FieldPathRoot(FieldPathRootKind.PlayerDataKey), FieldLabel("플레이어 데이터")] public string key;
-        [FieldPath(EmptyLabel = "값 전체"), FieldLabel("필드(비우면 값 전체)")] public string path = "";
+        [PlayerDataRef, FieldLabel("플레이어 데이터")] public string key;
+        [FieldLabel("필드(비우면 값 전체)")] public string path = "";
         [FieldLabel("증감")] public double amount;
         [FieldLabel("값(클래스면 인스턴스 ID)")] public string value = "";
         [FieldLabel("넣을 요소(숫자·값·인스턴스 ID)")] public List<string> items = new List<string>();

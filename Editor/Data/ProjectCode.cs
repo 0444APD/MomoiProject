@@ -38,6 +38,8 @@ namespace GBible.EditorTools
 
         static Settings _settings;
         static Dictionary<string, (bool included, string reason)> _assemblies;
+        static List<Type> _actions;
+        static List<Type> _events;   // 형식을 모두 훑느라 오래 걸린다(수십 ms) — 코드나 설정이 바뀔 때만 다시 찾는다
 
         public static event Action Changed;
 
@@ -69,6 +71,8 @@ namespace GBible.EditorTools
         public static void Invalidate()
         {
             _assemblies = null;
+            _events = null;
+            _actions = null;
             Changed?.Invoke();
         }
 
@@ -76,6 +80,8 @@ namespace GBible.EditorTools
         static void ResetOnReload()
         {
             _assemblies = null;
+            _events = null;
+            _actions = null;
             _settings = null;
         }
 
@@ -143,7 +149,11 @@ namespace GBible.EditorTools
             UnityEditor.TypeCache.GetTypesWithAttribute<IntentAttribute>().Where(t => !t.IsAbstract && (IsProjectType(t) || IsLibraryRuntime(t.Assembly)) && DataTypes.Visible(t));
 
         public static IEnumerable<Type> Events() =>
-            TypeResolver.GameEventTypes().Where(t => (IsProjectType(t) || IsLibraryRuntime(t.Assembly)) && DataTypes.Visible(t));
+            _events ??= TypeResolver.GameEventTypes().Where(t => (IsProjectType(t) || IsLibraryRuntime(t.Assembly)) && DataTypes.Visible(t)).ToList();
+
+        // 내 코드의 게임 행동(통합 모니터의 명령).
+        public static IEnumerable<Type> Actions() =>
+            _actions ??= UnityEditor.TypeCache.GetTypesDerivedFrom<GameAction>().Where(t => !t.IsAbstract && !t.IsGenericTypeDefinition && t.GetConstructor(Type.EmptyTypes) != null && IsProjectType(t)).ToList();
 
         static bool IsLibraryRuntime(System.Reflection.Assembly assembly)
         {

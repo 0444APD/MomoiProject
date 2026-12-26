@@ -184,7 +184,7 @@ namespace GBible
         }
 
         // 행동별 실행 전 난수 상태. Undo하면 난수도 되돌려 같은 행동이 같은 결과를 낸다(결정론, Undo 악용 차단).
-        readonly Dictionary<long, Dictionary<string, ulong[]>> _randomBefore = new Dictionary<long, Dictionary<string, ulong[]>>();
+        readonly Dictionary<long, (ulong seed, Dictionary<string, ulong[]> states)> _randomBefore = new Dictionary<long, (ulong, Dictionary<string, ulong[]>)>();
 
         sealed class Snapshot
         {
@@ -194,6 +194,7 @@ namespace GBible
             public double Time;
             public Dictionary<string, object> Session;
             public Dictionary<string, object> Meta;
+            public ulong Seed;
             public Dictionary<string, ulong[]> Random;
             // 찍을 때마다 하나씩 오르는 번호(되돌리기 지점). 보관 수가 차서 앞의 것이 빠져도 번호는 그대로다.
             public long Serial;
@@ -263,7 +264,7 @@ namespace GBible
             };
             Actions.TransactionAborted += _ => Events.DropAfterAction();
 
-            Actions.TransactionStarted += id => _randomBefore[id] = Random.ExportStates();
+            Actions.TransactionStarted += id => _randomBefore[id] = (Random.MasterSeed, Random.ExportStates());
             Actions.TransactionAborted += RestoreRandom;
             Data.TransactionUndone += tx => RestoreRandom(tx.Id);
             Data.TransactionForgotten += tx => _randomBefore.Remove(tx.Id);
@@ -284,18 +285,6 @@ namespace GBible
                 }
                 Do(new DeveloperEditAction { label = "이번 판 수치 초기화", Edit = Stats.ResetRun });
             });
-        }
-
-        public IEnumerable<IInspectable> Inspectables
-        {
-            get
-            {
-                yield return Stats;
-                yield return Achievements;
-                yield return Actions;
-                yield return Data;
-                yield return Random;
-            }
         }
 
         // 행동을 실행한다. 실행되는 즉시 끝난다(대기·확정 단계 없음).
@@ -407,6 +396,7 @@ namespace GBible
                 Time = Clock.Time,
                 Session = Data.Export(DataZone.Session, report: false, keepReferences: true),
                 Meta = Data.Export(DataZone.Meta, report: false, keepReferences: true),
+                Seed = Random.MasterSeed,
                 Random = Random.ExportStates(),
                 Serial = ++_snapshotSerial,
             });
@@ -432,7 +422,7 @@ namespace GBible
             {
                 Data.Restore(snapshot.Session, DataZone.Session, "되감기");
                 Data.Restore(snapshot.Meta, DataZone.Meta, "되감기");
-                Random.Restore(snapshot.Random);
+                Random.Restore(snapshot.Seed, snapshot.Random);
                 Clock.Rewind(snapshot.Tick, snapshot.Time);
                 ClockMoved();
                 Actions.MarkUndoneAfter(snapshot.JournalId);
@@ -466,7 +456,7 @@ namespace GBible
         }
 
         // 도전과제를 게임과 같은 경로로 발동시킨다: 부족한 로그를 이벤트로 채워 조건을 맞추고, 트리거의 이벤트(값 조건을 맞춘 것)를 쏜다.
-        // 필요한 이벤트 전체가 하나의 행동(Undo 단위)이 된다. 자동으로 못 만드는 트리거(사용·NOT 등)는 모니터의 강제 달성을 쓴다.
+        // 필요한 이벤트 전체가 하나의 행동(Undo 단위)이 된다. 자동으로 못 만드는 트리거(사용·NOT 등)는 통합 모니터의 '도전과제 달성'을 쓴다.
         public bool TrySimulateAchievement(string achievementId, out string error)
         {
             if (!EventSimulator.TryPlanForAchievement(this, achievementId, out var steps, out var triggerEvents, out error))
@@ -488,8 +478,8 @@ namespace GBible
 
         void RestoreRandom(long transactionId)
         {
-            if (!_randomBefore.TryGetValue(transactionId, out var states)) return;
-            Random.Restore(states);
+            if (!_randomBefore.TryGetValue(transactionId, out var before)) return;
+            Random.Restore(before.seed, before.states);
             _randomBefore.Remove(transactionId);
         }
 

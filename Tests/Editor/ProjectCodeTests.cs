@@ -36,16 +36,9 @@ namespace GBible.Tests
             var basics = new[] { typeof(double), typeof(int), typeof(long), typeof(float), typeof(bool), typeof(string), typeof(DateTime), typeof(TimeSpan) };
             var storable = StorableTypes.All().Where(t => !basics.Contains(t)).ToList();
             foreach (var type in storable.Where(t => GameFeatures.Of(t) == null)) Assert.IsTrue(ProjectCode.IsProjectType(type), type.FullName);
-            // 켜 둔 선택 기능의 클래스(라이브러리)는 기능 그룹으로 따로 들어온다.
-            foreach (var type in ClassTypes.All().Where(t => ClassTypes.GroupOf(t) != "이벤트" && GameFeatures.Of(t) == null))
-            {
-                Assert.IsTrue(ProjectCode.IsDataClass(type), type.FullName);
-                Assert.IsFalse(typeof(MonoBehaviour).IsAssignableFrom(type), type.FullName);
-            }
             var events = ProjectCode.Events().ToList();
             CollectionAssert.Contains(events, typeof(AchievementUnlocked), "라이브러리 기본 이벤트");
             CollectionAssert.DoesNotContain(events, typeof(TestKill), "테스트 이벤트는 빠진다");
-            Debug.Log("[내 코드 범위] 목록: " + string.Join(", ", ClassTypes.All().Select(t => t.Name)));
         }
     }
 }

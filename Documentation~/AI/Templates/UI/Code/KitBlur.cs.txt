@@ -1,0 +1,136 @@
+// GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitBlur.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitBlur도).
+// 블러: 이 요소의 상자 뒤에 보이는 것(장면 · 아래 화면 · 먼저 그린 요소)을 흐린다. 그림을 흐리려면 그림 요소 바로 뒤(위에 그려지는 자리)에 같은 크기로 놓는다.
+//   kind = Soft 고르게 흐림 · Brush 짧고 얇은 붓터치(셰이더 UI/Kit/Resources/KitBrush.shader — 함께 복사한다)
+//   USS: --blur-size(흐린 정도 px) · 붓터치: --brush-width(폭 px) · --brush-length(길이 px) · --brush-angle(기울기 도) · --brush-spread(기울기의 흔들림 도) · --brush-grain(종이 결 0~1).
+//   어둡기는 background-color(알파 = 불투명도)로 준다.
+// UXML: <MomoiProject.KitBlur kind="Brush" class="kit-fill kit-blur" />
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace MomoiProject
+{
+    [UxmlElement]
+    public partial class KitBlur : VisualElement
+    {
+        public enum Kind { Soft, Brush }
+
+        static readonly CustomStyleProperty<float> SizeProperty = new CustomStyleProperty<float>("--blur-size");
+        static readonly CustomStyleProperty<float> WidthProperty = new CustomStyleProperty<float>("--brush-width");
+        static readonly CustomStyleProperty<float> LengthProperty = new CustomStyleProperty<float>("--brush-length");
+        static readonly CustomStyleProperty<float> AngleProperty = new CustomStyleProperty<float>("--brush-angle");
+        static readonly CustomStyleProperty<float> SpreadProperty = new CustomStyleProperty<float>("--brush-spread");
+        static readonly CustomStyleProperty<float> GrainProperty = new CustomStyleProperty<float>("--brush-grain");
+        static readonly int MapId = Shader.PropertyToID("_Map"), FinishId = Shader.PropertyToID("_Finish");
+
+        // 붓 한 가지(폭 · 길이 · 기울기 · 흔들림 · 지도 배율)마다 필터 정의와 붓자국 지도를 한 번 만들어 함께 쓴다.
+        sealed class BrushSet
+        {
+            public FilterFunctionDefinition Definition;
+            public Material Material;
+            public RenderTexture Strokes;
+            public Vector4 Map, Brush;
+            public float Scale;
+        }
+
+        static readonly Dictionary<(float, float, float, float, float), BrushSet> Brushes = new Dictionary<(float, float, float, float, float), BrushSet>();
+
+        Kind _kind;
+        float _size = 10f, _width = 14f, _length = 26f, _angle = 16f, _spread = 12f, _grain = 0.16f;
+
+        [UxmlAttribute] public Kind kind { get => _kind; set { _kind = value; Refresh(); } }
+
+        public KitBlur()
+        {
+            pickingMode = PickingMode.Ignore;
+            RegisterCallback<CustomStyleResolvedEvent>(e =>
+            {
+                var s = e.customStyle;
+                if (s.TryGetValue(SizeProperty, out var v)) _size = v;
+                if (s.TryGetValue(WidthProperty, out v)) _width = v;
+                if (s.TryGetValue(LengthProperty, out v)) _length = v;
+                if (s.TryGetValue(AngleProperty, out v)) _angle = v;
+                if (s.TryGetValue(SpreadProperty, out v)) _spread = v;
+                if (s.TryGetValue(GrainProperty, out v)) _grain = v;
+                Refresh();
+            });
+            // 화면 크기가 바뀌면(배율) 붓자국 지도도 그 배율의 것으로.
+            RegisterCallback<GeometryChangedEvent>(_ => { if (_kind == Kind.Brush && _scale != Scale) Refresh(); });
+        }
+
+        float _scale;
+        float Scale => Mathf.Max(0.5f, Mathf.Round(scaledPixelsPerPoint * 4f) / 4f);
+
+        void Refresh()
+        {
+            var list = new List<FilterFunction>();
+            if (_size > 0f)
+            {
+                var soft = new FilterFunction(FilterFunctionType.Blur);
+                soft.AddParameter(new FilterParameter(_size));
+                list.Add(soft);
+            }
+            _scale = Scale;
+            if (_kind == Kind.Brush && Find(_width, _length, _angle, _spread, _scale) is { } brush)
+            {
+                var paint = new FilterFunction(brush.Definition);
+                paint.AddParameter(new FilterParameter(_grain));
+                list.Add(paint);
+            }
+            style.backdropFilter = list.Count > 0 ? new StyleList<FilterFunction>(list) : new StyleList<FilterFunction>(StyleKeyword.Null);
+        }
+
+        static BrushSet Find(float width, float length, float angle, float spread, float scale)
+        {
+            var key = (width, length, angle, spread, scale);
+            if (Brushes.TryGetValue(key, out var set) && set.Material != null)
+            {
+                if (!set.Strokes.IsCreated()) Draw(set);   // 그래픽 장치가 지도를 잃었다
+                return set;
+            }
+            var shader = Resources.Load<Shader>("KitBrush");
+            if (shader == null)
+            {
+                Debug.LogWarning("[MomoiProject] KitBlur: 붓터치 셰이더(UI/Kit/Resources/KitBrush.shader)가 없어 고르게 흐립니다.");
+                return null;
+            }
+            // 칸 하나에 붓자국 하나. 지도의 변에 칸이 딱 떨어지게 맞춘다(이어 붙여도 끊기지 않게).
+            float small = (width + length) * 0.4f * scale, middle = small * 1.9f;
+            var side = Mathf.Clamp(Mathf.NextPowerOfTwo(Mathf.CeilToInt(middle * 12f)), 256, 2048);
+            set = new BrushSet
+            {
+                Scale = scale,
+                Brush = new Vector4(width * scale, length * scale, angle * Mathf.Deg2Rad, spread * Mathf.Deg2Rad),
+                Map = new Vector4(side, side / Mathf.Max(1f, Mathf.Round(side / small)), side / Mathf.Max(1f, Mathf.Round(side / middle)), 1f),
+                Material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave },
+                Strokes = new RenderTexture(side * 2, side, 0, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat, hideFlags = HideFlags.HideAndDontSave },
+                Definition = ScriptableObject.CreateInstance<FilterFunctionDefinition>(),
+            };
+            var made = set;
+            set.Definition.hideFlags = HideFlags.HideAndDontSave;
+            set.Definition.filterName = "kit-brush";
+            set.Definition.parameters = new[] { new FilterParameterDeclaration { name = "grain", interpolationDefaultValue = new FilterParameter(0f) } };
+            set.Definition.passes = new[] { new PostProcessingPass { material = set.Material, passIndex = 0, writeParametersCallback = (writer, context) => Write(made, writer, context) } };
+            Draw(set);
+            Brushes[key] = set;
+            return set;
+        }
+
+        static void Draw(BrushSet set)
+        {
+            set.Material.SetVector("_Brush", set.Brush);
+            set.Material.SetVector(MapId, set.Map);
+            set.Material.SetFloat("_Soft", 5f * set.Scale);
+            var active = RenderTexture.active;
+            Graphics.Blit(null, set.Strokes, set.Material, 1);
+            RenderTexture.active = active;
+            set.Material.SetTexture("_Strokes", set.Strokes);
+        }
+
+        static void Write(BrushSet set, FilterParameterWriter writer, FilterPassContext context)
+        {
+            writer.SetVector(MapId, new Vector4(set.Map.x, set.Map.y, set.Map.z, set.Scale / Mathf.Max(0.01f, context.scaledPixelsPerPoint)));
+            writer.SetVector(FinishId, new Vector4(context.filterFunction.GetParameter(0).floatValue, context.readsGamma == context.writesGamma ? 0f : context.readsGamma ? 1f : 2f, 0f, 0f));
+        }
+    }
+}

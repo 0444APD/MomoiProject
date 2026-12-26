@@ -11,14 +11,14 @@ using UnityEngine;
 
 namespace MomoiProject
 {
-    [Serializable, DataRow]
+    [Serializable]
     public sealed class CharacterExpression
     {
         [FieldLabel("표정 ID"), Tooltip("대사 · 연출 노드의 표정 칸에 적는 이름(예: 00 · smile). 이 캐릭터 안에서만 겹치지 않으면 된다.")] public string id = "";
         [FieldLabel("스탠딩 그림")] public Sprite sprite;
     }
 
-    [Database("캐릭터", Group = "DB", Order = 20, IdPrefix = "character", DeveloperAuthored = true)]
+    [Database("캐릭터", Group = "DB", Order = 20, IdPrefix = "character")]
     public sealed class CharacterData : GameData, IStoryCharacter
     {
         [FieldLabel("표정"), Tooltip("표정 ID와 그 스탠딩 그림. 대사 · 연출 노드의 표정 칸이 이 ID를 고른다.")]

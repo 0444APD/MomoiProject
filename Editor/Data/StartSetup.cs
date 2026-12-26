@@ -18,7 +18,7 @@ namespace GBible.EditorTools
     //   코드 줄이기 보호(Assets/MomoiProject/link.xml — 게임 어셈블리를 통째로 남긴다).
     // 이미 있는 파일은 덮어쓰지 않는다(다시 열어도 안전). 모듈을 켜고 끄면 asmdef 참조를 따라 맞춘다.
     // 쓸 기능(선택 모듈)과 Undo 방식은 고르지 않는다 — AI가 단계 0(흡수)의 기획 질문으로 정해 단계 1에서
-    // Features.json · DB › Bootstrap(지금 값이 기본값일 때만)에 넣는다(개발자 2026-10-17).
+    // Features.json · GameDatabase의 Bootstrap 칸(지금 값이 기본값일 때만)에 넣는다(개발자 2026-10-17).
     [InitializeOnLoad]
 #if UNITY_6000_7_OR_NEWER
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -28,7 +28,6 @@ namespace GBible.EditorTools
         public const string CodeRoot = ProjectFolders.Code;
         public const string Prefix = "MomoiProject";
         public const string MarkerPath = "ProjectSettings/MomoiProject/StartSetup.json";
-        public const string MenuPath = "MomoiProject/개발/시작 설정";
 
         public static readonly string[] Parts = { "Rules", "Client", "Editor", "Tests" };
 
@@ -60,10 +59,10 @@ namespace GBible.EditorTools
 
         static StartSetup()
         {
-            // 에디터도 게임처럼 테스트 어셈블리를 훑지 않는다(DB 창·검증에 테스트용 [BindTo]·키워드가 섞이지 않게).
+            // 에디터도 게임처럼 테스트 어셈블리를 훑지 않는다(통합 모니터·검증에 테스트용 [BindTo]·키워드가 섞이지 않게).
             // Unity Test Runner로 테스트를 돌리는 동안은 다시 넣는다(TestRuns — PlayMode 테스트가 도중에 도메인을 다시 읽어도 그대로).
             GameAssemblies.Use(skipTests: !TestRuns.Running);
-            // 깨끗한 프로젝트를 처음 열 때(시작 설정 전) 처음 상태를 기록해 둔다(메뉴 '처음 상태로 되돌리기'가 돌아올 곳).
+            // 깨끗한 프로젝트를 처음 열 때(시작 설정 전) 처음 상태를 기록해 둔다(ProjectReset이 돌아올 곳).
             if (!Application.isBatchMode) ProjectReset.CaptureIfClean();
             GameFeatures.Changed -= SyncModuleReferences;
             GameFeatures.Changed += SyncModuleReferences;
@@ -158,8 +157,6 @@ namespace GBible.EditorTools
 
         public static bool IsDone => File.Exists(MarkerPath);
 
-        public static bool HasStructure => Parts.All(p => File.Exists(AsmdefPathOf(p)));
-
         // 지금 상태로 채운 선택(창이 처음 보여 줄 값).
         public static Choices Current()
         {
@@ -239,19 +236,12 @@ namespace GBible.EditorTools
                 madeEntries = true;
             }
             if (madeEntries) SessionState.SetBool(RegenerateIdsKey, true);
-            // Undo 방식(DB › 시작 파일 › Bootstrap)은 기본값 그대로 둔다 — AI가 기획대로 넣는다(AI/Modules/Core.md 10절 — 기본값일 때만).
+            // Undo 방식(GameDatabase의 Bootstrap 칸)은 기본값 그대로 둔다 — AI가 기획대로 넣는다(AI/Modules/Setup.md 5절 — 기본값일 때만).
 
-            // 게임 씬 폴더(Unity 기본 Assets/Scenes)를 개발자 폴더로 옮긴다(개발자가 씬에 레벨을 배치한다).
+            // 게임 씬 폴더(Unity 기본 Assets/Scenes)를 Assets/Dev/Scenes로 옮긴다(개발자가 씬에 레벨을 배치한다).
             ProjectFolders.MoveScenes(done);
-            // 개발자 폴더: 안에 폴더를 만들면 DB 사이드바 'Dev' 그룹의 탭이 된다.
-            if (!AssetDatabase.IsValidFolder(DevFolders.Root))
-            {
-                EditorDatabase.EnsureFolder(DevFolders.Root);
-                done.Add($"{DevFolders.Root} 만듦(개발자 폴더 — 안에 폴더를 만들면 DB 탭이 된다)");
-            }
-
             SyncModuleReferences();
-            // Claude Code: CLAUDE.md(상시 목차 AI/Index.md 가져오기) · 스킬 /think-momoi · 응답을 끝낼 때 컴파일 검사 훅 · Docs/PlanningSpec.md.
+            // Claude Code: CLAUDE.md(상시 목차 AI/Index.md 가져오기) · 응답을 끝낼 때 컴파일 검사 훅 · Docs/PlanningSpec.md.
             foreach (var file in ClaudeFiles.Sync()) done.Add($"{file} 만듦(Claude Code)");
             Directory.CreateDirectory(Path.GetDirectoryName(MarkerPath));
             File.WriteAllText(MarkerPath, "{\"done\":true}", new UTF8Encoding(false));
@@ -387,7 +377,7 @@ namespace MomoiProject
             GBibleRuntime.Started += Started;
         }
 
-        // 세션을 만들기 직전. Undo 방식·보관 수·시드는 DB › 시작 파일 › Bootstrap 화면에서 정하고, 그 값이 options에 먼저 들어 있다.
+        // 세션을 만들기 직전. Undo 방식·보관 수·시드는 GameDatabase의 Bootstrap 칸에서 정하고, 그 값이 options에 먼저 들어 있다.
         // 여기서 options를 바꾸면 그 값이 우선한다(조건에 따라 바꿀 때만). 출시 뒤 저장 구조를 바꿨다면 변환도 여기서: options.Migrations.MoveField(2, ""run"", ""hero.gold"", ""gold"");
         static void Configure(SessionOptions options)
         {

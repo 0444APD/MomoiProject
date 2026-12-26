@@ -110,33 +110,6 @@ namespace GBible.Tests
         }
 
         [Test]
-        public void 필드_목록은_저장되는_필드만_종류와_함께()
-        {
-            var fields = FieldCatalog.For(typeof(AchievementData));
-            Assert.AreEqual(FieldKind.Image, fields.First(f => f.Path == "icon").Kind);
-            Assert.AreEqual(FieldKind.Text, FieldCatalog.For(typeof(FieldRuleData)).First(f => f.Path == "field").Kind);
-            Assert.IsFalse(fields.Any(f => f.Path == "displayName"), "DB 항목은 ID로만 식별한다(표시 이름 없음)");
-            Assert.IsFalse(fields.Any(f => f.Path == "id"), "숨긴 필드(ID)는 목록에 없다");
-        }
-
-        [Test]
-        public void 자동_추론_보기()
-        {
-            var view = ViewSettings.Resolve(typeof(AchievementData));
-            Assert.AreEqual("icon", view.Image?.Path);
-            Assert.IsNull(view.Title, "제목을 고르지 않으면 카드 제목은 ID");
-            Assert.IsNull(view.Subtitle, "부제목으로 쓸 글자 필드가 없다");
-        }
-
-        [Test]
-        public void 끊긴_연결에_비슷한_필드를_제안한다()
-        {
-            var fields = FieldCatalog.For(typeof(AchievementData));
-            var suggestion = ViewSettings.Suggest(fields, "icons", Slot.Image);
-            Assert.AreEqual("icon", suggestion?.Path);
-        }
-
-        [Test]
         public void CSV_숫자_칸은_천_단위_쉼표와_소수_쉼표를_가려_읽는다()
         {
             Assert.AreEqual("1000", DataCsv.PlainNumber("1,000"));
@@ -181,54 +154,6 @@ namespace GBible.Tests
             finally
             {
                 System.IO.File.Delete(path);
-            }
-        }
-    }
-
-    public class WindowSmokeTests
-    {
-        [Test]
-        public void 창들이_예외_없이_구성된다()
-        {
-            var host = new VisualElement();
-
-            var database = ScriptableObject.CreateInstance<DatabaseWindow>();
-            Assert.DoesNotThrow(() => database.Build(host));
-            Assert.Greater(host.Query<VisualElement>().ToList().Count, 10);
-            Object.DestroyImmediate(database);
-
-            var monitor = ScriptableObject.CreateInstance<MonitorWindow>();
-            Assert.DoesNotThrow(() => monitor.Build(new VisualElement()));
-            Object.DestroyImmediate(monitor);
-        }
-
-        [Test]
-        public void 모니터의_모든_탭이_실행_중인_세션으로_구성된다()
-        {
-            var session = new GameSession(new SessionOptions());
-            var kills = new StatDefinition { Id = "kills", DisplayName = "처치", Scope = StatScope.Total, Aggregate = StatAggregate.Sum };
-            kills.Rules.Add(new StatRule { eventType = typeof(TestKill).FullName, field = nameof(TestKill.Count) });
-            session.Stats.Define(kills);
-            session.Stats.Define(new StatDefinition { Id = "gold", DisplayName = "골드", Scope = StatScope.Total, Aggregate = StatAggregate.Sum });
-            session.Achievements.Define(new AchievementDefinition { Id = "a", DisplayName = "업적", Condition = new StatCompareCondition { stat = "kills", value = 5 } });
-            session.TrySimulateStat("kills", 2, out _, out _);
-
-            var previous = MonitorWindow.SessionSource;
-            MonitorWindow.SessionSource = () => session;
-            var monitor = ScriptableObject.CreateInstance<MonitorWindow>();
-            try
-            {
-                for (int tab = 0; tab < MonitorWindow.TabCount; tab++)
-                {
-                    var index = tab;
-                    Assert.DoesNotThrow(() => monitor.ShowTab(index), $"탭 {index}");
-                    Assert.Greater(monitor.rootVisualElement.Query<VisualElement>().ToList().Count, 10, $"탭 {index}이 비어 있다");
-                }
-            }
-            finally
-            {
-                MonitorWindow.SessionSource = previous;
-                Object.DestroyImmediate(monitor);
             }
         }
     }

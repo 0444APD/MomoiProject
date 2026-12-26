@@ -36,17 +36,17 @@
 | | 수치 배율("이 카드의 수치 2배") | 행동 직전 이벤트 `효과 배율` → `multiplier`(5-6) |
 | | 선택 요구("카드 1장을 고른다") | `Game.Ask` · 결과 `선택 요구`(`Modules/Statuses-Choices.md`) |
 | | 비용 | `Game.Pay` · 결과 `비용 내기`(6절) |
-| | 되감기("이번 턴 처음으로", "한 전투에 3번 되감기") | `session.HistoryMark` · `session.UndoTo(지점)`(`Modules/Actions-Time.md`) |
+| | 되감기("두 턴 전으로", "한 전투에 3번 되감기") | `Game.MarkRewind` · `Game.Rewind`(`Modules/Multiplayer.md` 6절 — 싱글도 같다). 플레이어가 누르는 무르기는 효과가 아니라 화면이 부르는 `session.UndoTo`(`Modules/Actions-Time.md` 3-2) |
 | 안전장치 | 연쇄 제한 | 사슬 16단계에서 끊는다(`TriggerSystem.MaxDepth`) |
 
 **판정 순서**:
 
-1. 문장을 네 부품으로 쪼갠다. 모든 부품이 위 표의 칸에 들면 **문법 안**이다(만들 방법은 `Modules/Core.md`의 '무엇을 쓸지 고르는 순서').
+1. 문장을 네 부품으로 쪼갠다. 모든 부품이 위 표의 칸에 들면 **문법 안**이다(만들 방법은 `Modules/Core.md` 2절).
 2. 남는 것이 "양이 규칙으로 정해짐"(적 수만큼, 잃은 체력 2당 1%)뿐이면 `[BindTo]`이고 문법 안이다. 어느 부품에도 들지 않는 것은 효과가 아니라 화면 코드나 다른 시스템의 일이다.
-3. 문법 안으로 보는 것: 판정 보고 행동(물리 충돌·투사체 반사·벽에 부딪힘·미니게임), 같은 세션 안의 되감기(`UndoTo`), 현실 시각(`Game.Now`), 큰 수(`BigNumber`).
-4. **문법 밖**은 셋뿐이다 — 만들기 전에 표시하고 묻는다(`Modules/Gimmicks.md 4절`).
-   - 저장을 넘는 되감기("어제 저장한 판으로") — 판 저장에 Undo 이력은 들어가지 않는다.
-   - 난수를 다시 굴리는 되감기 — 되감으면 난수 상태도 돌아가 같은 행동은 같은 결과가 나온다.
+3. 문법 안으로 보는 것: 판정 보고 행동(물리 충돌·투사체 반사·벽에 부딪힘·미니게임), 같은 판 안의 되감기, 현실 시각(`Game.Now`), 큰 수(`BigNumber`).
+4. **문법 밖**은 셋뿐이다 — 만들기 전에 표시하고 묻는다(`Modules/Core.md` 4절).
+   - 끝난 판이나 다른 세이브로 되감기("어제 저장한 판으로") — 되감기 지점은 그 판 안에만 있다.
+   - 난수가 거꾸로인 되감기 — `Rewind`는 난수가 돌아가지 않아 다른 결과가 나오고, `UndoTo`는 난수도 돌아가 같은 결과가 나온다.
    - 규칙이 화면의 결과 없이 물리 결과를 알아야 하는 것.
 
 실시간 물리·이동은 화면 코드의 일이고 규칙은 판정 결과만 받는다. 위치·속도는 판 데이터에 넣지 않고, 한 번 정해지는 위치(폭발 지점)만 행동 필드로 넘긴다(실시간 묶음 `Strike { hits }` → `Modules/Actions-Time.md`).
@@ -78,7 +78,7 @@
 
 상태 효과·패시브 효과·액티브 효과의 **DB 종류(데이터 칸 클래스)는 GBible에 없고 프로젝트가 가진다**(상태 효과가 없는 게임도 있다). 엔진(걸기·중첩·가진 것 세기·`Game.Use`·행동 직전 이벤트·기본 Block …)은 GBible에 있다.
 
-| 요소 | 템플릿 → 들일 곳 | 규격(엔진이 보는 것) | DB 탭 · ID 접두어 | 언제 들이나 |
+| 요소 | 템플릿 → 들일 곳 | 규격(엔진이 보는 것) | DB 종류 · ID 접두어 | 언제 들이나 |
 |---|---|---|---|---|
 | 액티브 효과 | `AbilityData.cs.txt` → `AbilityData.cs` | `IUsableData.ToUsable()` → `AbilityDefinition` | 액티브 효과 · `ability` | 쓰는 순간 발동하는 스킬·아이템 사용·버프 발동이 있다 |
 | 패시브 효과 | `PassiveData.cs.txt` → `PassiveData.cs` | `IPassiveData.ToDefinition()` | 패시브 효과 · `passive` | 가지고 있으면 발동·보정(유물·특성·장비 효과·조커·콤보) |
@@ -121,10 +121,7 @@
 - 처음 붙일 때 키가 저절로 정의된다.
 - 대상이 데이터에서 사라지면 그 대상의 **이번 판** Modifier는 그 행동이 끝나기 직전에 그 행동 안에서 지워진다(Undo하면 돌아온다). 영구 Modifier는 지우지 않는다.
 - 영구 Modifier는 대상 id로 붙으므로 판마다 같은 id(`"hero"`)인 대상에만 쓴다.
-- **패시브 효과의 가진 동안 스탯 보정은 저장하지 않는다.** `Game.Attribute`·`Game.Modifiers`를 읽을 때마다 가진 목록을 보고 계산한다.
-  - 가진 목록에서 빠지면 저절로 빠진다. 붙이고 떼는 코드가 없다.
-  - `$modifiers`에 없고, `Game.RemoveModifiers`·`session.Attributes.Remove`로 떼지지 않는다. 빼려면 가진 목록에서 ID를 뺀다.
-  - `Game.Modifiers` 목록에는 같은 모양으로 들어 있다(`source` = 패시브 효과 ID, `id` = `"passive:ID"`).
+- **패시브 효과의 가진 동안 스탯 보정은 저장하지 않는다.** `Game.Attribute`·`Game.Modifiers`를 읽을 때마다 가진 목록을 보고 계산한다(`Modules/Custom-Features.md` 2-6).
 
 ### 4-3. 에디터 — 효과 `스탯 보정` · `스탯 보정 떼기`
 
@@ -140,7 +137,7 @@
 
 - 출처는 이 효과를 가진 항목의 ID(컨텍스트의 `Owner`: 액티브 효과 ID, 사용 기능이 붙은 인스턴스 ID, 유물 ID …).
 - 칸이 글자라 필드 이름 오타는 DB 검증이 잡지 못한다. 실행 때 "[MomoiProject] Unit에 숫자 필드 'atack'가 없어 Modifier를 붙일 수 없습니다." 예외로 그 행동이 취소된다.
-- 모니터 **데이터** 탭에서 `$modifiers`(영구는 `$modifiers.meta`)를 펼치면 한 줄씩 보인다. 패시브 효과 보정은 거기 없다.
+- 통합 모니터 › 지금의 모든 값에서 `보정`(영구는 `영구 보정`)을 펼치면 한 줄씩 보인다. 패시브 효과 보정은 거기 없다.
 
 ### 4-4. 코드
 
@@ -236,7 +233,7 @@ public static class Rules
 
 ### 5-3. 받는 쪽 — 에디터
 
-**트리거 잎 `행동 직전 이벤트 받기`**(`+ 블럭` → 그룹 **트리거**). 문장은 `{intentType} 행동 직전 이벤트 받기`.
+**트리거 잎 `행동 직전 이벤트 받기`**(`InterceptTrigger`). 문장은 `피해 행동 직전 이벤트 받기`처럼 이벤트 이름이 앞에 온다.
 
 | 칸 | 값 |
 |---|---|
@@ -312,7 +309,7 @@ var taunt = new ModifyIntentOutcome { path = "targetId", op = IntentOp.Set, valu
 | `static string ModifyIntentOutcome.Expand(text, context)` | 틀을 그 순간의 값으로 편 글자 |
 | `static string ModifyIntentOutcome.PickByLevel(values, level)` | `"2/4/7"`에서 레벨 번째 값 |
 | `Intents.DisplayNameOf(type)` · `Intents.IsCancelled(intent)` | `[Intent]` 표시 이름 · `cancelled`가 참인지 |
-| `[IntentTypeRef]` | 글자 필드에 붙이면 에디터가 행동 직전 이벤트 형식 목록을 띄운다 |
+| `[IntentTypeRef]` | 글자 필드에 붙이면 통합 모니터에서 행동 직전 이벤트 형식 가운데 고른다 |
 | `TriggerSystem.MaxDepth` | 사슬 한도 16 |
 
 **`[BindTo]`로** — 조건 분기·계산이 있으면 결과를 함수로 쓴다. 첫 매개변수가 받을 행동 직전 이벤트다(다른 형식으로 발동하면 실행하지 않고 경고). `c.IsIntercept` = `true`, `c.Event` = 그 행동 직전 이벤트, `c.Owner` = 연결된 항목 ID. 트리거(행동 직전 이벤트 잎)는 DB 항목 그대로다.
@@ -328,7 +325,7 @@ static void Undying(DeathIntent i, TriggerContext c)
 }
 ```
 
-**직접 등록** — Rules의 등록 함수(`static void Register(GameSession session)`)에 두고 `Bootstrap.RegisterRules`에서 한 번 부른다(`Modules/Core.md` 9절). 규칙 테스트도 세션을 만든 뒤 같은 함수를 부른다. 컨텍스트: `IsIntercept = true`, `Event` = 행동 직전 이벤트, `Owner` = 등록한 owner. 결과는 `RunOutcomes`로 실행한다(Journal에 남는다).
+**직접 등록** — Rules의 등록 함수(`static void Register(GameSession session)`)에 두고 `Bootstrap.RegisterRules`에서 한 번 부른다(`Modules/Core-Rules.md` 4절). 규칙 테스트도 세션을 만든 뒤 같은 함수를 부른다. 컨텍스트: `IsIntercept = true`, `Event` = 행동 직전 이벤트, `Owner` = 등록한 owner. 결과는 `RunOutcomes`로 실행한다(Journal에 남는다).
 
 ```csharp
 session.Triggers.Register("rule.halfDamage",
@@ -442,7 +439,7 @@ if (Game.TryPay("run", "wands[w1].mp", 8, forId: spell.spell, user: wand)) Cast(
 
 ### 7-1. DB › 액티브 효과(템플릿 `AbilityData`)
 
-항목 추가와 트리거·결과 조립은 DB에서 잠겨 있다. **AI가 DB 반영 스크립트로 만든다**(`Modules/Core.md`): `EditorDatabase.Staging.Add(typeof(AbilityData), "fireball")`로 항목을 만들고 칸을 채운다. 개발자는 `MomoiProject → DB` → 사이드바 **DB** 그룹의 **액티브 효과** 탭에서 읽고 문장 안의 값만 바꾼다.
+항목 추가와 트리거·결과 조립은 **AI가 DB 반영 스크립트로 한다**(`Modules/DB-Editor.md` 5절): `EditorDatabase.Staging.Add(typeof(AbilityData), "fireball")`로 항목을 만들고 칸을 채운다. 개발자는 통합 모니터 › DB에서 읽고 값을 바꾼다.
 
 | 칸 | 내용 |
 |---|---|
@@ -453,7 +450,7 @@ if (Game.TryPay("run", "wands[w1].mp", 8, forId: spell.spell, user: wand)) Cast(
 
 - 검증 경고: "트리거에 '사용'이 없습니다 …" / "결과가 없습니다(써도 아무 일도 일어나지 않습니다)."
 - 결과를 코드로: `[BindTo(GameIds.Ability.Fireball)]`(연결되면 결과 칸이 잠긴다). 고른 대상은 `c.Picked`, 배율은 `c.Power`.
-- 모니터 **행동** 탭에 "액티브 효과 사용: fireball (hero)"로 남고 거기서 Undo한다. **타임라인**에서 펼치면 바뀐 값과 이벤트가 보인다.
+- 통합 모니터의 기록에 "액티브 효과 사용: fireball (hero)"로 남고 위 줄의 되돌리기로 되돌린다. 그 줄을 누르면 바뀐 값과 이벤트가 보인다.
 
 ### 7-2. `Game.Use`
 
@@ -484,7 +481,7 @@ Game.Use("dash", hero, new Cell(2, 3));            // 격자 칸 대상
 ### 7-3. `Game.CanUse` · `Game.TryUse` · `UseAbility`
 
 ```csharp
-if (!Game.CanUse("potion", hero, out var why)) potionButton.tooltip = why;
+if (!Game.CanUse("potion", hero, out var why)) potionButton.SetEnabled(false);   // why는 프로젝트 툴팁 요소에 보인다(`tooltip` 속성은 게임 화면에 뜨지 않는다)
 bool ok = Game.CanUse("fireball", caster, new object[] { target }, out var reason);
 foreach (var joker in run.jokers.ToList()) Game.TryUse(joker.ability, joker);   // 행동 안에서: 되는 것만 발동
 var used = Game.TryUse(skill.ability, hero, out var why);   // 못 썼으면 why = 까닭
@@ -508,7 +505,7 @@ Game.Do(new UseAbility { ability = "fireball", user = "hero", targets = { "orc1"
 ### 7-4. 프로젝트 Block — 효과 · 대상 · 사용 조건
 
 ```csharp
-[Serializable, BlockInfo("스킬 피해", Category = "전투", Sentence = "{baseDamage} + 공격력 × {ratio}")]
+[Serializable, BlockInfo("스킬 피해", Category = "전투")]
 public class SkillDamageEffect : Effect<Unit>
 {
     public double baseDamage = 30;
@@ -518,6 +515,7 @@ public class SkillDamageEffect : Effect<Unit>
         var power = Use?.Context?.Power ?? 1;                                   // 효과 배율
         Rules.SkillDamage(Game, User<Unit>(), target, baseDamage * power, ratio * power, 0);   // 값은 규칙 함수가 바꾼다
     }
+    public override string Describe() => $"{baseDamage} + 공격력 × {ratio} 피해";
 }
 
 [Serializable, BlockInfo("사용자 체력 있음", Category = "사용")]
@@ -597,7 +595,7 @@ public class Item { public string id; public string name; [SerializeReference] p
 
 예제의 `battle`·`party`·`run`은 플레이어 데이터, 주인공 id는 판마다 `"hero"`라고 본다. 상태 효과로 만드는 것(쿨다운 · 이번 턴 비용 0 · 사용 막기 · 면역)은 `Modules/Statuses-Choices.md` 7절.
 
-- **장비 착용**: Modifier 코드를 쓰지 않는다. DB › 패시브 효과의 `modifiers` + 가진 목록 = 장비 칸(`battle › units[].gear`, 착용 = 목록에 넣는 행동). 같은 반지 둘은 레벨 2라 `perLevel`을 켜면 하나를 벗을 때 그 몫만 빠진다(같은 출처의 `AddModifier`로 붙이면 둘 다 빠진다). 아이템마다 굴린 수치는 `Modules/Gimmicks.md 2-9`.
+- **장비 착용**: Modifier 코드를 쓰지 않는다. DB › 패시브 효과의 `modifiers` + 가진 목록 = 장비 칸(`battle › units[].gear`, 착용 = 목록에 넣는 행동). 같은 반지 둘은 레벨 2라 `perLevel`을 켜면 하나를 벗을 때 그 몫만 빠진다(같은 출처의 `AddModifier`로 붙이면 둘 다 빠진다). 아이템마다 굴린 수치는 `Modules/Gimmicks-List.md` 9절.
 - **피해 계산 순서**는 장르마다 달라 프로젝트 규칙 함수에 둔다: `Game.Attribute`(최종 스탯)로 계산 → `GameNumbers.RoundToInt` → `Rules.Damage`(행동 직전 이벤트 → 체력 → 이벤트 → 죽음). 카드·적 공격·개발 명령이 모두 `Rules.Damage`를 거친다. 피해 증폭은 기본 0인 스탯(`damageAmp`)에 **플랫**(0.1 = 10%)으로 쌓는다.
 - **받는 피해 −5(가시 갑옷)**: 패시브 효과 `thornArmor`(가진 목록 `party › relics`), 발동 `행동 직전 이벤트 받기`(피해, 조건 `targetId 일치 hero`), 결과 `행동 직전 이벤트 고치기` `amount` `더하기` `-5`. 가진 쪽(`party`)에 id가 없어 주인공은 조건으로 고른다(동료마다 가진 특성은 `holderField` `targetId`).
 - **순서가 결과를 바꾼다**: 피해 20에 −5와 ×0.5 — −5가 먼저면 8, ×0.5가 먼저면 5. 결과가 달라지는 조합에는 서로 다른 `order`를 준다.
@@ -617,4 +615,4 @@ public class Item { public string id; public string name; [SerializeReference] p
 - 행동 직전 이벤트가 걸리지 않음 — 규칙 함수를 거치지 않고 값(`hp`)을 직접 바꾸는 곳은 건너뛴다(형식이 다르거나 `[Intent]`가 없는 경우는 5-2).
 - 대상·사용자에 `id`가 없음 — 최종 대상이 되면 예외로 사용 전체가 취소된다.
 - 도전과제의 결과에서 고른 대상을 기대 — `Picked`는 `Game.Use`로 쓸 때만 있다.
-- 그 밖의 증상은 본문에 있다: 값이 0이거나 그대로(4-2 · 4-4) · 고치기가 아무 일도 안 함(5-2, 5-3의 Journal 경고) · `+ 블럭`에 `행동 직전 이벤트 받기`가 없음(5-4) · 효과 배율이 안 곱해짐(5-6) · 버튼은 켜져 있는데 누르면 실패(6-2 · 7-3) · 대상이 아무도 없음(7-6).
+- 그 밖의 증상은 본문에 있다: 값이 0이거나 그대로(4-2 · 4-4) · 고치기가 아무 일도 안 함(5-2, 5-3의 Journal 경고) · `행동 직전 이벤트 받기`를 넣은 칸이 검증 오류(5-4) · 효과 배율이 안 곱해짐(5-6) · 버튼은 켜져 있는데 누르면 실패(6-2 · 7-3) · 대상이 아무도 없음(7-6).

@@ -94,7 +94,7 @@ namespace GBible
         public bool Nested;
     }
 
-    public sealed class ActionDispatcher : IInspectable
+    public sealed class ActionDispatcher
     {
         readonly Dictionary<Type, Action<GameAction>> _handlers = new Dictionary<Type, Action<GameAction>>();
         readonly List<ActionRecord> _log = new List<ActionRecord>();
@@ -121,7 +121,6 @@ namespace GBible
             _state.TransactionUndone += tx => SetStatus(tx.Id, ActionStatus.Undone);
         }
 
-        public string InspectName => "행동";
         public IReadOnlyList<ActionRecord> Log => _log;
 
         public void Register<T>(Action<T> handler) where T : GameAction
@@ -309,28 +308,6 @@ namespace GBible
             if (!_byTransaction.TryGetValue(transactionId, out var record)) return;
             record.Status = status;
             StatusChanged?.Invoke(record);
-        }
-
-        public void Inspect(InspectNode root)
-        {
-            root.Add("기록된 행동", _log.Count.ToString());
-            for (int i = _log.Count - 1; i >= 0 && i >= _log.Count - 50; i--)
-            {
-                var record = _log[i];
-                var node = root.Add(record.Action.Describe(), StatusText(record.Status));
-                node.Tag = $"틱 {record.Action.tick}";
-            }
-        }
-
-        public static string StatusText(ActionStatus status)
-        {
-            switch (status)
-            {
-                case ActionStatus.Done: return "실행";
-                case ActionStatus.Undone: return "Undo됨";
-                case ActionStatus.Sent: return "보냄";
-                default: return "실패";
-            }
         }
     }
 }

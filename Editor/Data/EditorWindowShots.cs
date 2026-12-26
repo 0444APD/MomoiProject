@@ -23,14 +23,23 @@ namespace GBible.EditorTools
                 ?? windows.FirstOrDefault(w => w.titleContent.text.IndexOf(title, StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
-        // 창의 요소: 이름이 같은 것, 없으면 글(버튼 · 이름표)이나 칸 이름표가 같은 것. nth = 같은 것 중 몇 번째(0부터).
+        // 창의 보이는 요소: 이름이 같은 것, 없으면 글(버튼 · 이름표)이나 칸 이름표가 같은 것. nth = 같은 것 중 몇 번째(0부터).
         public static VisualElement FindElement(EditorWindow window, string nameOrText, int nth = 0)
         {
             var root = window?.rootVisualElement;
             if (root == null) return null;
-            var named = root.Query<VisualElement>(nameOrText).ToList();
-            if (named.Count > 0) return named.ElementAtOrDefault(nth);
-            return root.Query<VisualElement>().Where(e => TextOf(e) == nameOrText).ToList().ElementAtOrDefault(nth);
+            var found = root.Query<VisualElement>(nameOrText).ToList();
+            if (found.Count == 0) found = root.Query<VisualElement>().Where(e => TextOf(e) == nameOrText).ToList();
+            // 다른 칸(탭)에 숨어 있는 같은 이름은 세지 않는다. 보이는 것이 하나도 없으면 그대로 돌려줘 '보이지 않는다'고 알린다.
+            var seen = found.Where(Seen).ToList();
+            return (seen.Count > 0 ? seen : found).ElementAtOrDefault(nth);
+        }
+
+        static bool Seen(VisualElement element)
+        {
+            for (; element != null; element = element.parent)
+                if (element.resolvedStyle.display == DisplayStyle.None) return false;
+            return true;
         }
 
         static string TextOf(VisualElement element)
@@ -51,7 +60,11 @@ namespace GBible.EditorTools
         public static string Click(VisualElement element)
         {
             if (element == null) return "✗ 요소가 없음";
-            if (element.resolvedStyle.display == DisplayStyle.None || !element.enabledInHierarchy) return "✗ 보이지 않거나 꺼진 요소";
+            for (var e = element; e != null; e = e.parent)
+                if (e.ClassListContains(HubLine.HumanOnly)) return "✗ 사람만 누를 수 있는 단추(허락 · 선택지의 답 · 말 보내기)";
+            // 글로 찾으면 버튼 안의 글자가 잡힐 수 있다(Unity 도구 줄의 버튼): 그것을 품은 버튼을 누른다.
+            if (element is TextElement && !(element is Button) && element.GetFirstAncestorOfType<Button>() is Button owner) element = owner;
+            if (!Seen(element) || !element.enabledInHierarchy) return "✗ 보이지 않거나 꺼진 요소";
             if (element is Button)
             {
                 using (var submit = NavigationSubmitEvent.GetPooled())
@@ -101,6 +114,16 @@ namespace GBible.EditorTools
             }
         }
 
+        // 맥은 화면 기록 권한이 없으면 ReadScreenPixel에서 에디터가 통째로 꺼진다(예외가 아니라 강제 종료라 잡을 수 없다) — 부르기 전에 본다.
+#if UNITY_EDITOR_OSX
+        [System.Runtime.InteropServices.DllImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.I1)]
+        static extern bool CGPreflightScreenCaptureAccess();
+        static bool CanReadScreen => CGPreflightScreenCaptureAccess();
+#else
+        static bool CanReadScreen => true;
+#endif
+
         // 창이 그린 것을 PNG로 쓴다. 결과 글(경로 · 크기 · 받은 방법)을 돌려준다.
         public static string Capture(EditorWindow window, string path)
         {
@@ -120,6 +143,7 @@ namespace GBible.EditorTools
             {
                 how = "창에서 받지 못함(" + (exception.InnerException ?? exception).Message + ")";
             }
+            if (image == null && !CanReadScreen) return "✗ " + how + " — 맥의 화면 기록 권한이 없어 화면에서 읽지 않음";
             if (image == null)
             {
                 var pixels = InternalEditorUtility.ReadScreenPixel(window.position.position, width, height);
@@ -142,6 +166,8 @@ namespace GBible.EditorTools
             for (var type = parent.GetType(); type != null && grab == null; type = type.BaseType)
                 grab = type.GetMethod("GrabPixels", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
             if (grab == null) throw new InvalidOperationException("GrabPixels가 없습니다");
+            // 따로 뜨는 창(ShowUtility)은 직전에 그린 창의 크기로 늘어나 찍힌다 — 찍기 바로 앞에 이 창을 그린다.
+            parent.GetType().GetMethod("RepaintImmediately", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance)?.Invoke(parent, null);
             var target = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             var before = RenderTexture.active;
             try

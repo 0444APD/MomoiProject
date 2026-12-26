@@ -13,17 +13,17 @@
 - 안 될 때 조용히 `return`하지 않고 던진다(`Game.Fail`). 조용히 끝내면 행동이 "성공"으로 남아 Undo 한 칸을 차지하고 아무 글도 뜨지 않는다. 던지면 그때까지 바꾼 것이 모두 취소되므로 검사 순서를 맞출 필요가 없다.
 - 골드는 직접 빼지 않고 `Game.Pay`로 치른다(`Modules/Progress-Balance.md`).
 
-**이 기능이 맞는 때**: 같은 원본의 아이템이 모두 같아 ID와 개수로 겹칠 수 있을 때. 아이템이 하나하나 다르면(무작위 접사 · 내구도 · 강화 수치 · 품질) 켜지 않는다. 대신 판 데이터에 객체 목록(`List<GearItem>` — `{ id, item: "ironSword", affixes, durability }`, id는 `Game.NewId`)을 두고 슬롯 수 · 겹치기 · 장비 칸은 규칙 함수로 만든다. 둘이 섞이면 재료만 이 기능, 장비는 객체 목록으로 나눈다. 장비 효과는 DB › 패시브 효과의 가진 동안 스탯 보정이다(`Modules/Statuses-Choices.md`).
+**이 기능이 맞는 때**: 같은 원본의 아이템이 모두 같아 ID와 개수로 겹칠 수 있을 때. 아이템이 하나하나 다르면(무작위 접사 · 내구도 · 강화 수치 · 품질) 켜지 않는다. 대신 판 데이터에 객체 목록(`List<GearItem>` — `{ id, item: "ironSword", affixes, durability }`, id는 `Game.NewId`)을 두고 슬롯 수 · 겹치기 · 장비 칸은 규칙 함수로 만든다. 둘이 섞이면 재료만 이 기능, 장비는 객체 목록으로 나눈다. 장비 효과는 DB › 패시브 효과의 가진 동안 스탯 보정이다(`Modules/Custom-Features.md` 2-6).
 
 ## 2. 켜기와 준비
 
-1. **켜기**(선택 기능 ID `inventory`): AI는 `ProjectSettings/MomoiProject/Features.json`의 `enabled`에 `inventory`를 더한다(명세서에 켠 것만). 개발자 쪽은 DB 사이드바 "인벤토리 시스템" › **기능 활성화**. 다시 컴파일될 때 스크립팅 심볼 `GBIBLE_INVENTORY`와 asmdef 참조 `GBible.Inventory`가 저절로 맞춰진다 — 선택 기능 중 **이것만 Rules · Tests에도** 들어간다(`Modules/Setup.md`). `Inventory` 형식을 쓰는 코드는 그 컴파일이 끝난 뒤에 쓴다. 이 기능은 탭을 만들지 않는다.
-2. 아이템 클래스를 코드로 쓴다(아래). 저장 · 컴파일하면 DB › 클래스에 보인다.
+1. **켜기**(선택 기능 ID `inventory`): AI는 `ProjectSettings/MomoiProject/Features.json`의 `enabled`에 `inventory`를 더한다(명세서에 켠 것만). 개발자가 켜 달라고 하면 `Editor.request`의 `선택 기능 켜기`로도 된다. 켜진 것을 확인하는 법은 `Modules/Setup.md` 9절. asmdef 참조가 선택 기능 중 **이것만 Rules · Tests에도** 들어간다. `Inventory` 형식을 쓰는 코드는 그 컴파일이 끝난 뒤에 쓴다.
+2. 아이템 클래스를 코드로 쓴다(아래).
 3. DB › **인스턴스**에 아이템마다 항목: ID(예 `potion`) · **instanceType** = 아이템 클래스 · **value** = 값. AI는 DB 반영 스크립트로 만든다(`Modules/Data.md`).
 4. 인벤토리를 둘 곳을 정한다.
    - **판 · 프로필 클래스의 필드**(`RunState`에 `public Inventory bag = new Inventory();`): 키를 따로 만들지 않는다. 판에만 있으면 `RunState`, 판이 끝나도 남는 창고는 `Profile`.
-   - **플레이어 데이터 키 하나**: DB › 플레이어 데이터에 ID(예 `player.inventory`) · **zone**(이번 판 `Session`, 계정에 남으면 `Meta`) · **valueType** = `GBible.InventorySystem.Inventory`(기능을 켜면 목록에 나온다). 반영 스크립트가 돌고 다시 컴파일하면 `GameIds.PlayerData.PlayerInventory`(`PlayerDataKey<Inventory>`)가 생긴다.
-5. 플레이 중 모니터 › 데이터에서 슬롯의 **item** 칸은 인스턴스 목록 드롭다운이다(`[DataRef(typeof(InstanceData))]`).
+   - **플레이어 데이터 키 하나**: DB › 플레이어 데이터에 ID(예 `player.inventory`) · **zone**(이번 판 `Session`, 계정에 남으면 `Meta`) · **valueType** = `GBible.InventorySystem.Inventory`. 반영 스크립트가 돌고 다시 컴파일하면 `GameIds.PlayerData.PlayerInventory`(`PlayerDataKey<Inventory>`)가 생긴다.
+5. 플레이 중 통합 모니터 › 지금의 모든 값에서 슬롯의 **item** 칸은 인스턴스 목록 드롭다운이다(`[DataRef(typeof(InstanceData))]`).
 
 **아이템 클래스는 평범한 `[Serializable]` 클래스다.** `GameData`로 만들지 않는다(그건 DB 종류다 — 아이템 원본은 `InstanceData`가 감싸는 객체). 종류는 상속으로 나누지 않고 한 클래스에 필드를 둔다. `id`는 인스턴스를 개체로 찾을 일(`Game.Find`)이 있으면 둔다. 등급 · 종류는 키워드. 기능 필드 `[SerializeReference] public Usable usable;`이 붙어 있으면 게임이 켜질 때 그 인스턴스가 `Game.Use(인스턴스 ID, …)`로 쓸 수 있는 것으로 등록된다(비면 쓸 수 없는 아이템).
 
@@ -147,7 +147,8 @@ public sealed class ConsumeUsedItem : Reward
     {
         var itemId = Context?.Owner;
         if (string.IsNullOrEmpty(itemId)) return;
-        session.Data.Modify<Inventory>(inventory, inv => inv.Remove(itemId, 1));
+        var bag = session.Game.Get<Inventory>(inventory);
+        if (!bag.TryRemove(itemId, 1)) throw session.Game.Fail("fail.noItem", "{item}이(가) 없습니다.", ("item", itemId));   // 사용 전체가 취소된다
     }
 
     public override string Describe(INameResolver names) => "쓴 아이템 1개 빼기";
@@ -156,14 +157,11 @@ public sealed class ConsumeUsedItem : Reward
 // 씬 코드 — 쓰기
 public static void UsePotion(string heroId)
 {
-    var game = GBibleRuntime.Game;
-    if (!game.Get<Inventory>("player.inventory").Has("potion")) return;
-    if (!game.CanUse("potion", heroId, out var why)) { UnityEngine.Debug.Log(why); return; }
-    game.Use("potion", heroId, heroId);
+    GameScreens.Do(() => new UseAbility { ability = "potion", user = heroId, targets = { heroId } });   // 안 되는 까닭은 알림으로 뜬다
 }
 ```
 
-- 결과를 통째로 코드로 쓰려면 `[BindTo("potion")] static void Drink(TriggerContext c)`를 인스턴스 ID에 붙인다(그 인스턴스의 결과 칸은 잠기고 이 함수가 결과가 된다). 안에서 `c.Session.Data.Modify<Inventory>("player.inventory", inv => inv.Remove(c.Owner, 1))`, 회복 대상은 `c.User`.
+- 결과를 통째로 코드로 쓰려면 `[BindTo("potion")] static void Drink(TriggerContext c)`를 인스턴스 ID에 붙인다(그 인스턴스의 결과 칸 대신 이 함수가 결과가 된다). 안에서 위와 같이 `TryRemove`로 빼고 거짓이면 던진다. 회복 대상은 `c.User`.
 - 사용과 개수 줄이기를 한 단위로 하는 다른 길: 행동 하나 안에서 `TryRemove` 후 `Game.Use`(행동 안의 `Game.Use`는 그 행동의 일부로 실행된다).
 
 ### 4-4. 퀘스트 납품 — 모두 있을 때만
@@ -230,6 +228,6 @@ public class PlayerBags
 - **maxStack 불일치**: `Add` · `RoomFor`는 넘긴 `maxStack`만 본다. 아이템 클래스의 값(`Item.maxStack`)을 일관되게 넘긴다.
 - **잘못된 값**: 빈 ID나 0 이하 개수로 `Add`하면 아무것도 바꾸지 않고 넘긴 개수를 그대로 돌려준다(0 이하면 0). 0 이하로 `Remove`하면 0.
 - **결과 블록 '플레이어 데이터에 주기'로 슬롯 더하기**: 겹치기 규칙(`Add`)을 거치지 않는다. 겹쳐 넣으려면 `Add`를 부르는 코딩한 결과를 만든다(4-3의 방식).
-- **인스턴스 ID 바꾸기**: 슬롯은 ID 글자를 담는다. DB에서 ID를 바꾸면 에셋 안의 `[DataRef]` 참조는 따라가지만, 저장된 판 · 프로필(`run.json` · `profile.json`)의 슬롯 값은 **출시됨** 상태에서 바꾼 경우에만 불러올 때 새 ID로 바뀐다. 개발 중에 바꿨으면 모니터 › 명령 탭의 **새 판**으로 판을 지우고 시험한다(`Modules/DB-Editor.md`).
+- **인스턴스 ID 바꾸기**: 슬롯은 ID 글자를 담는다. DB에서 ID를 바꾸면 에셋 안의 `[DataRef]` 참조는 따라가지만, 저장된 판 · 프로필(`run.json` · `profile.json`)의 슬롯 값은 **출시됨** 상태에서 바꾼 경우에만 불러올 때 새 ID로 바뀐다. 개발 중에 바꿨으면 통합 모니터 › 명령의 **새 판**으로 판을 지우고 시험한다(`Modules/DB-Editor.md`).
 - 기능을 끄면 `Inventory` 형식을 쓰는 플레이어 데이터는 값 형식을 찾지 못해 검증 오류가 난다.
 - **한계**: 슬롯은 앞에서부터 채우고 빈 슬롯은 없애는 목록이라 **고정 슬롯**(3번 슬롯에 두기) · **슬롯 옮기기**(드래그로 자리 바꾸기) · **슬롯마다의 정보**(품질 · 내구도 · 강화 수치)가 없다. 필요하면 프로젝트 클래스에 목록 필드로 직접 둔다(`[Serializable] class BagSlot { public string item; public int count; public int quality; }`의 `List<BagSlot>` + 자리 `Placement` — `Modules/Grid-Placement.md`). 만들기 전에 묻는다(1절).

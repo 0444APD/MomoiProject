@@ -8,10 +8,9 @@ namespace GBible.Data
     // DB › 인스턴스에서 형식을 고르면 빈 객체가 만들어지고, 값을 채운다(필드 보이기·숨기기는 클래스의 [Hide]·[ShowIf]).
     // 이 에셋은 저장용 껍데기다(평범한 C# 객체는 혼자 에셋이 될 수 없다). 게임 코드는 value(클래스 객체)만 다룬다.
     [Database("인스턴스", Group = "DB", Order = 50, IdPrefix = "instance")]
-    [CreateAssetMenu(menuName = "MomoiProject/인스턴스", fileName = "NewInstance")]
     public sealed class InstanceData : GameData
     {
-        [FieldLabel("형식"), DataTypeRef(InstanceField = nameof(value)), FormerlySerializedAs("templateType")] public string instanceType = "";
+        [FieldLabel("형식"), FormerlySerializedAs("templateType")] public string instanceType = "";
         [SerializeReference, FieldLabel("값")] public object value;
 
         public Type InstanceType => TypeResolver.Find(instanceType);

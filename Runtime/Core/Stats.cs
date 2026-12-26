@@ -47,8 +47,8 @@ namespace GBible
     [Serializable]
     public class StatRule
     {
-        [EventTypeRef, FieldPathRoot(FieldPathRootKind.EventType), FieldLabel("이벤트")] public string eventType;
-        [EventFieldRef(nameof(eventType)), FieldLabel("반영할 값")] public string field;
+        [EventTypeRef, FieldLabel("이벤트")] public string eventType;
+        [FieldLabel("반영할 값")] public string field;
         [FieldLabel("배수")] public double multiplier = 1;
         // 이벤트를 걸러 내는 조건식(참일 때만 반영). 비어 있으면 모든 이벤트. 예: 태그 boss 포함 → 보스 처치만 센다.
 #if UNITY_2020_1_OR_NEWER
@@ -65,7 +65,7 @@ namespace GBible
             return $"{typeName} 받기 시{when} {source}{factor}를 {statName}에 반영";
         }
 
-        // 코드 형태(Alt): on 적 처치 where (tags contains boss) : 처치 수 += Count × 2
+        // 코드 형태: on 적 처치 where (tags contains boss) : 처치 수 += Count × 2
         public string DescribeCode(string statName)
         {
             var typeName = EventDisplayName(eventType);
@@ -124,7 +124,7 @@ namespace GBible
     }
 
     // 로그: 값의 기록. 반영 규칙은 공용 트리거 감시(TriggerSystem)에 등록해 다른 기능과 같은 길로 돈다.
-    public sealed class StatSystem : IInspectable
+    public sealed class StatSystem
     {
         readonly Dictionary<string, StatDefinition> _definitions = new Dictionary<string, StatDefinition>(StringComparer.Ordinal);
         readonly PlayerDataStore _state;
@@ -138,7 +138,6 @@ namespace GBible
             _triggers = triggers;
         }
 
-        public string InspectName => "로그";
         public IEnumerable<StatDefinition> Definitions => _definitions.Values;
 
         public void Define(StatDefinition definition)
@@ -220,17 +219,6 @@ namespace GBible
             if (definition.Initial.HasValue) return definition.Initial.Value;
             // Max·Min은 기록이 없으면 비어 있어야 "첫 기록"을 구분할 수 있다.
             return definition.Aggregate == StatAggregate.Max || definition.Aggregate == StatAggregate.Min ? null : (object)0.0;
-        }
-
-        public void Inspect(InspectNode root)
-        {
-            foreach (var definition in _definitions.Values)
-            {
-                var node = root.Add(definition.DisplayName ?? definition.Id,
-                                    PlayerDataStore.Format(_state.Get(PlayerDataKeys.Stat(definition.Id))),
-                                    PlayerDataKeys.Stat(definition.Id));
-                node.Tag = (definition.Scope == StatScope.Run ? "이번 판" : "누적") + " · " + AggregateText(definition.Aggregate);
-            }
         }
 
         public static string AggregateText(StatAggregate aggregate)

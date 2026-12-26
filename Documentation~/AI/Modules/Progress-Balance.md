@@ -9,7 +9,7 @@
 - [필수] **도전과제 보상은 달성시킨 행동이 건드리지 않는 값**(메타 구역의 재화·칭호 등)에 준다. 보상은 Undo 이력 밖이라, 같은 필드를 그 행동이 바꿨다면 Undo가 보상을 덮는다("Undo …가 행동 밖에서 바뀐 값을 덮었습니다" 경고).
 - 로그를 올리는 이벤트는 행동 안에서 쏜다(`Modules/Triggers-Outcomes.md` 2절의 [필수]). 행동 밖에서 오른 로그는 Undo되지 않는다.
 - 확률은 %(0~100)로 두고 코드가 100으로 나눈다.
-- 로그·도전과제·밸런싱 값·가중치 표 항목은 로직 쪽 종류라 DB에서 **추가·삭제가 잠겨 있다.** AI가 DB 반영 스크립트(`[DbSeed]`, `Modules/Core.md`)로 만들고 개발자는 값을 고친다.
+- 로그·도전과제·밸런싱 값·가중치 표 항목은 로직 쪽 종류라 DB에서 **추가·삭제가 잠겨 있다.** AI가 DB 반영 스크립트(`[DbSeed]`, `Modules/DB-Editor.md` 5절)로 만들고 개발자는 값을 고친다.
 - 비용은 직접 빼지 않고 `Game.Pay`로 낸다(행동 직전 이벤트 `비용 지불`을 거쳐 할인·"이 카드만 공짜"가 붙는다). 플레이어가 보는 비용에는 늘 이름(`what`)을 준다(6절).
 - 라이브러리와 같은 반올림은 `GameNumbers.Round`·`GameNumbers.RoundToInt`(0.5는 0에서 먼 쪽). `Math.Round`의 기본(짝수 쪽, 2.5 → 2)과 다르다.
 
@@ -17,7 +17,7 @@
 
 로그 = 이벤트를 받을 때마다 규칙대로 쌓는 숫자(처치 수, 받은 피해 총합, 최대 콤보, 최단 클리어 시간). 반영 규칙 = 트리거(이벤트 받기만) → 결과(로그에 기록, 고정). 코드 이름은 `StatData`·`StatDefinition`·`session.Stats`다. 캐릭터의 공격력 같은 스탯은 로그가 아니라 **스탯(Attribute)**이다(`Modules/Stats-Abilities.md`).
 
-### 2-1. DB 칸 (사이드바 **요소** › **로그**, 항목이 없으면 탭이 숨는다)
+### 2-1. DB 칸 — 로그
 
 | 칸 | 값 |
 |---|---|
@@ -35,7 +35,7 @@
 - 비어 있는 로그로 하는 `비교`는 언제나 거짓이다.
 - 같은 이벤트를 받는 규칙이 둘이면 둘 다 반영된다. OR로 이벤트 둘을 받으며 반영할 값을 쓰면 **두 이벤트 모두에** 그 숫자 필드가 있어야 한다(다르면 규칙을 두 줄로).
 - 검증: "규칙 n: 트리거가 없습니다." · 반영할 값을 읽을 이벤트가 없음·숫자가 아님(오류) · (경고) "횟수 반영은 합계형 로그에서만 의미가 있습니다." · (경고) 배수 0.
-- 모니터 › 로그 탭: **직접 수정**(값만 덮어씀 — 다른 기능 무반응) · **이벤트로 더하기/기록**(반영 규칙을 거꾸로 따라가 실제 이벤트를 쏜다 — 다른 로그·도전과제도 반응). 둘 다 Undo된다. 명령 "이번 판 수치 초기화".
+- 통합 모니터 › 지금의 '로그': 값을 눌러 고친다(값만 덮어씀 — 다른 기능 무반응) · `로그를 이벤트로 올리기`(반영 규칙을 거꾸로 따라가 실제 이벤트를 쏜다 — 다른 로그·도전과제도 반응). 둘 다 Undo된다. 명령 "이번 판 수치 초기화".
 
 ### 2-2. 코드
 
@@ -63,7 +63,7 @@ session.Stats.Define(kills);   // 게임에서는 런타임이 DB의 모든 로�
 
 도전과제 = 트리거가 **처음 참이 되는 순간** 달성되고 결과를 실행하는 한 번짜리 기능. 달성 상태는 프로필(메타 구역)에 저장되고, 달성과 결과는 Undo로 취소되지 않는다. 반복하는 일은 로그나 `repeat: true` 기능으로 만든다.
 
-### 3-1. DB 칸 (사이드바 **개발** › **도전과제**, 항목이 없으면 숨는다)
+### 3-1. DB 칸 — 도전과제
 
 `EditorDatabase.Staging.Add(typeof(AchievementData), "firstBlood")`로 만든다. ID는 lowerCamelCase와 점(`hunt.hunter100`), 코드에서는 `GameIds.Achievement.…`. 개발자는 문장 안의 값(`kills >= 100`의 100)만 바꾼다.
 
@@ -71,10 +71,10 @@ session.Stats.Define(kills);   // 게임에서는 런타임이 DB의 모든 로�
 |---|---|
 | `icon` | 스프라이트(UI용) |
 | `trigger` | 이벤트 받기 · 조건 충족(`비교` · `플레이어 데이터 검사` · `도전과제 달성` · 프로젝트 조건), AND·OR·NOT. 없으면 "트리거가 없습니다(언제 달성되는지)." 오류로 빌드가 막힌다 |
-| `outcomes` | 모든 결과 종류. `[BindTo]`를 걸면 잠긴다 |
+| `outcomes` | 모든 결과 종류. `[BindTo]`를 걸면 코드가 대신한다 |
 
 - 멀티: 도전과제는 Steam 계정 것이다. 서버에서는 그 행동을 한 사람에게 단다(이벤트 트리거로 만든다 — 조건 충족은 방장만 본다). `Modules/Multiplayer.md`.
-- 모니터 › 도전과제 탭: `달성`/`진행 중`(진행도 `37 / 100`) · **트리거로 달성**(게임과 같은 길로 이벤트를 쏜다 — Undo하면 로그는 돌아가고 달성은 남는다) · **강제 달성**(로그·이벤트 없이 달성만, 결과는 실행 — 연쇄 반응은 안 보인다) · **초기화**(달성 표시만 지움).
+- 통합 모니터 › 지금의 '도전과제': 달성함 / 진행도 `37 / 100` · `도전과제 조건 채우기`(게임과 같은 길로 이벤트를 쏜다 — Undo하면 로그는 돌아가고 달성은 남는다) · `도전과제 달성`(로그·이벤트 없이 달성만, 결과는 실행 — 연쇄 반응은 안 보인다) · `도전과제 처음으로`(달성 표시만 지움).
 
 ### 3-2. 코드
 
@@ -128,7 +128,7 @@ session.Achievements.Define(def);
 - **바뀌지 않는 설정이다.** 플레이어 데이터가 아니라 Undo·판 저장·멀티 동기화에 들어가지 않는다. 행동 밖(화면 코드)에서 읽어도 된다.
 - 게임이 켜질 때(`GBibleRuntime.Start`) DB의 밸런싱 값이 모두 등록된다. 세션을 직접 만들면(서버·테스트) 직접 등록한다(4-4).
 - 없는 ID면 `InvalidOperationException`("[MomoiProject] 없는 밸런싱 값 'enmyHp'입니다(DB › 밸런싱 값).")으로 그 행동이 취소된다. ID는 상수로 쓴다.
-- **플레이 중 고치기**: 에디터에서 플레이하는 동안 DB의 값·곡선을 고치면 저장 전이라도 0.5초 안에 실행 중인 세션에 반영된다(가중치 표도, 멀티 시험 모드의 서버 세션도, 화면 전체 다시 그리기 `GameView.RedrawAll`). 반영은 **다음에 읽을 때부터**다 — 이미 읽어 플레이어 데이터에 넣은 값(만들어 둔 적의 체력)은 안 바뀐다. 저장(Ctrl+S)하지 않으면 플레이를 끈 뒤 사라진다.
+- **플레이 중 고치기**: 에디터에서 플레이하는 동안 DB의 값·곡선을 고치면 0.5초 안에 실행 중인 세션에 반영된다(가중치 표도, 멀티 시험 모드의 서버 세션도, 화면 전체 다시 그리기 `GameView.RedrawAll`). 반영은 **다음에 읽을 때부터**다 — 이미 읽어 플레이어 데이터에 넣은 값(만들어 둔 적의 체력)은 안 바뀐다. 고친 값은 에셋에 바로 저장되어 플레이를 꺼도 남는다.
 - 돌려주는 값은 `double`이다. 정수가 필요하면 곡선의 반올림을 고르거나 `GameNumbers.RoundToInt`.
 
 ### 4-2. 곡선
@@ -146,14 +146,13 @@ session.Achievements.Define(def);
 - 계산 뒤 **반올림 → 자르기** 순서다. 반올림 `CurveRounding`: `None`(기본) · `Round`(0.5는 0에서 먼 쪽) · `Floor` · `Ceiling`. 라이브러리가 정수로 맞추는 곳(정수 필드·중첩·이벤트 횟수·후보 수 더하기 …)은 모두 이 반올림이다.
 - **자르기**: `useMin`·`min`, `useMax`·`max`를 따로 켠다(최댓값만 = "3배에서 멈춘다", 최솟값만 = "1 아래로는 안 내려간다"). **켜지 않으면 적어도 자르지 않는다.**
 
-### 4-3. DB › 밸런싱 값 탭 (사이드바 **DB** 그룹)
+### 4-3. DB 칸 — 밸런싱 값
 
-- 전용 화면: 줄마다 표시 이름(없으면 ID)과 값. 이름을 누르면 곡선 칸이 펼쳐지고, 줄 맨 오른쪽 ✎에서 표시 이름·입력 칸 주석·메모·곡선 쓰기를 고친다(ID는 보이기만). 폴더(묶음)는 머리글.
-- **+ 새로 만들기·삭제가 없다.** 항목은 AI가 반영 스크립트로 만든다(값 + 표시 이름 `label` · 입력 칸 주석 `hint` · 메모 `note` · 묶음 `EditorAssignFolder` — `Modules/Naming.md`). 개발자는 값·곡선·✎의 글을 고친다.
+항목은 AI가 반영 스크립트로 만든다(값 + 표시 이름 `label` · 입력 칸 주석 `hint` · 메모 `note` — `Modules/Naming.md`). 개발자는 통합 모니터 › DB의 줄에서 값을 바로 고치고, 이름을 눌러 뜨는 상세 창에서 곡선과 글을 고친다.
 
 | 칸 | 값 |
 |---|---|
-| `label` · `hint` · `note` | 표시 이름(비우면 ID) · 입력 칸 안에 흐리게 보일 글 · 기획 메모(게임에서 안 씀) |
+| `label` · `hint` · `note` | 표시 이름(비우면 ID) · DB의 줄에 흐리게 보일 글 · 기획 메모(게임에서 안 씀) |
 | `value` | 값. 곡선이 있으면 시작 단계의 값 |
 | `curve` › `kind` · `startX` | 방식 · 시작 단계(일정하게·비율로·거듭제곱일 때) |
 | `curve` › `step` · `rate` · `power` · `points` | 더할 값 · 비율(기본 1.1 = +10%) · 지수(기본 1.5) · 점(`x` 단계, `y` 값) — 방식에 맞는 칸만 보인다 |
@@ -182,9 +181,9 @@ var max    = Game.BalanceCount(GameIds.Balance.CursorPrice, run.cursors, run.gol
 - `BalanceSum`·`BalanceCount`는 **값이 0 이하(또는 숫자가 아님)인 단계에서 멈춘다**(값을 매길 수 없는 가격 — 합이 음수가 되지 않는다). 내려가면 안 되는 가격은 `최솟값으로 자르기`.
 - 직접 등록(서버·테스트): `foreach (var b in GameDatabase.Load().All<BalanceData>()) b.Define(session.Balance);` 또는 `session.Balance.Define("enemyHp", 40, new Curve { kind = CurveKind.Linear, step = 8 });`(1층 40, 3층 56).
 
-### 4-5. CSV로 한꺼번에
+### 4-5. 표 파일로 한꺼번에
 
-DB › 밸런싱 값 탭 → 맨 위 폴더 줄 **CSV** → **CSV로 내보내기…**(UTF-8) → 시트에서 고침 → **CSV 가져오기…** → 결과 창 확인 → Ctrl+S(싫으면 되돌리기). 칸 = `id,label,hint,value,curve.kind,curve.startX,curve.step,curve.rate,curve.power,curve.rounding,curve.useMin,curve.min,curve.useMax,curve.max,note`(점은 `curve.points[0].x` …). `curve.kind`는 코드 이름·DB 이름 모두 된다. **CSV에 없는 ID를 적어도 새 항목은 생기지 않는다**("없는 id N개는 건너뜀 — 새 항목은 AI가 만든다."). 가중치 표도 같다(줄은 `entries[0].…`, 줄의 조건 Block은 안 나온다). 칸 규칙은 `Modules/Actions-Time.md`.
+`표 내보내기 밸런싱 값 <파일>` → 시트에서 고침 → `표 가져오기 밸런싱 값 <파일>`(`Modules/Actions-Time.md` 10절). 칸 = `id,label,hint,value,curve.kind,curve.startX,curve.step,curve.rate,curve.power,curve.rounding,curve.useMin,curve.min,curve.useMax,curve.max,note`(점은 `curve.points[0].x` …). `curve.kind`는 코드 이름 · 보이는 이름 모두 된다. 가중치 표도 같다(줄은 `entries[0].…`, 줄의 조건 Block은 안 나온다).
 
 ### 4-6. 예
 
@@ -216,9 +215,9 @@ DB › 밸런싱 값 탭 → 맨 위 폴더 줄 **CSV** → **CSV로 내보내�
 | 이미 가진 것·본 것 | 뺄 목록 | 유물 풀의 뺄 목록 `run › relics`. "한 판에 한 번만 나오는 이벤트" = 뺄 목록 `run › seenEvents` + 시작 행동이 그 ID를 넣는다 |
 | 규칙이 계산한 후보·무게 | 코드 `Game.Roll(풀, …)` | 남은 체력이 많은 적일수록 잘 걸리는 저주 |
 
-### 5-2. DB › 가중치 표 탭
+### 5-2. DB 칸 — 가중치 표
 
-개발자는 무게·%·개수·꽝·참조를 고치고 항목 줄을 더하고 뺀다(데이터 줄). 표 추가·삭제와 줄의 `condition`(Block)은 AI가 한다.
+개발자는 무게 · 개수 · 꽝 · 참조를 고치고 항목 줄을 더하고 뺀다. 표 추가·삭제와 줄의 `condition`(Block)은 AI가 한다.
 
 | 칸 | 값 |
 |---|---|
@@ -235,7 +234,7 @@ DB › 밸런싱 값 탭 → 맨 위 폴더 줄 **CSV** → **CSV로 내보내�
 
 - 검증 오류: 항목이 없음 · 항목을 고르지 않은 줄 · 목록 줄·뺄 목록의 데이터 없음 · 자기 자신을 항목으로 · 무게(%)가 음수 · "개수는 0 ≤ 최소 ≤ 최대" · 꽝 음수 · "무게·%가 모두 0이라 아무것도 나오지 않습니다." · 고정 % 합이 100 초과 · 줄 조건 Block의 검증. 경고: 무게 줄 없이 고정 % 합이 100이 아님(비율대로 맞춘다).
 - 밸런싱 값 무게가 0 이하인 단계에서는 그 줄이 후보가 아니다. 밸런싱 값 줄이 있으면 "모두 0" 검사를 하지 않는다.
-- 상세 위 요약 '확률'은 줄마다 최종 %(안쪽 표는 › 붙여 곱해서)를 보인다 — 조건은 맞다고, 밸런싱 값은 기준값으로 본 값이다.
+- 통합 모니터의 '무엇이 얼마나 나오나'는 줄마다 그 표 안에서의 %를 보인다 — 조건은 맞다고, 밸런싱 값은 기준값으로 본 값이다. 안쪽 표의 %는 그 표에서 본다.
 
 ```csharp
 // Assets/MomoiProject/Code/Editor/Seeds/TableSeeds.cs — DB 항목은 WeightTableData, 줄은 WeightTableEntry(GBible.Data). 코드 정의용 WeightEntry와 다르다
@@ -291,11 +290,9 @@ public class RerollReward : GameAction
         if (!Game.RerollChoice(choice)) throw Game.Fail("fail.cannotReroll", "다시 뽑을 수 없는 선택입니다.");
     }
 }
-// Bootstrap.Started에서 한 번: 기본 고르기 창의 '다시 뽑기' 버튼(null이면 숨김). 표로 만든 선택만 돌려준다
-GameScreens.Reroll = choice => Game.Data().Run.rerolls > 0 && !string.IsNullOrEmpty(choice.table) ? new RerollReward { choice = choice.id } : null;
 ```
 
-- 고르기 창을 직접 만들었으면 버튼은 `GameScreens.Do(() => new RerollReward { choice = Game.Choice.id }, whileChoosing: true)`. 보통의 `OnClick`·`GameScreens.Do`는 선택을 기다리는 동안 행동을 보내지 않는다(`Modules/Statuses-Choices.md`).
+- 고르기 화면의 다시 뽑기 버튼은 `GameScreens.Do(() => new RerollReward { choice = Game.Choice.id }, whileChoosing: true)`이고, 남은 횟수가 있고 표로 만든 선택(`choice.table`)일 때만 보인다. 보통의 `OnClick`·`GameScreens.Do`는 선택을 기다리는 동안 행동을 보내지 않는다(`Modules/Statuses-Choices.md`).
 
 ### 5-4. 코드
 
@@ -319,9 +316,9 @@ var pick = Game.Roll(battle.enemies.Select(e => (e.id, (double)e.hp)), 1, stream
 - `ChooseFromTableOutcome` 안: `Game.Roll(table, count + 더할 숫자, unique)` → `Choices.Ask` → 이어 할 행동 `ChoiceEffectsRun`(`ids = true`) → `Choices.MarkTable(선택 id, 표, 후보 수, unique)`.
 - 확률 표시는 판 데이터가 바뀔 때 다시 만든다(`GameView.Redraw(() => …, GameIds.PlayerData.Run.Id)`). 이름은 `Texts.NameOf(ID)`(`<ID>.name`, 표 자신의 이름도 같은 키). 안쪽 표 안의 확률은 곱해서 보인다.
 
-### 5-5. 모니터에서
+### 5-5. 통합 모니터에서
 
-밸런싱 값·가중치 표는 플레이어 데이터가 아니라 데이터 탭에 없다. 뽑은 결과는 그 행동이 바꾼 값으로 보인다.
+밸런싱 값·가중치 표는 플레이어 데이터가 아니라 DB의 값이다 — 지금 › 값 찾기로 찾아 고친다. 뽑은 결과는 그 행동이 바꾼 값으로 보인다.
 
 ### 5-6. 예
 
@@ -365,7 +362,7 @@ throw Game.Fail("fail.tooFar", ("range", 3));                                   
 - **프로그래머 실수**(없는 ID·잘못된 필드)는 `InvalidOperationException`("[MomoiProject] …")이다. `Game.Pay`에 없는 필드·숫자가 아닌 필드를 주면 "모자랍니다"가 아니라 "[MomoiProject] 비용: 'run'에 필드 'battle.enrgy'가 없습니다(…)." — 경로를 고친다.
 - **텍스트 표**(`Modules/Text.md`): 키를 원문 표·다른 언어 표에 더한다. 원문 표에 없으면 기본 문장이 쓰이므로 다른 언어 표에만 넣어도 된다. 조사는 `{what:이}`(예: 원문 `momoi.fail.notEnough` = `{what:이} 모자랍니다({have}/{need}).`, 영어 `Not enough {what} ({have}/{need}).`).
 - **화면 쪽**: `OnClick("이름", () => 행동)`(화면 버튼)과 `GameScreens.Do(() => 행동)`(월드를 눌렀을 때)은 `GameFailure`를 잡아 그 글을 알림으로 띄운다(DB › 화면 설정 '실패를 알림으로'를 끄면 경고 로그). 프로그래머 실수는 잡지 않고 던진다(콘솔에만). 연출·선택 대기 중(`GameView.Busy`)이면 보내지 않고 거짓. 다른 곳(말풍선)에 보이려면 `try { Game.Do(…) } catch (GameFailure f) { … }` — 언어 변경을 따라가려면 글자 대신 `GameFailure`를 들고 다시 그릴 때 `f.Message`. 버튼을 미리 흐리게 하려면 `Game.CanDo`(`Modules/Actions-Time.md`). 화면이 모든 `InvalidOperationException`의 `Message`를 보여 주지 않게 한다.
-- 실패한 행동은 타임라인에 오류 "행동 실패, 변경 취소: … — (그때 언어의 글)"로 남는다.
+- 실패한 행동은 기록에 오류 "행동 실패, 변경 취소: … — (그때 언어의 글)"로 남는다.
 - 테스트: NUnit `Assert.Throws<T>`는 정확히 그 형식만 받는다. 플레이어용 실패(`Game.Fail`·`Game.Pay`·`Game.Answer`·`Game.Use`)는 `Assert.Throws<GameFailure>`(상속까지는 `Assert.Catch<InvalidOperationException>`).
 
 ## 7. 주의할 점

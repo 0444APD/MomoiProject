@@ -10,7 +10,7 @@
 - [필수] 육각 격자는 없다(`Grid`는 네모 칸 4·8방향만). 육각 맵 기획이면 만들기 전에 묻는다(데이터 모양부터 바뀐다).
 - 맵은 데이터, `Grid`는 계산이다(맵을 읽는 비용·막힘 함수를 넘긴다). 범위·맞는 칸은 규칙 함수 하나(`Board.MoveRange` · `Board.HitCells(weapon, user, aim)`)에 두고 행동과 화면(미리 칠하기)이 함께 부른다.
 - 플레이어 데이터에는 `int x, y`, 계산은 `Cell`(`public Cell At => new Cell(x, y);` — 속성이라 저장 안 됨).
-- [필수] 맵(레벨)은 개발자가 만든다: `DeveloperAuthored` 프로젝트 DB 종류에 `rows`. 인스턴스 맵은 AI의 고정 맵(튜토리얼·시험)에만(2-4).
+- [필수] 맵(레벨)의 모양은 개발자가 정한다: 요청을 받아 AI가 프로젝트 DB 종류의 `rows`에 채우고, 개발자가 고친다. 인스턴스 맵은 AI의 고정 맵(튜토리얼·시험)에만(2-4).
 - [필수] 판에서 바뀌는 칸(부서진 벽·연 문·갈아 둔 밭)은 원본을 고치지 않는다. 판 데이터 `Dictionary<string, char>`(칸 키 → 바뀐 글자)에 두고 `TileAt`이 먼저 본다.
 - [필수] 딕셔너리를 도는 차례에 기대지 않는다. 차례가 결과를 바꾸면(칸마다 난수·소수 합) 키를 정렬해 돈다(`OrderBy(k => k, StringComparer.Ordinal)`). 그래야 Undo·저장·멀티에서 같다.
 - 칸 키는 `Grid.Key`로만 만든다(`$"{x}, {y}"`는 공백 하나로 다른 키).
@@ -71,8 +71,8 @@
 - 칸 (x, y)의 글자 = `rows[y][x]`, y = 0이 첫 줄. `Grid.Up`(y + 1)은 rows로 **다음 줄(아래)**이다.
 - Tilemap에는 `new Vector3Int(x, -y, 0)`로 y를 뒤집어 그린다. 그러면 `Grid.Rotate`가 화면에서 반시계로 보이므로 회전 수에 −를 붙인다.
 - 줄 길이가 달라도 된다. 짧은 줄 오른쪽·맵 밖은 벽(`TileAt`이 `'#'`). 글자 예: `.` 땅 1 · `*` 숲 2 · `~` 물(못 감, 시야 안 막음) · `#` 벽 · `=` 밭 1.
-- **개발자 맵(보통)**: 프로젝트 DB 종류 `[Database("맵", Group = "레벨", DeveloperAuthored = true)]`에 `rows`. 이 종류만 개발자가 추가·삭제한다. `Board.MapOf` = `Game.Entry<그 종류>(id)`(읽기만). 타일맵으로 그리게 하려면 AI가 에디터 도구 '타일맵 → 그 DB 항목의 `rows`'(타일 → 글자 표, `Assets/MomoiProject/Code/Editor`)를 만든다. 규칙(서버·규칙 테스트 포함)은 씬을 읽지 않는다.
-- **AI 고정 맵**: 인스턴스(DB 창에 '+ 새로 만들기'가 없다 — 반영 스크립트로). 판 데이터에는 ID만(`[DataRef(typeof(MapData))] public string map;`), 읽기는 `game.Session.Instances?.Invoke(id) as MapData`.
+- **개발자가 정한 맵(보통)**: 프로젝트 DB 종류 `[Database("맵", Group = "레벨")]`에 `rows`. 항목은 AI가 만든다. `Board.MapOf` = `Game.Entry<그 종류>(id)`(읽기만). 타일맵으로 그리게 하려면 AI가 에디터 도구 '타일맵 → 그 DB 항목의 `rows`'(타일 → 글자 표, `Assets/MomoiProject/Code/Editor`)를 만든다. 규칙(서버·규칙 테스트 포함)은 씬을 읽지 않는다.
+- **AI 고정 맵**: 인스턴스를 반영 스크립트로 만든다. 판 데이터에는 ID만(`[DataRef(typeof(MapData))] public string map;`), 읽기는 `game.Session.Instances?.Invoke(id) as MapData`.
 
 ```csharp
 [DbSeed("1")]   // Assets/MomoiProject/Code/Editor/Seeds/MapSeeds.cs
@@ -85,8 +85,8 @@ static void Maps()
 }
 ```
 
-- **CSV**: DB › 인스턴스 → CSV → `MapData 내보내기…`·`가져오기…`(→ 적용 전 → Ctrl+S). 한 줄 = 맵 하나, 칸 `rows[0]`·`rows[1]`…. 목록 길이는 값이 있는 마지막 번호까지. 공백은 그대로 읽는다(땅 글자로 쓰지 않는다). `=`·`+`·`-`·`@`로 시작하는 줄은 시트가 수식으로 읽는다 — 테두리를 `#`로.
-- 모니터 데이터 탭: `x`·`y`, 칸 딕셔너리(키 `"3,4"`). 칸 하나는 필드 경로 `run:farm.crops[3,4].days`.
+- **표 파일**: `표 내보내기 MapData <파일>` · `표 가져오기 MapData <파일>`(`Modules/Actions-Time.md` 10절). 한 줄 = 맵 하나, 칸 `rows[0]`·`rows[1]`…. 목록 길이는 값이 있는 마지막 번호까지. 공백은 그대로 읽는다(땅 글자로 쓰지 않는다). `=`·`+`·`-`·`@`로 시작하는 줄은 시트가 수식으로 읽는다 — 테두리를 `#`로.
+- 통합 모니터 › 지금의 모든 값: `x`·`y`, 칸 딕셔너리(키 `"3,4"`). 칸 하나는 필드 경로 `run:farm.crops[3,4].days`.
 
 ### 2-5. 예제 — SRPG 이동
 
@@ -97,6 +97,7 @@ static void Maps()
 
 public static class Board
 {
+    // AI 고정 맵(인스턴스)일 때. 개발자가 정한 맵이면 game.Entry<그 DB 종류>(id)로 읽는다
     public static MapData MapOf(GameApi game, string id) =>
         game.Session.Instances?.Invoke(id) as MapData ?? throw new InvalidOperationException($"없는 맵 '{id}'입니다.");
     public static char TileAt(MapData map, Cell c) =>      // 맵 밖은 벽
@@ -187,7 +188,7 @@ public class MoveUnit : GameAction
 
 ### 3-4. DB 칸
 
-- 전용 칸 모양은 없다. `BigNumber` 필드는 DB·모니터에 숫자 칸 `m`·`e` 둘로 보이고 값 = m × 10^e(`m 1.5 · e 400`, `m 1500 · e 0` 어느 모양이든).
+- 전용 칸 모양은 없다. `BigNumber` 필드는 DB·통합 모니터에 숫자 칸 `m`·`e` 둘로 보이고 값 = m × 10^e(`m 1.5 · e 400`, `m 1500 · e 0` 어느 모양이든).
 - 1e308 안의 원본 값 → `double` 칸(`1.5e40`). 넘는 원본 값 → `BigNumber` 칸, 또는 글자 칸 + `BigNumber.Parse`. 밸런싱 값·곡선은 double뿐 — 1e308을 넘는 가격은 기준·비율만 밸런싱 값에 두고 `BigNumber.Pow`로 계산한다(3-5).
 - 기본 Block에 없는 개발 명령(×1000)만 `[BindTo]`: `c.Game.Data().Run.cookies *= 1000;`.
 
@@ -289,15 +290,9 @@ y=5(맨 아래 줄)      30   31   32   33
 
 ### 4-5. 놓인 순서 · 빌려 쓰기
 
-- **'놓인 것마다'**(`perElement`, `Modules/Custom-Features.md` 패시브 효과): 가진 쪽 = 요소 하나하나, 결과의 사용자 = 그 조각(자리 Block의 기준 '사용자'가 그 조각의 자리). 같은 목록(같은 `ownerKey`·`ownerPath`)끼리는 **등록 순서가 아니라 목록 순서**로 섞여 발동한다. 여러 목록이면 한 줄로 이어진 순서(첫 목록 전부 → 둘째). 도중에 앞 결과가 뺀 조각은 발동 안 함. 같은 조각 둘은 각자. 끄면 가진 쪽(`run`)마다 한 번 — 사용자가 `run`이라 기준 '사용자'가 목록에 없다.
+- **'놓인 것마다'**(`perElement`, `Modules/Custom-Features.md` 패시브 효과): 가진 쪽 = 요소 하나하나, 결과의 사용자 = 그 조각(자리 Block의 기준 '사용자'가 그 조각의 자리). 발동 차례는 그 문서 2-3. 끄면 가진 쪽(`run`)마다 한 번 — 사용자가 `run`이라 기준 '사용자'가 목록에 없다.
 - 메인 룰이 조각을 직접 차례로 발동하면(카운터) 행동이 칸 번호 순서로 돌며 `Game.TryUse`(4-7).
-- **'빌려 쓰기'**(Blueprint·Brainstorm): 고른 조각의 패시브 효과를 지금 순간으로 한 번 더 낸다.
-  - `matchField`로 찾는다 — 그 패시브 효과의 가진 목록에 그 조각 객체가 있어야 한다. 자기 자신은 뺀다.
-  - 발동(트리거)을 원본 가진 쪽으로 다시 검사한다(순간이 안 맞으면 없음). 꺼진 원본(침묵·레벨 0 이하)은 못 빌린다.
-  - 결과의 사용자 = **원본**(원본 값을 읽고, 빌린 결과의 자리 Block도 원본 자리로 센다).
-  - '필드 바꾸기'는 빌리는 중에 원본 자신의 필드를 바꾸지 않는다(다른 대상은 바꾼다). 코드로 쌓을 때는 `TriggerContext.IsBorrowed`로 거른다.
-  - 고리(서로 빌리기)는 끊는다(이미 빌리는 중인 같은 패시브·원본은 다시 안 빌림).
-  - `holderField`는 빌리는 쪽 기준. 빌린 결과 안에서 또 빌리면 처음 빌린 조각 기준.
+- **'빌려 쓰기'**(Blueprint·Brainstorm): 고른 조각의 패시브 효과를 지금 순간으로 한 번 더 낸다(찾는 법 · 검사 · 고리는 `Modules/Custom-Features.md` 2-7).
 
 ### 4-6. DB Block · 코드
 
@@ -309,7 +304,7 @@ y=5(맨 아래 줄)      30   31   32   33
 
 - '자리로 고르기'는 `대상에게 효과`·`빌려 쓰기`의 `targets`에. '사용자' = 액티브 효과면 쓴 개체, 상태·패시브 효과면 가진 쪽. '앞의 대상'이면 위 Block이 낸 대상마다 센다(아니면 앞 대상을 버린다). 기준이 여럿이면 모아서 한 번씩. 이어서 '조건으로 거르기'·'무작위 n개'로 줄인다.
 - '자리 검사'는 트리거 조건 칸(`조건 충족`, 또는 받기·사용과 `&& AND`)이나 패시브 효과 `modifierWhen`에. `modifierWhen`이면 보정을 읽을 때마다 그 조각으로 검사해 저절로 켜지고 꺼진다. **사용자가 목록에 없으면 `not`을 켜도 거짓이다.**
-- 패시브 효과 칸: `ownerKey`·`ownerPath` · `matchField` · `matchVia`(원본에서 읽기) · `perElement` · `levelField` · `trigger` · `holderField` · `outcomes` · `rules` · `pulse` · `modifiers` · `modifierTarget` · `modifierWhen` · `stacking`. 타임라인에는 "결과: …"(출처 `Passive`)로 목록 순서대로 쌓인다.
+- 패시브 효과의 칸은 `Modules/Custom-Features.md` 3절. 기록에는 "결과: …"(출처 `Passive`)로 목록 순서대로 쌓인다.
 
 | `Placement` 멤버 | 뜻 |
 |---|---|
@@ -380,7 +375,7 @@ protected override void Run()                                     // 턴 끝 행
 - "같은 레인에 혼자면 공격 +3" = `modifiers` + `modifierWhen` '자리 검사'(같은 열에 혼자).
 - 원본에 고정된 특성은 `matchField` `unit` + `matchVia` `traits`로 원본에서 읽는다(조각의 `traits`는 판에서 붙는 것).
 
-**가방**: `ownerPath` `bag`, `matchField` `item`, `perElement`. "맨 아래 줄일 때만" = `trigger` `&& AND`(이벤트 받기 + 조건 충족 '자리 검사'(`run` › `bag`, 6, 맨 아래 줄)). "핸드 맨 오른쪽 카드를 낼 때" = '자리 검사'(이벤트의 개체 `card`, `run` › `hand`, 0, 목록 맨 끝). **세피리아식 제약**(안 맞으면 발동·보정이 **모두** 꺼짐)은 조건을 붙이지 않고 계산 함수가 레벨 0을 쓴다.
+**가방**: `ownerPath` `bag`, `matchField` `item`(원본이 DB › 인스턴스면 `matchVia`도 — `Modules/Gimmicks.md` 1절), `perElement`. "맨 아래 줄일 때만" = `trigger` `&& AND`(이벤트 받기 + 조건 충족 '자리 검사'(`run` › `bag`, 6, 맨 아래 줄)). "핸드 맨 오른쪽 카드를 낼 때" = '자리 검사'(이벤트의 개체 `card`, `run` › `hand`, 0, 목록 맨 끝). **세피리아식 제약**(안 맞으면 발동·보정이 **모두** 꺼짐)은 조건을 붙이지 않고 계산 함수가 레벨 0을 쓴다.
 
 **석판(무늬·회전)**: 원본 `SlateData { List<Cell> pattern; int bonus = 1; bool edgeOnly; }`. 아티팩트 패시브 효과는 가방 자체를 가진 목록으로, `levelField` `level`. 세피리아 ★0은 **레벨 필드 = ★ + 1(꺼지면 0)**로 두어 `byLevel` 첫 칸이 ★0.
 
@@ -400,7 +395,6 @@ public static void Recalculate(GameApi game)    // 배치를 바꾸는 행동(�
 ```
 
 - 돌리기 = `turns = (turns + 1) % 4` 뒤 `Recalculate`. 결과가 판 데이터라 Undo·저장이 따라온다. 새 조각은 계산 전 레벨 0. "돌리면?" 미리 보기는 `Game.Preview`.
-- `stacking`(받는 쪽 하나에 가진 쪽 여럿): 기본 '레벨을 더해 한 번' · '가진 쪽마다 값을 더함' · '가장 높은 레벨 하나만'.
 - 콤보(같은 태그 N개)는 계산 함수가 태그 → 개수 딕셔너리를 판 데이터에 쓰고 그것을 가진 목록으로 삼는다. 여러 칸 조각은 머리 칸만 두고 나머지는 '차지됨' 표시.
 
 **지팡이 칸**: 지팡이마다 `List<Spell> slots`(일반 + 보조). 쏘는 행동이 일반 칸을 왼쪽부터 `Game.TryPay(…, $"wands[{wand.id}].mp", …, forId: piece.spell, user: wand)`(거짓이면 그 시전에서 멈춤)하고 `주문 시전 { wandId, pieceId }`를 쏜다. 패시브 효과 `ownerPath` `wands[].slots`: 주문은 `holderField` `pieceId`(내 칸 차례만), 메아리는 '빌려 쓰기' → 오른쪽(자기 지팡이 줄만), 마나 저장소는 `perElement` 끔(가진 쪽 = 지팡이) + `maxMp` 보정(`Game.Attribute(wand, nameof(Wand.maxMp))`). 실제 메인 룰(주문 해석기)은 `Modules/Gimmicks.md`.

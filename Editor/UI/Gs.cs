@@ -26,17 +26,13 @@ namespace GBible.EditorTools.UI
             Hex("#F59ECF"), // 핑크
         };
 
-        public static readonly string[] PaletteNames = { "코랄", "탠저린", "레몬", "라임", "민트", "틸", "스카이", "페리윙클", "라벤더", "핑크" };
-
         // 포인트 컬러: 핫핑크 rgb(253, 93, 131)
         public static readonly Color Accent = Hex("#FD5D83");
         public static readonly Color Background = Hex("#0E0F11");
-        public static readonly Color Surface = Hex("#16171A");
         public static readonly Color Surface2 = Hex("#1D1E22");
         public static readonly Color Text = Hex("#F2F2F3");
         public static readonly Color Success = Hex("#71D6A3");
         public static readonly Color Danger = Hex("#FB9795");
-        public static readonly Color Warning = Hex("#E8D66B");
 
         static readonly Dictionary<string, StyleSheet> Sheets = new Dictionary<string, StyleSheet>();
 
@@ -47,64 +43,6 @@ namespace GBible.EditorTools.UI
             root.AddToClassList("gs-root");
             // 툴팁은 글 양에 맞춰 커지는 창 안의 상자로(기본 툴팁은 긴 글이 잘린다).
             GsTooltip.Attach(root);
-            if (!root.ClassListContains("gs-dual-host"))
-            {
-                // Alt를 누르고 있는 동안 두 가지 표현이 있는 글자(DB 요약·로그)를 코드 형태로 바꿔 보여 준다.
-                root.AddToClassList("gs-dual-host");
-                root.RegisterCallback<KeyDownEvent>(e => SetShowCode(root, e.altKey), TrickleDown.TrickleDown);
-                root.RegisterCallback<KeyUpEvent>(e => SetShowCode(root, e.altKey), TrickleDown.TrickleDown);
-                root.RegisterCallback<PointerMoveEvent>(e => SetShowCode(root, e.altKey), TrickleDown.TrickleDown);
-                root.RegisterCallback<PointerLeaveEvent>(_ => SetShowCode(root, false));
-            }
-        }
-
-        // ── 두 가지 표현(자연어 / 코드) ─────────────────────────
-        // Dual(자연어, 코드)로 만든 글자는 평소 자연어, Alt를 누르고 있으면 코드로 보인다. 마우스를 올리면 다른 쪽이 툴팁으로.
-        public const char DualSeparator = '\u001F';
-        public static bool ShowCode { get; private set; }
-
-        sealed class DualText
-        {
-            public string Natural;
-            public string Code;
-        }
-
-        public static string Dual(string natural, string code) =>
-            string.IsNullOrEmpty(code) || code == natural ? natural : natural + DualSeparator + code;
-
-        public static void SetText(Label label, string text)
-        {
-            var index = text?.IndexOf(DualSeparator) ?? -1;
-            if (index < 0)
-            {
-                label.text = text;
-                if (label.userData is DualText)
-                {
-                    label.userData = null;
-                    label.RemoveFromClassList("gs-dual");
-                }
-                return;
-            }
-            var dual = new DualText { Natural = text.Substring(0, index), Code = text.Substring(index + 1) };
-            label.userData = dual;
-            label.AddToClassList("gs-dual");
-            Show(label, dual);
-        }
-
-        static void Show(Label label, DualText dual)
-        {
-            label.text = ShowCode ? dual.Code : dual.Natural;
-            label.tooltip = ShowCode ? dual.Natural : dual.Code + "\n(Alt를 누르고 있으면 코드 형태)";
-        }
-
-        static void SetShowCode(VisualElement root, bool on)
-        {
-            if (on == ShowCode) return;
-            ShowCode = on;
-            root.Query<Label>(className: "gs-dual").ForEach(label =>
-            {
-                if (label.userData is DualText dual) Show(label, dual);
-            });
         }
 
         static void AddSheet(VisualElement root, string name)
@@ -128,13 +66,6 @@ namespace GBible.EditorTools.UI
             return null;
         }
 
-        // 같은 문자열은 항상 같은 색을 받는다(분류·태그·시스템 구분).
-        public static Color PaletteFor(string key)
-        {
-            if (string.IsNullOrEmpty(key)) return Palette[0];
-            return Palette[(int)(RandomStreams.Fnv1a64(key) % (ulong)Palette.Length)];
-        }
-
         public static Color WithAlpha(Color color, float alpha) => new Color(color.r, color.g, color.b, alpha);
 
         // 배경 위에 반투명 색을 얹었을 때의 실제 색(그라데이션 가림막 색을 배경과 맞출 때 쓴다).
@@ -147,7 +78,7 @@ namespace GBible.EditorTools.UI
         {
             var label = new Label();
             foreach (var c in classes) label.AddToClassList(c);
-            SetText(label, text);
+            label.text = text;
             return label;
         }
 

@@ -6,7 +6,7 @@ using System.Text;
 
 namespace GBible
 {
-    // 이벤트 타입(class·struct)에 붙인다. DB 창의 이벤트 선택 목록에 표시된다.
+    // 이벤트 타입(class·struct)에 붙인다. 이벤트를 고르는 목록에 보인다.
     [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false)]
     public sealed class GameEventAttribute : Attribute
     {

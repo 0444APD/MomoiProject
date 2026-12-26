@@ -4,29 +4,18 @@ using System.Linq;
 
 namespace GBible
 {
-    // 블록 타입의 표시 정보. 에디터의 "+ 추가" 메뉴에 이 이름·분류로 나타난다. (계약: 모든 블록 타입 필수)
+    // 블록 타입의 표시 정보. 통합 모니터와 검증 오류에 이 이름으로 나타난다. 한 줄 문장은 Describe가 낸다. (계약: 모든 블록 타입 필수)
     [AttributeUsage(AttributeTargets.Class, Inherited = false)]
     public sealed class BlockInfoAttribute : Attribute
     {
         public string DisplayName { get; }
         public string Category { get; set; }
         public string Description { get; set; }
-        // 편집 화면의 한 줄 문장. {필드이름}은 클릭해 바꾸는 단어, 나머지는 고정 글자. 예: "{stat} {value} {op}"
-        public string Sentence { get; set; }
-        // 그룹 블록의 코드식 표시(AND·OR·NOT).
-        public string Keyword { get; set; }
 
         public BlockInfoAttribute(string displayName)
         {
             DisplayName = displayName;
         }
-    }
-
-    // 데이터 줄: Block 칸(조건 등)을 품고 있어도 목록에 줄을 더하고 빼는 것은 개발자가 한다(값 — 가중치 표의 후보 줄).
-    // 줄 안의 Block 칸은 여전히 잠겨 있다(조건 붙이기 · 바꾸기는 AI). 붙이지 않으면 Block 칸을 품은 형식의 목록은 줄 추가 · 삭제도 잠긴다.
-    [AttributeUsage(AttributeTargets.Class)]
-    public sealed class DataRowAttribute : Attribute
-    {
     }
 
     // 편집 화면에 보일 필드 이름. 없으면 필드 이름을 사람이 읽기 쉽게 바꿔 쓴다.
@@ -77,17 +66,6 @@ namespace GBible
         public const string Ability = "ability";
     }
 
-    [AttributeUsage(AttributeTargets.Field)]
-    public sealed class EventFieldRefAttribute : Attribute
-    {
-        public string EventTypeField { get; }
-
-        public EventFieldRefAttribute(string eventTypeField)
-        {
-            EventTypeField = eventTypeField;
-        }
-    }
-
     // ── 조건 블록 계약 ───────────────────────────────────────────
     // Evaluate·Describe·CollectDependencies는 필수. 의존 대상이 없다면 PollInterval을 반드시 선언해야 한다
     // (둘 다 없으면 "조용히 동작하지 않는 조건"이므로 계약 테스트가 실패시킨다).
@@ -101,7 +79,7 @@ namespace GBible
         // 마우스를 올렸을 때 보이는 설명 문장(없으면 Describe).
         public virtual string Explain(INameResolver names) => Describe(names);
 
-        // 자연어 요약(DB·로그 기본 표시). Describe는 코드 형태(Alt를 누르면 보임).
+        // 문장으로 된 요약(통합 모니터·로그에 보인다). Describe는 코드 형태.
         public virtual string Natural(INameResolver names) => Describe(names);
 
         // 시간 기반 조건만 0보다 크게 선언한다(초 단위 확인 주기).

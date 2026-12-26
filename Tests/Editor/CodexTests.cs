@@ -2,10 +2,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using GBible.Data;
-using GBible.EditorTools.UI;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 namespace GBible.Tests
 {
@@ -48,24 +46,6 @@ namespace GBible.Tests
             {
                 UnityEngine.Object.DestroyImmediate(template);
             }
-        }
-
-        sealed class PrefabContext : DataViewContext
-        {
-            public override Type Type => typeof(PrefabData);
-            public override bool CanEdit => false;
-            public override IEnumerable<string> Fields() => new[] { "prefab" };
-            public override VisualElement FieldRow(string path) => new Label(path);
-            public override VisualElement FieldValue(string path) => new Label(path);
-            public override UnityEngine.Object ObjectAt(string path) => null;
-            public override void SetObject(string path, UnityEngine.Object value) { }
-        }
-
-        [Test]
-        public void 프리팹_항목의_기본_배치에는_컴포넌트_블록이_들어간다()
-        {
-            var layout = DataLayouts.Default(typeof(PrefabData), new PrefabContext());
-            Assert.IsTrue(layout.blocks.Any(b => b.block == PrefabComponentsBlock.Id));
         }
     }
 }

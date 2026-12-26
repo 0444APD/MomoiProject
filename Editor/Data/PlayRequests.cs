@@ -7,6 +7,7 @@ using GBible.Data;
 using UnityEditor;
 using UnityEditor.Media;
 using UnityEditor.SceneManagement;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -17,18 +18,21 @@ namespace GBible.EditorTools
     //     scene <경로>            플레이할 씬(비우면 테스트 씬 Assets/MomoiProject/Scenes/Test.unity, 없으면 지금 씬)
     //     scenario <이름>         테스트 상황 불러오기(TestScenarios)
     //     wait <초>               기다리기(실제 초)
-    //     command <이름|DB ID>    테스트 명령(DB › 개발 명령의 ID·버튼 이름, 모니터 명령 이름)
+    //     command <이름|DB ID>    테스트 명령(DB › 개발 명령의 ID·버튼 이름, 코드로 등록한 명령의 이름)
     //     open <화면 ID> [값]     화면 열기 · close <화면 ID> · back(뒤로 = Esc)
     //     click <화면 ID>/<요소 이름>[@n]   요소 누르기(n번째 같은 이름 — 0부터). Button은 '제출', 그 밖은 클릭 이벤트
     //     speed <배속>            게임 속도
     //     capture <이름> [배]     게임 화면을 Logs/MomoiProject/Captures/<이름>.png 로(게임 뷰 크기. 배 = 2~4면 UI를 그 배수 해상도로 다시 그려 찍는다 — 얇은 선·작은 글을 볼 때, 월드 장면은 빠짐)
+    //                             찍을 때마다 열린 화면을 재서 결과 끝에 'UI 점검'으로 적는다(UiCheck — 잰 것 · 읽을 문서 · 대전제 물음)
     //     screens                 열린 화면 목록을 결과에 적기
-    //     menu <메뉴 경로>         에디터 메뉴 누르기(예: menu MomoiProject/DB — 찍을 창을 연다)
-    //     capturewindow <이름> <창 제목>   에디터 창(DB · 모니터 · 프로젝트 도구 창)을 Captures/<이름>.png 로(창이 그린 그대로 — EditorWindowShots)
+    //     measure [초]            그동안의 화면 한 장마다 걸린 시간 · 새로 잡은 메모리(기본 3초 — 느려지는지 앞뒤로 견준다)
+    //     task <이름> [값]         에디터의 일 하나(EditorTasks — 예: task 씬 모니터 — 찍을 창을 연다)
+    //     menu <메뉴 경로>         Unity 메뉴 누르기(예: menu Window/General/Console)
+    //     capturewindow <이름> <창 제목>   에디터 창(DB · 통합 모니터 · 프로젝트 도구 창)을 Captures/<이름>.png 로(창이 그린 그대로 — EditorWindowShots)
     //     clickwindow <창 제목>/<요소>[@n]  에디터 창의 요소 누르기(요소 = 이름, 없으면 버튼 · 이름표의 글)
     //     setwindow <창 제목>/<칸> = <값>    에디터 창의 칸에 값 넣기(칸 = 이름 또는 칸 이름표, 값 = 글 · on · off · 숫자)
     //     net test [지연] [봇 수]  멀티 시험 모드(GameNet.StartTestMode — 이 화면이 같은 프로그램 안 서버의 클라이언트가 된다, 지연 기본 0.1초 · 봇 기본 0) · net off(혼자 하기로)
-    //     testpanel off|on        테스트 씬의 패널을 숨기기·보이기(찍을 때 HUD를 가리지 않게 — 기본은 숨김)
+    //     press · hold · release · point · tap · drag · scroll · stick · type · see · until · pilot · stay   게임을 직접 조작하고 읽기(PlayActs)
     //     record <이름> [초] [fps]  지금부터 게임 화면을 녹화해 Captures/<이름>.mp4(기본 2초 · 30fps, 너비 1280까지) — 다음 단계는 녹화와 함께 돈다.
     //                             AI가 볼 수 있게 고르게 뽑은 칸 16개를 한 장으로 Captures/<이름>-frames.png(왼쪽 위부터, 시각은 결과에). 녹화 중 다음 record는 끝날 때까지 기다린다
     //   에디터가 1초마다 보고: 먼저 새로 읽고(방금 쓴 코드·UXML·USS — 새로 읽을 때 난 오류와 XML로 읽히지 않는 UXML은 결과 첫머리에),
@@ -45,14 +49,14 @@ namespace GBible.EditorTools
 #if UNITY_6000_7_OR_NEWER
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 #endif
-    public static class PlayRequests
+    public static partial class PlayRequests
     {
         public const string RequestPath = "Logs/MomoiProject/Play.request";
         public const string ResultPath = "Logs/MomoiProject/PlayResults.txt";
         public const string CaptureFolder = "Logs/MomoiProject/Captures";
         const string TestScenePath = "Assets/MomoiProject/Scenes/Test.unity";
 
-        const string StateKey = "MomoiProject.Play.State";        // "" · "starting" · "running" · "stopping"
+        const string StateKey = "MomoiProject.Play.State";        // "" · "starting" · "running" · "staying"(얼린 채 다음 요청을 기다림) · "stopping"
         const string StepsKey = "MomoiProject.Play.Steps";
         const string IndexKey = "MomoiProject.Play.Index";
         const string LogKey = "MomoiProject.Play.Log";
@@ -108,6 +112,9 @@ namespace GBible.EditorTools
                     break;
                 case "running":
                     if (EditorApplication.isPlaying) Step();
+                    break;
+                case "staying":
+                    Staying();
                     break;
             }
         }
@@ -192,7 +199,7 @@ namespace GBible.EditorTools
             var pending = EditorDatabase.Staging.HasChanges ? EditorDatabase.Staging.Changes().Count : 0;
             var imports = SessionState.GetString(ImportKey, "");
             SessionState.SetString(LogKey, $"씬: {(string.IsNullOrEmpty(scene) ? current : scene)}\n" +
-                (pending > 0 ? $"DB '적용 전' 변경 {pending}건 — 이 플레이에는 반영되지 않았습니다(개발자가 DB 창에서 Ctrl+S로 적용).\n" : "") +
+                (pending > 0 ? $"DB '적용 전' 변경 {pending}건 — 이 플레이에는 반영되지 않았습니다(task DB 변경 저장으로 적용).\n" : "") +
                 (imports.Length > 0 ? "새로 읽을 때 오류(이 파일은 예전 모습 그대로 — 고친 뒤 다시 요청):\n" + imports + "\n" : ""));
             SessionState.SetString(StartedKey, EditorApplication.timeSinceStartup.ToString(System.Globalization.CultureInfo.InvariantCulture));
             State = "starting";
@@ -207,26 +214,29 @@ namespace GBible.EditorTools
                     State = "running";
                     _nextStep = EditorApplication.timeSinceStartup + StartDelay;
                     HookLog();
+                    UiCheck.Clear();
                     // 개발자가 다른 창을 보고 있어도 게임이 돌게(Run In Background가 꺼져 있으면 Unity 창이 포커스를 잃은 동안 게임이 멈춰 화면이 그려지지 않는다 — 이 플레이에서만).
                     SessionState.SetBool(BackgroundKey, Application.runInBackground);
                     Application.runInBackground = true;
                     FocusGameView();
-                    TestScene.Hidden = true;   // 찍은 그림을 가리지 않게(요청에서 'testpanel on'으로 다시)
                     break;
                 case PlayModeStateChange.ExitingPlayMode:
+                    _act = null;
+                    PlayHands.Current.End();
                     if (_grabber != null) _grabber.Stop();   // 녹화 중이면 지금까지로 굽는다
+                    if (_frames.Valid) _frames.Dispose();
+                    if (_garbage.Valid) _garbage.Dispose();
                     if (_uiCapture != null) FinishUiCapture(force: true);   // 크게 찍던 중이면 화면 설정을 되돌린다
                     break;
-                case PlayModeStateChange.EnteredEditMode when State == "running" || State == "stopping":
+                case PlayModeStateChange.EnteredEditMode when State == "running" || State == "staying" || State == "stopping":
                     UnhookLog();
                     Application.runInBackground = SessionState.GetBool(BackgroundKey, Application.runInBackground);
-                    TestScene.Hidden = false;
                     var back = SessionState.GetString(ReturnKey, "");
                     if (!string.IsNullOrEmpty(back) && File.Exists(back)) EditorSceneManager.OpenScene(back, OpenSceneMode.Single);
                     var log = SessionState.GetString(LogKey, "");
                     var failed = log.Contains("✗ ");
                     _windowShot = null;
-                    if (State == "running")
+                    if (State != "stopping")
                     {
                         // 단계를 다 돌기 전에 바깥에서 멈췄다(개발자가 멈춤 · 멈춤 요청).
                         var total = SessionState.GetString(StepsKey, "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).Length;
@@ -251,12 +261,23 @@ namespace GBible.EditorTools
                 _windowShot = null;
                 Append("   → " + EditorWindowShots.Capture(window, path));
             }
+            if (_frames.Valid) Append("   → " + Measured());
+            if (_act != null) { Advance(); return; }
             var steps = SessionState.GetString(StepsKey, "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
             var index = SessionState.GetInt(IndexKey, 0);
             if (index < steps.Length && steps[index].StartsWith("record", StringComparison.Ordinal) && _grabber != null) return;   // 앞 녹화가 끝날 때까지
+            if (index < steps.Length && (steps[index] == "stay" || steps[index].StartsWith("stay ", StringComparison.Ordinal)))
+            {
+                if (_grabber != null) return;
+                SessionState.SetInt(IndexKey, index + 1);
+                Stay(Seconds(steps[index].Substring(4), StayDefault));
+                return;
+            }
             if (index >= steps.Length)
             {
                 if (_grabber != null) return;   // 녹화가 끝난 뒤에 멈춘다
+                var check = UiCheck.Report();
+                if (check.Length > 0) Append(check.TrimEnd('\n'));
                 State = "stopping";
                 EditorApplication.ExitPlaymode();
                 return;
@@ -267,6 +288,13 @@ namespace GBible.EditorTools
             string result;
             try { result = Run(line, ref wait); }
             catch (Exception e) { result = "✗ " + (e.InnerException ?? e).Message; }
+            if (_act != null)
+            {
+                _actHead = $"{index + 1}. {line}";
+                _actResult = "";
+                _actFrame = -1;
+                return;
+            }
             Append($"{index + 1}. {line} — {result}");
             _nextStep = EditorApplication.timeSinceStartup + wait;
         }
@@ -277,6 +305,7 @@ namespace GBible.EditorTools
             var verb = space < 0 ? line : line.Substring(0, space);
             var arg = space < 0 ? "" : line.Substring(space + 1).Trim();
             var session = GBibleRuntime.Session;
+            if (Act(verb, arg, out var acted)) return acted;
             switch (verb)
             {
                 case "wait":
@@ -307,14 +336,19 @@ namespace GBible.EditorTools
                     return Capture(arg);
                 case "record":
                     return Record(arg);
-                case "testpanel":
-                    TestScene.Hidden = arg != "on";
-                    return TestScene.Hidden ? "테스트 패널 숨김" : "테스트 패널 보임";
                 case "screens":
                     return "열린 화면: " + string.Join(", ", GameScreens.All.Select(s => s.Id));
+                case "measure":
+                    wait = Math.Max(0.5, double.TryParse(arg, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var span) ? span : 3);
+                    _frames = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "Main Thread", 8192);
+                    _garbage = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame", 8192);
+                    return "재는 중";
                 case "menu":
                     wait = Math.Max(wait, 0.5);
                     return EditorApplication.ExecuteMenuItem(arg) ? "누름" : "✗ 없는 메뉴";
+                case "task":
+                    wait = Math.Max(wait, 0.5);
+                    return EditorTasks.Run(arg);
                 case "capturewindow":
                     wait = Math.Max(wait, 0.7);
                     return CaptureWindow(arg);
@@ -326,7 +360,7 @@ namespace GBible.EditorTools
                     wait = Math.Max(wait, 1.0);   // 서버 · 클라이언트 세션이 서고 처음 모습을 받을 때까지
                     return Net(arg);
                 default:
-                    return "✗ 모르는 단계(scene·scenario·wait·command·open·close·back·click·speed·capture·record·screens·testpanel·net·menu·capturewindow·clickwindow·setwindow)";
+                    return "✗ 모르는 단계(scene·scenario·wait·command·open·close·back·click·speed·capture·record·measure·screens·press·hold·release·point·tap·drag·scroll·stick·type·see·until·pilot·stay·net·task·menu·capturewindow·clickwindow·setwindow)";
             }
         }
 
@@ -348,13 +382,26 @@ namespace GBible.EditorTools
             return GameNet.IsTestMode ? $"시험 모드(지연 {latency.ToString(culture)}초 · 봇 {bots})" : "✗ 시험 모드를 켜지 못함";
         }
 
+        static ProfilerRecorder _frames, _garbage;
+
+        // 잰 것을 한 줄로. 에디터에서 잰 것이라 빌드보다 느리다 — 앞뒤를 견주는 데만 쓴다.
+        static string Measured()
+        {
+            var times = _frames.ToArray().Select(f => f.Value / 1e6).Where(ms => ms > 0).OrderBy(ms => ms).ToList();
+            var garbage = _garbage.Valid ? _garbage.ToArray().Select(f => f.Value / 1024.0).DefaultIfEmpty(0).Average() : 0;
+            _frames.Dispose();
+            _garbage.Dispose();
+            if (times.Count == 0) return "✗ 잰 화면이 없습니다";
+            return $"{times.Count}장 · 한 장에 평균 {times.Average():0.0}ms · 가장 느린 5%는 {times[(int)(times.Count * 0.95)]:0.0}ms 이상 · 가장 느린 한 장 {times[times.Count - 1]:0.0}ms · 새로 잡은 메모리 한 장에 {garbage:0.0}KB";
+        }
+
         static string Command(GameSession session, string arg)
         {
             if (session == null) return "✗ 세션이 아직 없습니다";
             var name = arg;
             if (EditorDatabase.Instance.FindById(arg) is DebugCommandData data) name = data.ButtonName;
             var command = session.Debug.All.FirstOrDefault(c => c.Name == name || $"{c.Group}/{c.Name}" == name);
-            if (command == null) return "✗ 없는 명령";
+            if (command == null) return HubCalls.Do(arg);
             command.Execute();
             return "돌림";
         }
@@ -455,6 +502,8 @@ namespace GBible.EditorTools
             var path = $"{CaptureFolder}/{name}.png";
             if (File.Exists(path)) File.Delete(path);
             FocusGameView();
+            try { UiCheck.Look(); }
+            catch (Exception e) { Append("   UI 점검을 하지 못했습니다: " + e.Message); }
             if (scale > 1 && StartUiCapture(path, scale)) return $"찍음 → {path} (UI를 {scale}배 해상도로 다시 그림 — 월드 장면은 빠짐)";
             ScreenCapture.CaptureScreenshot(path);
             return "찍음 → " + path;
@@ -705,7 +754,7 @@ namespace GBible.EditorTools
             SessionState.SetString(LogKey, log + text + "\n");
         }
 
-        static void Finish(string status, string log)
+        static void WriteResult(string status, string log)
         {
             try
             {
@@ -717,6 +766,11 @@ namespace GBible.EditorTools
             {
                 Debug.LogWarning("[MomoiProject] 플레이 결과를 쓰지 못했습니다: " + e.Message);
             }
+        }
+
+        static void Finish(string status, string log)
+        {
+            WriteResult(status, log);
             State = "";
             SessionState.EraseString(StepsKey);
             SessionState.EraseString(LogKey);

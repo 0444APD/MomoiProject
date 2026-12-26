@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace GBible.Tests
 {
-    // [ShowIf] 판정(ShowIfRules)·값 칸 목록(ValueChoices)·가중치 표 검증.
+    // [ShowIf] 판정(ShowIfRules)·가중치 표 검증.
     public class ShowIfRuleTests
     {
         readonly List<Object> _created = new List<Object>();
@@ -60,16 +60,6 @@ namespace GBible.Tests
         {
             Assert.IsTrue(ShowIfRules.IsSwitch(typeof(WeightTableEntry).GetField(nameof(WeightTableEntry.weightBalance))));
             Assert.IsFalse(ShowIfRules.IsSwitch(typeof(WeightTableEntry).GetField(nameof(WeightTableEntry.weight))));
-        }
-
-        [Test]
-        public void enum_목록은_보이는_이름으로_값은_enum으로()
-        {
-            var choices = ValueChoices.For(null, typeof(CurveKind));
-            var none = choices.First(c => Equals(c.Value, CurveKind.None));
-            Assert.AreEqual("없음(고정)", none.Label);
-            Assert.AreEqual("없음(고정)", ValueChoices.Display(null, CurveKind.None));
-            Assert.AreEqual("없음(고정)", ValueChoices.EnumLabel(typeof(CurveKind), nameof(CurveKind.None)));
         }
 
         [Test]

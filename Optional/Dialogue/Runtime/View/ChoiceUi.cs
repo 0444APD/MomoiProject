@@ -130,10 +130,10 @@ namespace GBible.Dialogue
 
         public static string LockText(StoryChoice choice)
         {
-            if (choice.Lock != ChoiceLock.Cost || choice.Option.costs == null || choice.Option.costs.Count == 0) return ScreenUi.Text("momoi.dialogue.locked", "잠김");
+            if (choice.Lock != ChoiceLock.Cost || choice.Option.costs == null || choice.Option.costs.Count == 0) return Texts.GetOr("momoi.dialogue.locked", "잠김");
             var parts = new List<string>();
             foreach (var cost in choice.Option.costs)
-                parts.Add(ScreenUi.Text("momoi.dialogue.cost", "{value} {amount} 필요", ("value", Texts.NameOf(cost.value)), ("amount", cost.amount)));
+                parts.Add(Texts.GetOr("momoi.dialogue.cost", "{value} {amount} 필요", ("value", Texts.NameOf(cost.value)), ("amount", cost.amount)));
             return string.Join(" · ", parts);
         }
 

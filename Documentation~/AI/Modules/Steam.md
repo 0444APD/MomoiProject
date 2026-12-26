@@ -15,10 +15,10 @@
    "com.rlabrecque.steamworks.net": "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.164.1"
    ```
    Unity가 열 때 받는다. 프로젝트 폴더의 `steam_appid.txt`가 없으면 패키지의 에디터 코드와 GBible이 만든다(DB › Steam의 App ID, 없으면 480).
-2. **켜기**(명세서에 켠 것만): AI는 `ProjectSettings/MomoiProject/Features.json`의 `enabled`에 `steam`을 더한다. 개발자는 `MomoiProject → DB` 사이드바 "Steam" 그룹의 **기능 활성화**를 누른다.
+2. **켜기**(명세서에 켠 것만): AI는 `ProjectSettings/MomoiProject/Features.json`의 `enabled`에 `steam`을 더한다. (`Modules/Setup.md` 9절)
    - 다시 컴파일할 때 스크립팅 심볼 `GBIBLE_STEAM`과 asmdef 참조(Client·Editor에 `GBible.Steam`)가 저절로 맞춰진다.
    - 어셈블리 `GBible.Steam`은 심볼 `GBIBLE_STEAMWORKS`도 있어야 컴파일된다. 이 심볼은 패키지가 있으면 저절로 생긴다. Steamworks.NET이 없으면 이 기능의 코드는 컴파일되지 않는다.
-3. **DB › Steam**(그룹 개발)은 하나만 두는 설정이다. 기능이 컴파일되면 에디터가 기본값(App ID 480)으로 저절로 만든다. 여럿이면 첫 항목만 쓴다. 항목이 없으면 게임 시작 때 경고 하나를 남기고 Steam을 켜지 않는다.
+3. **DB › Steam**은 하나만 두는 설정이다. 기능이 컴파일되면 에디터가 기본값(App ID 480)으로 저절로 만든다. 여럿이면 첫 항목만 쓴다. 항목이 없으면 게임 시작 때 경고 하나를 남기고 Steam을 켜지 않는다.
 4. 에디터·개발 빌드는 Steam 클라이언트를 켜 둔 채 실행한다. 게임이 그 계정으로 App ID에 붙는다.
 
 빌드 대상이 PC(Windows·macOS·Linux)가 아니면 Steamworks.NET이 꺼지고(`DISABLESTEAMWORKS`) `GameSteam`은 아무것도 하지 않는다.
@@ -59,7 +59,7 @@
 
 | 칸 | 기본 | 뜻 |
 |---|---|---|
-| `appId` App ID | 480 | 고쳐 저장하면(DB Ctrl+S 포함) `steam_appid.txt`도 같이 고친다. 개발 빌드는 빌드에 든 이 값으로 붙는다. |
+| `appId` App ID | 480 | 고치면 `steam_appid.txt`도 같이 고친다. 개발 빌드는 빌드에 든 이 값으로 붙는다. |
 | `restartThroughSteam` | 켬 | Steam 밖에서 켜면 Steam으로 다시 시작. 출시 빌드만, 480이면 하지 않음. |
 | `pauseOnOverlay` | 켬 | 오버레이가 열리면 일시정지. |
 | `languageFromSteam` | 켬 | 처음 실행 언어는 Steam 언어. |
@@ -69,7 +69,7 @@
 
 - 검증 오류: App ID 0, 같은 도전과제를 두 번 적음, 도전과제를 고르지 않은 줄, 로그를 고르지 않은 줄, Steam 통계 이름이 빈 줄, 같은 Steam 통계에 로그 둘.
 - 검증 경고: App ID 480인데 '다시 시작'이 켜짐(출시 전에 실제 App ID로 — 빌드는 막지 않는다).
-- 모니터 › 명령 탭(개발 빌드): **Steam › Steam 통계·도전과제 모두 지우기**. 이 계정의 이 앱 Steam 쪽만 지운다. GBible 쪽은 모니터 › 도전과제의 초기화로.
+- 통합 모니터 › 명령(개발 빌드): **Steam › Steam 통계·도전과제 모두 지우기**. 이 계정의 이 앱 Steam 쪽만 지운다. GBible 쪽은 통합 모니터의 `도전과제 처음으로`로.
 
 ## 5. 코드 — `GameSteam`
 
@@ -98,7 +98,7 @@
 ### 6-2. 도전과제 · 통계 잇기
 
 - Steamworks의 API Name을 도전과제 ID와 같게 만들면 표에 적을 것이 없다. 이미 다른 이름이면 (`firstWin` · `ACH_WIN_ONE_GAME`)을 `achievementNames`에 적는다.
-- 달성 시험: 모니터 › 도전과제의 강제 달성 → Steam 오버레이 알림. 다시 시험하려면 명령 탭의 "모두 지우기" + GBible 도전과제 초기화.
+- 달성 시험: 통합 모니터의 `도전과제 달성` → Steam 오버레이 알림. 다시 시험하려면 통합 모니터 › 명령의 "모두 지우기" + GBible 도전과제 초기화.
 - 통계: 로그 `kills`(합계)를 `TOTAL_KILLS`(INT)에 — 표에 (`kills` · `TOTAL_KILLS` · 정수 켬). 2초 안에 올라간다. Steamworks 도전과제를 "통계가 100 이상이면 달성"으로 두면 진행도 막대가 보인다.
 
 ### 6-3. 리치 프레즌스
@@ -130,11 +130,11 @@ GBible의 저장은 `Application.persistentDataPath/MomoiProject/` 아래 파일
 | 하위 폴더 | `<회사 이름>/<제품 이름>/MomoiProject`(Player Settings의 Company Name·Product Name) |
 | 패턴 | `*.json` |
 | 하위 폴더까지 | 예(`slots/<이름>/…`도) |
-| 제외 | `settings.json`(설정은 기기마다 하나) |
+| 제외 | `settings.json`(설정은 기기마다 하나) · 친구 방이 있으면 `server/matches` · `ghosts`(그 컴퓨터의 매치 기록) |
 
 3. macOS·Linux도 내면 루트 재정의를 더한다(macOS `MacAppSupport` + `<회사>/<제품>/MomoiProject`, Linux `LinuxXdgDataHome` …). Unity의 `persistentDataPath`가 가리키는 자리와 맞춘다.
 
-게임이 켜지기 전에 Steam이 내려 주고 끈 뒤에 올리므로 게임 코드는 그대로다. 두 컴퓨터에서 같은 슬롯을 따로 진행하면 Steam이 충돌 창을 띄운다. 멀티의 진행은 서버 것이라 Steam Cloud와 상관없다.
+게임이 켜지기 전에 Steam이 내려 주고 끈 뒤에 올리므로 게임 코드는 그대로다. 두 컴퓨터에서 같은 슬롯을 따로 진행하면 Steam이 충돌 창을 띄운다. 멀티의 진행은 서버가 가진다. 친구 방은 방장의 컴퓨터가 서버라 참가자의 값(`server/accounts`)도 방장의 Steam Cloud로 올라가고, 방장이 컴퓨터를 바꿔도 이어진다.
 
 ## 7. 주의할 점
 
@@ -146,6 +146,6 @@ GBible의 저장은 `Application.persistentDataPath/MomoiProject/` 아래 파일
 | 도전과제 "달성하지 못했습니다" | Steamworks에 그 API Name이 없거나 아직 게시(Publish)하지 않았다. |
 | 통계 "올리지 못했습니다" | 통계 이름이 없거나 형식(INT/FLOAT)이 '정수' 칸과 다르다. |
 | exe를 바로 켰더니 꺼졌다가 Steam으로 다시 켜짐 | 출시 빌드의 '다시 시작'이 정상으로 도는 것. 필요 없으면 `restartThroughSteam`을 끈다. |
-| 오버레이를 닫았는데 게임이 안 움직임 | 다른 이유의 일시정지가 남아 있다. `GameTime.IsPaused`·모니터로 이유를 본다. |
+| 오버레이를 닫았는데 게임이 안 움직임 | 다른 이유의 일시정지가 남아 있다. `GameTime.IsPaused`·통합 모니터로 이유를 본다. |
 | 컴퓨터를 바꿨더니 설정(해상도)이 초기화 | 의도한 것(Auto-Cloud 제외에 `settings.json`). 따라다니게 하려면 제외에서 뺀다. |
 | Steam 통계가 Undo로 줄어든 값이 됨 | Steam은 되돌리지 않는다. 줄면 안 되는 통계는 로그를 '최고치'로 두거나 Steamworks에서 증가만 허용한다. |

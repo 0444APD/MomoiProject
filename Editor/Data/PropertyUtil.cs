@@ -73,10 +73,6 @@ namespace GBible.EditorTools
             return declared;
         }
 
-        public static bool IsManagedReferenceList(FieldInfo field) =>
-            field != null && field.IsDefined(typeof(SerializeReference), true) &&
-            (field.FieldType.IsArray || (field.FieldType.IsGenericType && field.FieldType.GetGenericTypeDefinition() == typeof(List<>)));
-
         // 직계 자식 속성들(보이는 것만).
         public static IEnumerable<SerializedProperty> Children(SerializedProperty property)
         {
@@ -103,8 +99,6 @@ namespace GBible.EditorTools
             while (iterator.NextVisible(false));
         }
 
-        public static string Nicify(string name) => ObjectNames.NicifyVariableName(name);
-
         public static string FormatNumber(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
         // 표시용 요약 문자열.
@@ -121,16 +115,6 @@ namespace GBible.EditorTools
                     return property.enumValueIndex >= 0 && property.enumValueIndex < names.Length ? names[property.enumValueIndex] : "?";
                 case SerializedPropertyType.ObjectReference: return property.objectReferenceValue != null ? property.objectReferenceValue.name : "";
                 case SerializedPropertyType.Color: return "#" + ColorUtility.ToHtmlStringRGBA(property.colorValue);
-                case SerializedPropertyType.ManagedReference:
-                    // 조건식은 자연어(기본) / 코드(Alt) 두 가지로.
-                    switch (property.managedReferenceValue)
-                    {
-                        case null: return "";
-                        case Condition condition: return GBible.EditorTools.UI.Gs.Dual(condition.Natural(EditorDatabase.Instance), condition.Describe(EditorDatabase.Instance));
-                        case ValueFilter filter: return GBible.EditorTools.UI.Gs.Dual(filter.Natural(), filter.Describe());
-                        case Reward reward: return reward.Describe(EditorDatabase.Instance);
-                        default: return BlockTypes.DisplayName(property.managedReferenceValue.GetType());
-                    }
             }
             if (property.isArray && property.propertyType == SerializedPropertyType.Generic) return $"{property.arraySize}개";
             return property.hasVisibleChildren ? "…" : property.type;
@@ -141,7 +125,5 @@ namespace GBible.EditorTools
             try { return property.boxedValue; }
             catch { return null; }
         }
-
-        public static IList AsList(object value) => value as IList;
     }
 }

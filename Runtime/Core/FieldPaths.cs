@@ -32,7 +32,7 @@ namespace GBible
             public bool IsCollection => ElementType != null;
         }
 
-        // 타입의 하위 항목(탐색기의 폴더 내용).
+        // 타입의 하위 항목.
         public static IReadOnlyList<Member> MembersOf(Type type)
         {
             var result = new List<Member>();
@@ -618,69 +618,7 @@ namespace GBible
         }
     }
 
-    // ── 편집기 표시용 어트리뷰트 ──────────────────────────────────
-
-    // 필드 경로 문자열. 편집기는 폴더형 탐색기로 고르게 한다. 뿌리 타입은 같은 객체(또는 위쪽 객체)의 [FieldPathRoot] 필드로 정해진다.
-    [AttributeUsage(AttributeTargets.Field)]
-    public sealed class FieldPathAttribute : Attribute
-    {
-        // 비어 있을 때의 뜻(예: "값 전체"). 없으면 비어 있는 칸은 '필드 선택'으로 보인다.
-        public string EmptyLabel { get; set; }
-        // 뿌리로 삼을 같은 객체의 칸 이름. 비우면 위쪽에서 처음 만나는 뿌리 칸. 트리거 칸이면 그 트리거가 받는 이벤트(패시브 효과의 '가진 쪽 필드').
-        public string Root { get; set; }
-    }
-
-    // 이 필드(컬렉션 경로)의 안쪽 조건은 컬렉션 요소를 뿌리로 삼는다(목록 항목 검사).
-    [AttributeUsage(AttributeTargets.Field)]
-    public sealed class FieldPathScopeAttribute : Attribute
-    {
-    }
-
-    // 필드 경로의 뿌리를 정하는 필드. Kind: 이벤트 타입 이름 / 플레이어 데이터.
-    public enum FieldPathRootKind
-    {
-        EventType,
-        PlayerDataKey,
-    }
-
-    [AttributeUsage(AttributeTargets.Field)]
-    public sealed class FieldPathRootAttribute : Attribute
-    {
-        public FieldPathRootKind Kind { get; }
-
-        public FieldPathRootAttribute(FieldPathRootKind kind)
-        {
-            Kind = kind;
-        }
-    }
-
-    // 비교 선택: 경로 끝 타입에 맞는 비교만 보여 준다.
-    [AttributeUsage(AttributeTargets.Field)]
-    public sealed class FieldOpRefAttribute : Attribute
-    {
-        public string PathField { get; }
-
-        public FieldOpRefAttribute(string pathField)
-        {
-            PathField = pathField;
-        }
-    }
-
-    // 비교 값: 경로 끝이 enum·참거짓·ID 참조면 목록으로 고르게 한다.
-    [AttributeUsage(AttributeTargets.Field)]
-    public sealed class FieldValueRefAttribute : Attribute
-    {
-        public string PathField { get; }
-        public string OpField { get; }
-
-        public FieldValueRefAttribute(string pathField, string opField)
-        {
-            PathField = pathField;
-            OpField = opField;
-        }
-    }
-
-    // 플레이어 데이터 ID. 편집기는 데이터베이스의 플레이어 데이터 목록을 띄운다.
+    // 플레이어 데이터 ID. 통합 모니터에서 플레이어 데이터 목록 가운데 고른다.
     [AttributeUsage(AttributeTargets.Field)]
     public sealed class PlayerDataRefAttribute : Attribute
     {

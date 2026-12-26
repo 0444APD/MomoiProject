@@ -1,15 +1,14 @@
 # 화면(UI Toolkit) — 화면 시스템
 
-HUD · 메뉴 · 팝업 · 상점 · 타이틀처럼 UI Toolkit으로 만드는 화면의 **기술**을 다룬다: DB › 화면 · 열기 · 닫기 · 층 · binding-path · 화면 코드(`GameScreen`) · 입력 → 행동 · 목록 칸 · 기본 화면.
-화면의 디자인 · 움직임과 UI 키트는 `Modules/UI-Design.md`가 가진다(화면을 만들면 그 문서도 읽는다 — 순서는 2-2, 문법은 3절). 씬에 놓이는 오브젝트 · 연출 대기열 · 씬 흐름은 `Modules/View-Scenes.md`.
+HUD · 메뉴 · 팝업 · 상점 · 타이틀처럼 UI Toolkit으로 만드는 화면의 **기술**을 다룬다: DB › 화면 · 열기 · 닫기 · 층 · binding-path · 화면 코드(`GameScreen`) · 입력 → 행동 · 목록 칸 · 공통 화면이 잇는 곳.
+화면의 디자인 · 움직임과 UI 키트는 `Modules/UI-Design.md`가 가진다(화면을 만들면 그 문서부터 읽는다 — 문법과 키트는 그 0절의 표가 가리킨다). 씬에 놓이는 오브젝트 · 연출 대기열 · 씬 흐름은 `Modules/View-Scenes.md`.
 
 ## 1. 핵심 규칙
 
 - [필수] 화면이 가격 같은 규칙 값을 행동 필드에 넣지 않는다(`new BuyCard { source, price = … }` 금지). 행동은 무엇을 할지만 받고 값은 규칙이 원본 · 밸런싱 값에서 읽는다. 화면은 같은 값을 읽어 보이기만 한다(10-2).
-- 토글 · 슬라이더의 binding-path는 값을 **보이기만** 한다. 플레이어가 바꾼 값은 `RegisterValueChangedCallback`에서 행동으로 보낸다. 설정(기기마다의 값)은 플레이어 데이터가 아니라 `GameSettings.Set`이다(기본 설정 화면이 한다).
+- 토글 · 슬라이더의 binding-path는 값을 **보이기만** 한다. 플레이어가 바꾼 값은 `RegisterValueChangedCallback`에서 행동으로 보낸다. 설정(기기마다의 값)은 플레이어 데이터가 아니라 `GameSettings.Set`이다.
 - [필수] DB › 화면 설정 칸을 AI가 바꿀 때는 새로 만들지 않고 `EditorDatabase.Staging.Work(항목)`으로 작업본을 받아 그 칸만 바꾼다(2-3).
-- [필수] 라이브러리 `Resources/MomoiProject/Screens.uss`는 고치지 않는다. 바꿀 것은 테마 USS에서 덮는다.
-- 고르기 창 · 확인 · 설정 · 세이브 슬롯 · 일시정지 · 알림은 기본 화면(8절)을 쓰고 새로 만들지 않는다.
+- [필수] 라이브러리 `Resources/MomoiProject/Screens.uss`는 고치지 않는다. 뒷배경과 움직임만 들어 있다. 바꿀 것은 테마 USS에서 덮는다.
 - 화면은 "UXML · USS 파일 + DB 항목 + 화면 코드"로 끝나고 인스펙터에서 연결할 것이 없다. 그림 · 소리 같은 에셋만 사람이 넣는다. 프로젝트에 UGUI(`UnityEngine.UI`)를 들이지 않는다.
 - 화면 코드에 `try`/`catch`나 `Busy` 검사를 쓰지 않는다. `OnClick` · `GameScreens.Do`가 한다(6절).
 
@@ -17,12 +16,12 @@ HUD · 메뉴 · 팝업 · 상점 · 타이틀처럼 UI Toolkit으로 만드는 
 
 화면 하나 = UXML(모양) + DB › 화면 항목(층 · 뒷배경 · 뒤로로 닫기 · 열 씬 …) + 필요하면 화면 코드(`[BindTo(GameIds.Screen.X)] class X : GameScreen`). 코드 없는 화면은 그대로 열린다(`PlainScreen`).
 
-1. `Assets/MomoiProject/UI/Screens/<이름>.uxml`, 목록이 있으면 `Assets/MomoiProject/UI/Items/<칸 이름>.uxml`. 값 칸은 binding-path, 버튼 · 목록 컨테이너에는 `name`. USS · 클래스 · 배치의 문법은 `Modules/UI-Design.md` 3절.
-2. DB 반영 스크립트(`Modules/Core.md`)에 화면 항목을 더한다. `ScreenSetup.Ensure()`를 먼저 부른다.
+1. `Assets/MomoiProject/UI/Screens/<이름>.uxml`, 목록이 있으면 `Assets/MomoiProject/UI/Items/<칸 이름>.uxml`. 값 칸은 binding-path, 버튼 · 목록 컨테이너에는 `name`. USS · 클래스 · 배치의 문법은 `Modules/UI-Code.md`.
+2. DB 반영 스크립트(`Modules/DB-Editor.md` 5절)에 화면 항목을 더한다. `ScreenSetup.Ensure()`를 먼저 부른다.
 3. Unity가 다시 읽게 한다(AI는 `Logs/MomoiProject/RunTests.request`). 반영 스크립트가 돌아 새 항목이 저절로 적용되고, 다시 컴파일되면 `GameIds.Screen.X`가 생긴다.
-4. 버튼 · 목록이 있으면 그다음 `Assets/MomoiProject/Code/Client/Screens/<이름>.cs`(상수가 생기기 전에는 넣지 않는다 — `Modules/UI-Design.md` 3-1).
-5. 그림 자리는 임시 그림으로 채운다(`AssetRequests.Sprite` — `Modules/UI-Design.md` 3-9).
-6. `Play.request`로 둘러보고 찍은 그림을 `Modules/UI-Design.md` 2-3 · 6절대로 확인한다.
+4. 버튼 · 목록이 있으면 그다음 `Assets/MomoiProject/Code/Client/Screens/<이름>.cs`(상수가 생기기 전에는 넣지 않는다 — `Modules/UI-Design.md` 3절).
+5. 그림 자리는 비워 두면 색 상자로 보인다(`Modules/UI-List.md` 3절). 필요한 그림은 보고에 적는다.
+6. `Play.request`로 둘러보고 찍은 그림을 `Modules/UI-Design.md` 2-3 · 4절대로 확인한다.
 
 ```csharp
 // Assets/MomoiProject/Code/Editor/Seeds/ScreenSeeds.cs — DB 반영 스크립트(컴파일 뒤 저절로 돈다)
@@ -55,14 +54,14 @@ AI가 화면 반영 스크립트 맨 앞에서 부른다(메뉴는 없다). 파�
 |---|---|
 | `Assets/MomoiProject/UI/DefaultTheme.tss` | UI Toolkit 기본 테마(버튼 · 슬라이더의 기본 모양) |
 | `Assets/MomoiProject/UI/PanelSettings.asset` | 1920×1080 기준 화면 맞춤 + 위 테마 |
-| `Assets/MomoiProject/UI/Theme.uss` | 프로젝트 테마(`--momoi-…` 변수) |
+| `Assets/MomoiProject/UI/Theme.uss` | 프로젝트 테마(뒷배경 색 · 기본 글자 — `--momoi-…` 변수) |
 | `Assets/MomoiProject/UI/Screens/` · `Assets/MomoiProject/UI/Items/` | 화면 UXML · USS, 목록 칸 UXML 폴더 |
-| DB › 화면 설정 `screenSettings` | 위 Panel Settings · 테마가 연결된 항목. 반영 스크립트에서 새로 만들면 저절로 적용, 에디터를 열 때 만들면 바로 저장. 항목은 있는데 연결만 빠졌으면 그 칸만 채운 작업본('적용 전' — 개발자가 Ctrl+S) |
+| DB › 화면 설정 `screenSettings` | 위 Panel Settings · 테마가 연결된 항목. 반영 스크립트에서 새로 만들면 저절로 적용, 에디터를 열 때 만들면 바로 저장. 항목은 있는데 연결만 빠졌으면 그 칸만 채운 작업본('적용 전' — `DB 변경 저장`으로 적용) |
 | 글꼴 에셋 | '글꼴' · '글꼴 에셋' 칸이 둘 다 비었으면 GBible 기본 글꼴 세 벌을 만들어 넣는다(9절) |
 
-### 2-2. DB › 화면(사이드바 DB 그룹)
+### 2-2. DB › 화면
 
-화면 항목은 AI가 반영 스크립트로 만든다(DB 창은 이 종류의 추가 · 삭제를 잠근다). 개발자는 칸의 값을 바꾼다. ID 상수는 `GameIds.Screen.X`(ID `battleHud` → `GameIds.Screen.BattleHud`).
+화면 항목은 AI가 반영 스크립트로 만든다. 개발자는 칸의 값을 바꾼다. ID 상수는 `GameIds.Screen.X`(ID `battleHud` → `GameIds.Screen.BattleHud`).
 
 | 칸 | 툴팁 | 값 |
 |---|---|---|
@@ -79,7 +78,7 @@ AI가 화면 반영 스크립트 맨 앞에서 부른다(메뉴는 없다). 파�
 
 - 검증: UXML이 없으면 오류. '게임이 켜지면 열기'와 '열 씬'을 함께 켜면 경고.
 
-### 2-3. DB › 화면 설정(사이드바 개발 그룹 — 항목 하나)
+### 2-3. DB › 화면 설정(항목 하나)
 
 | 칸 | 툴팁 | 값 |
 |---|---|---|
@@ -87,13 +86,12 @@ AI가 화면 반영 스크립트 맨 앞에서 부른다(메뉴는 없다). 파�
 | `theme` | 테마 USS | 모든 화면에 붙는 USS 목록 |
 | `font` | 글꼴 | 한글이 든 TTF · OTF(굵은 글은 가짜 굵게) |
 | `fontAsset` | 글꼴 에셋 | TextCore Font Asset. 넣으면 `font`보다 먼저. 비면 화면 준비가 GBible 기본을 넣는다 |
-| `choiceWindow` | 고르기 창 저절로 | 기본 켬(8절) |
-| `pauseWhileChoosing` | 고르는 동안 게임 시간 멈춤 | 기본 끔(8절) |
+| `choiceScreen` | 고르기 화면 | 선택 대기가 생기면 저절로 열고 답하면 닫을 화면의 ID. 비우면 열지 않는다(8절) |
 | `failureToast` | 실패를 알림으로 | 기본 켬 |
-| `pauseMenu` | Esc로 일시정지 메뉴 | 기본 끔 |
+| `pauseScreen` | 일시정지 화면 | 닫을 화면이 없을 때 뒤로(Esc)가 열 화면의 ID. 비우면 열지 않는다 |
 
 - 항목은 하나만 둔다(둘 이상이면 첫 항목). 검증: Panel Settings가 비면 경고, 글꼴 · 글꼴 에셋이 둘 다 비면 경고(기기에 따라 한글이 빈 네모로 보인다), 테마 USS에 빈 칸이 있으면 오류.
-- **AI가 이 칸을 바꿀 때**: 항목은 보통 에디터를 열 때 이미 만들어져 있으므로 작업본을 받아 그 칸만 바꾼다 — 반영 스크립트가 끝나면 바로 적용된다. 개발자가 이 항목을 고치다 저장하지 않았으면 '적용 전'으로 남고 경고가 뜬다(그때만 보고의 '알릴 것'에 Ctrl+S를 적는다). 반영 스크립트는 버전마다 한 번만 돌므로 "이미 켜져 있으면" 같은 검사는 필요 없다.
+- **AI가 이 칸을 바꿀 때**: 항목은 보통 에디터를 열 때 이미 만들어져 있으므로 작업본을 받아 그 칸만 바꾼다 — 반영 스크립트가 끝나면 바로 적용된다. 반영 스크립트는 버전마다 한 번만 돌므로 "이미 켜져 있으면" 같은 검사는 필요 없다.
 
 ```csharp
 [DbSeed("1")]
@@ -102,8 +100,8 @@ static void ScreenOptions()
     ScreenSetup.Ensure();
     var settings = EditorDatabase.Instance.OfType<ScreenSettingsData>().First();
     var work = (ScreenSettingsData)EditorDatabase.Staging.Work(settings);   // 이미 있던 항목이면 작업본, 방금 만든 새 항목이면 그대로
-    work.pauseWhileChoosing = true;                                         // 레벨업 고르는 동안 시간 멈춤
-    work.pauseMenu = true;                                                  // Esc로 일시정지 메뉴
+    work.choiceScreen = "choice";                                           // 고르기 화면(DB › 화면 ID — 상수가 생기기 전이라 글자)
+    work.pauseScreen = "pause";                                             // Esc로 여는 일시정지 화면
     EditorDatabase.Staging.Touch();
 }
 ```
@@ -119,19 +117,19 @@ GameScreens.Open(GameIds.Screen.Shop)
   └ 화면 코드 OnOpen(버튼 잇기 · 목록 만들기)
   └ 프레임 끝: binding-path 칸에 값 → Draw        ← 그 키의 데이터 · 언어가 바뀔 때마다 다시(연출이 끝난 뒤)
 Esc(뒤로) → GameScreens.Back: 맨 위 창 · 팝업을 닫는다
-선택 대기가 생김 → 기본 고르기 창이 저절로 → 답하면 닫힘
+선택 대기가 생김 → 화면 설정의 '고르기 화면'이 저절로 → 답하면 닫힘
 ```
 
 - `GameScreens.Open(id, 값)`은 화면을 열고 화면 코드를 돌려준다. **이미 열려 있으면 그대로** 돌려준다(같은 화면이 둘 열리지 않는다 — 다시 열려면 닫고 연다). 넘긴 값은 화면 코드의 `Argument`.
 - DB에 없는 ID면 `InvalidOperationException`이다. `GameIds.Screen` 상수를 쓴다.
 - **층**: 바탕(HUD) · 창(메뉴) · 팝업 · 알림 순으로 위다. 같은 층에서는 나중에 연 것이 위다.
-- **아래 입력 막기**: 팝업은 늘 덮개(뒷배경)로 아래를 막는다. 창은 '아래 입력 막기'가 켜져 있으면 막는다. 바탕 · 알림은 막지 않는다. 화면의 빈 곳(배경이 없는 곳)은 클릭이 아래로 지나간다. 층별 쓰임과 버튼 포커스 규칙은 `Modules/UI-Design.md` 3-7.
-- **뒤로(Esc)**: `GameScreens.Back()`이 맨 위의 창 · 팝업 하나를 닫는다. 그 화면의 '뒤로로 닫기'가 꺼져 있으면 아무것도 안 한다(고르기 창). 닫을 창 · 팝업이 없고 'Esc로 일시정지 메뉴'가 켜져 있으면 일시정지 메뉴를 연다. Esc 키(옛 입력 관리자를 쓸 때, 또는 Input System 패키지가 있고 새 입력만 쓸 때)와 UI의 취소 이벤트가 `Back`을 부른다(같은 프레임에 두 번 와도 한 번). 입력(키 바꾸기) 기능의 "뒤로" 동작에도 `GameScreens.Back()`을 잇는다.
-- Esc를 다른 뜻(키 바꾸기의 취소)으로 쓰는 동안은 `using (GameScreens.HoldBack()) { … }`(또는 받은 것을 나중에 `Dispose`)로 뒤로를 막는다. 놓은 그 프레임까지 막혀 같은 Esc가 창을 닫거나 일시정지 메뉴를 열지 않는다(`GameInput.Rebind`가 이렇게 한다). 겹쳐 잡을 수 있다.
-- **시간 멈춤**: '열린 동안 게임 시간 멈춤'이면 열 때 `GameTime.Pause("화면 ID")`, 닫을 때 `Resume`. 일시정지 메뉴가 이것이다.
+- **아래 입력 막기**: 팝업은 늘 덮개(뒷배경)로 아래를 막는다. 창은 '아래 입력 막기'가 켜져 있으면 막는다. 바탕 · 알림은 막지 않는다. 화면의 빈 곳(배경이 없는 곳)은 클릭이 아래로 지나간다. 층별 쓰임은 `Modules/UI-Code.md` 6절, 버튼 포커스 규칙은 `Modules/UI-Design.md` 3절.
+- **뒤로(Esc)**: `GameScreens.Back()`이 맨 위의 창 · 팝업 하나를 닫는다. 그 화면의 '뒤로로 닫기'가 꺼져 있으면 아무것도 안 한다(고르기 화면). 닫을 창 · 팝업이 없고 화면 설정에 '일시정지 화면'이 있으면 그것을 연다. Esc 키(옛 입력 관리자를 쓸 때, 또는 Input System 패키지가 있고 새 입력만 쓸 때)와 UI의 취소 이벤트가 `Back`을 부른다(같은 프레임에 두 번 와도 한 번). 입력(키 바꾸기) 기능의 "뒤로" 동작에도 `GameScreens.Back()`을 잇는다.
+- Esc를 다른 뜻(키 바꾸기의 취소)으로 쓰는 동안은 `using (GameScreens.HoldBack()) { … }`(또는 받은 것을 나중에 `Dispose`)로 뒤로를 막는다. 놓은 그 프레임까지 막혀 같은 Esc가 창을 닫거나 일시정지 화면을 열지 않는다(`GameInput.Rebind`가 이렇게 한다). 겹쳐 잡을 수 있다.
+- **시간 멈춤**: '열린 동안 게임 시간 멈춤'이면 열 때 `GameTime.Pause("화면 ID")`, 닫을 때 `Resume`. 일시정지 화면은 이것을 켠다.
 - **열 씬**: 씬이 바뀌면(Single) 그 씬이 목록에 있는 화면을 열고 없는 화면을 닫는다. 목록이 빈 화면은 씬과 상관없다. 이름 끝의 `*`는 앞부분이 같은 씬 모두다(`Dungeon*` = `Dungeon1` · `Dungeon2` · `DungeonBoss` — `*`는 끝에만 쓴다). 테스트 씬은 씬 이름(`Test`)과 함께 복사해 온 게임 씬 이름(`TestScene.sourceScene` — `TestSceneSetup.Ensure(copyFrom: …)`이 넣는다)으로도 맞추므로 '열 씬'에는 게임 씬 이름(`Battle`)만 적는다.
 - **게임이 켜지면 열기**: 처음 한 번 연다(닫으면 다시 열지 않는다).
-- **움직임**: 열고 닫을 때 `ScreenMotion`이 붙는다(`Modules/UI-Design.md` 4절). 닫는 화면은 사라지는 움직임 뒤에 트리를 떼고, 그동안 누름은 막힌다. 화면 안의 패널을 보이고 숨길 때 `style.display`를 직접 바꾸지 않는다(`ScreenMotion.Show(요소, 참거짓)`).
+- **움직임**: 열고 닫을 때 `ScreenMotion`이 붙는다(`Modules/UI-Code.md` 7절). 닫는 화면은 사라지는 움직임 뒤에 트리를 떼고, 그동안 누름은 막힌다. 화면 안의 패널을 보이고 숨길 때 `style.display`를 직접 바꾸지 않는다(`ScreenMotion.Show(요소, 참거짓)`).
 - 닫는 순서: 화면 코드 `OnClose` → `Own`으로 맡긴 것 정리(목록 등) → 버튼 연결 끊기 → 트리 제거(사라지는 움직임 뒤). 화면 코드 인스턴스는 **게임이 켜질 때 한 번 만들어** 두고 열 때마다 다시 쓴다 → 필드는 `OnOpen`에서 새로 채운다.
 - `OnOpen` 안에서 `Close()`하면 그 자리에서 닫히고(`OnClose` · 정리 · `Closed`) 다시 그리기를 걸지 않으며 `Opened`도 쏘지 않는다.
 - `OnClose` 안에서 같은 화면을 다시 열어도 된다(확인 창을 Esc로 닫았더니 '아니오'가 다시 띄움). 정리는 닫힌 쪽의 것만 하고 새로 연 화면은 열린 채 남는다. 알림 순서는 `Closed`(닫힌 쪽) → `Opened`(새로 연 쪽).
@@ -158,7 +156,7 @@ UXML 칸(Label · Button · ProgressBar · Toggle · Slider)의 `binding-path` �
 - **시간 서식(`03:25`)은 binding-path로 안 된다.** 숫자는 `0.##`이고 틀의 `{t, time}`은 `DateTime`만 받는다. 화면 코드 `Tick`에서 나눠 넣는다: `_time.text = Texts.Get("hud.time", ("m", (int)(t / 60)), ("s", (int)(t % 60)));`(텍스트 `hud.time` = `{m, number, 00}:{s, number, 00}`, `t` = 게임 시계에서 잰 초).
 - **다시 그리는 때**: 그 화면의 binding-path에 쓴 키가 바뀔 때(화면 코드의 `Watch`가 있으면 그 키), 그리고 언어가 바뀔 때. 연출 대기열이 재생 중이면 끝난 뒤(`WaitForPresentation`이 거짓이면 바로). 멀티의 플레이어마다 데이터는 이름 그대로(`hand:cards`) 적는다 — 이 화면 플레이어의 몫(`hand:2`)을 읽고 그 몫이 바뀌면 다시 그린다.
 - **다시 그리기는 키 단위다.** 그 키 안의 어느 값이 바뀌어도 그 키를 보는 화면 전체(binding-path · `Draw` · 키를 준 목록의 bind)가 다시 그려진다. 실시간 게임에서 틱마다 바뀌는 데이터(적 목록 · hp)를 HUD가 보는 키(`run`)에 함께 두면 HUD가 틱마다(초당 30번) 다시 그려진다 → 그런 것은 다른 키(`arena`)에 두고 HUD의 `Watch` · binding-path · 목록 키는 느린 키만 본다. 매 프레임 바뀌는 칸은 `Tick`에서 게임 시계를 읽는다.
-- binding-path는 **화면을 열 때 UXML에 있던 칸만** 읽는다. 목록 칸(나중에 만드는 칸) 안의 binding-path는 쓰지 않는다 — 목록의 bind에서 채운다. 코드가 쓰는 Label에는 binding-path를 달지 않는다(`Modules/UI-Design.md` 3-3).
+- binding-path는 **화면을 열 때 UXML에 있던 칸만** 읽는다. 목록 칸(나중에 만드는 칸) 안의 binding-path는 쓰지 않는다 — 목록의 bind에서 채운다. 코드가 쓰는 Label에는 binding-path를 달지 않는다(`Modules/UI-Design.md` 3절).
 - 틀린 글(`:gold`, `run@`)은 없는 것으로 친다. 값을 넣다 예외가 나면 경고를 남기고 다음 칸으로 간다.
 - 화면 밖(테스트 · 서버)에서도 같은 규칙으로 읽는다: `ScreenBinding.Parse("run:gold@hud.gold")` → `Key` · `Path` · `TextKey` · `HasData`, `Read(session)` · `Text(session, 틀)`.
 
@@ -187,7 +185,7 @@ public class ShopScreen : GameScreen
 | `OnOpen()` · `Draw()` · `Tick(float deltaTime)` · `OnClose()` · `Close()` | 위 · 이 화면 닫기 |
 | `T Q<T>(name)` · `VisualElement Q(name)` | 이름으로 찾기. 없으면 예외(화면 ID · 이름 · 형식을 알려 준다) |
 | `OnClick(name 또는 Button, Func<GameAction>)` | 버튼 → 행동(6절) |
-| `OnClick(name 또는 Button, Action)` | 버튼 → 화면 일(`Close` · `() => GameScreens.Open(GameScreens.Settings)` — `Busy`여도 돈다) |
+| `OnClick(name 또는 Button, Action)` | 버튼 → 화면 일(`Close` · `() => GameScreens.Open(GameIds.Screen.Settings)` — `Busy`여도 돈다) |
 | `ElementList<T> List<T>(container, item, items, bind, keys…)` | 목록 칸(7절). 닫으면 저절로 정리 |
 | `VisualTreeAsset Item(name)` | 목록 칸 UXML을 **파일 이름**(확장자 없이)으로 찾는다 — DB › 화면의 '목록 칸 UXML', 또는 화면 UXML의 `<ui:Template name="CardItem" src="../Items/CardItem.uxml" />`(`name` 속성이 아니라 `src`의 파일 이름). 없으면 예외 |
 | `T Own<T>(T disposable)` | 닫을 때 `Dispose`할 것(이벤트 구독 · `GameView.Redraw` …) |
@@ -198,19 +196,19 @@ public class ShopScreen : GameScreen
 
 1. 게임이 없거나 `GameView.Busy`(연출 중 · 선택 대기 중 · 대사가 열림)면 아무것도 하지 않는다.
 2. `Game.Do(행동)`.
-3. 플레이어용 실패(`GameFailure` — `Game.Fail` · `Game.Pay` 모자람 · `Game.Use` 조건, `Modules/Progress-Balance.md`)면 그 글을 **알림**으로 보인다('실패를 알림으로', 끄면 경고 로그).
+3. 플레이어용 실패(`GameFailure` — `Game.Fail` · `Game.Pay` 모자람 · `Game.Use` 조건, `Modules/Progress-Balance.md`)면 그 글을 **알림**(`GameScreens.Toast` — 8절)으로 보낸다('실패를 알림으로', 끄면 경고 로그).
 4. 프로그래머 실수(`InvalidOperationException`)는 그대로 던진다(콘솔에 보인다).
 
 - 행동을 만드는 함수는 누를 때마다 돈다(그 순간의 데이터로 대상을 찾는다). 대상(덱 카드 · 적)은 객체 그대로 넣어도 된다 — 행동이 실행 직전에 id로 지금 객체를 다시 찾는다(Undo · 불러오기 뒤에도 맞는 것이 나간다). 원본(물약 등)은 원본 ID다.
 - 버튼이 아닌 입력(드래그해서 놓기 · 키 · 월드 누르기)은 그 자리에서 `GameScreens.Do(() => …)`.
-- 선택을 기다리는 동안에도 보내야 하는 버튼(고르기 창 안의 다시 뽑기)은 `GameScreens.Do(() => 행동, whileChoosing: true)` — 연출 중에는 그래도 막는다.
+- 선택을 기다리는 동안에도 보내야 하는 버튼(고르기 화면의 다시 뽑기)은 `GameScreens.Do(() => 행동, whileChoosing: true)` — 연출 중에는 그래도 막는다.
 - 버튼이 아닌 입력 창구가 `GameFailure`를 잡았으면 `GameScreens.ShowFailure(message)`로 같은 방식으로 보인다.
 - `Busy`인지에 따라 버튼을 흐리게 하는 것은 `Tick`에서(`Modules/View-Scenes.md` 3-3).
 
 **예상 값 · 낼 수 없는 이유** — 화면이 규칙을 따로 계산하지 않는다. `Game.CanDo(행동, out 이유)` · `Game.Preview(행동, g => 읽기)`가 행동을 실제로 해 보고 결과만 읽은 뒤 모두 되돌린다(기록 · Undo · `SubscribeAfterAction` 연출 · 도전과제가 남지 않고 난수도 돌아간다 — `Modules/Actions-Time.md`).
 
 ```csharp
-public string Hint(DeckCard card)        // 핸드 칸 bind에서 카드마다 한 번 → 칸의 tooltip
+public string Hint(DeckCard card)        // 핸드 칸 bind에서 카드마다 한 번 → 프로젝트 툴팁 요소의 글(UI-Kit-Basics 5절)
 {
     var game = GBibleRuntime.Game;
     var target = Rules.LivingEnemies(game).FirstOrDefault();
@@ -249,38 +247,26 @@ hand.OnRemove = (element, done) => { element.AddToClassList("card--gone"); eleme
 | `Find(id)` · `Find(item)` · `Elements` | 칸 찾기 |
 | `Dispose()` | 칸을 모두 없애고 구독을 끊는다(`GameScreen.List`로 만들면 닫을 때 저절로) |
 
-## 8. 기본 화면
+## 8. 공통 화면 — 프로젝트가 만들고, 여기에 잇는다
 
-| ID (`GameScreens.…`) | 층 · 뒤로 | 하는 일 | 여는 법 |
-|---|---|---|---|
-| `Choice`(`momoi.choice`) | 팝업 · 닫히지 않음 · '고르는 동안 게임 시간 멈춤'을 켜면 시간 멈춤 | 지금 기다리는 선택(`Game.Choice`)의 안내 글 · 후보 버튼(버튼 안 설명 글 `.momoi-option__desc`). 하나만 고르면 누르는 즉시 답하고, 여럿이면 고른 뒤 확인. 최소 0이면 건너뛰기. `GameScreens.Reroll`이 행동을 돌려주면 '다시 뽑기'. 틀린 답은 '실패를 알림으로'를 따른다 | **저절로**: 선택 대기가 생기면 열리고 없어지면 닫힌다('고르기 창 저절로'). 연 프레임에 바로 그린다 |
-| `Confirmation`(`momoi.confirm`) | 팝업 · 아니오 | 글 + 예/아니오 | `GameScreens.Confirm(글, 예, 아니오)` |
-| `Settings`(`momoi.settings`) | 창 · 닫기 | 나눈 화면(`ScreenUi.Split` — 분류 목록(비운 분류는 '일반')과 그 분류의 항목). 켜기/끄기 → 토글, 숫자 → 슬라이더(0~1이면 %), 선택지 → 드롭다운(언어 · 해상도는 자동 목록), 글 → 입력칸. 바꾸면 바로 `GameSettings.Set`. 슬라이더는 끄는 동안 적용만(`Set(id, 값, save: false)`) 하고 놓을 때 · 포커스를 잃을 때 · 창을 닫을 때 `settings.json`에 쓴다(`GameSettings.Flush()`). '기본값으로'(확인 후 `ResetAll`) | `GameScreens.Open(GameScreens.Settings)` |
-| `Slots`(`momoi.slots`) | 창 · 닫기 | 나눈 화면 — 슬롯 목록(이름 + 요약 · 지금 슬롯 표시)과 고른 슬롯의 요약(`GBibleRuntime.SlotSummary`) · 플레이 시간 · 저장한 때(`yyyy-MM-dd HH:mm`). '이 슬롯으로' → `UseSlot` 후 `picked`. '지우기'(확인 후 — 지금 슬롯 · 빈 슬롯은 없음) | `GameScreens.Open(GameScreens.Slots, new SlotsRequest { count = 3, picked = … })` |
-| `Pause`(`momoi.pause`) | 창 · 닫기 · 시간 멈춤 | 계속하기 · 설정 · 타이틀로(`GameScreens.QuitToTitle`이 있을 때) · 게임 종료 | `Open(GameScreens.Pause)` 또는 Esc('Esc로 일시정지 메뉴') |
-| (알림) | 알림 | 한 줄 알림, 기본 2.5초, 최대 4줄. 입력을 막지 않는다 | `GameScreens.Toast(글)` |
+GBible이 만들어 둔 화면은 없다. 설정 · 확인 · 고르기 · 일시정지 · 세이브 슬롯 · 알림도 다른 화면과 똑같이 `Modules/UI-Design.md` 1절의 규칙과 UI 키트로 짠다. 그 게임에 필요한 것만 만든다. 화면마다 잇는 곳:
 
-- 모양은 테마 USS에서 바꾼다(`Modules/UI-Design.md` 5-5). 프로젝트 화면에서 같은 나눈 짜임이 필요하면 `ScreenUi.Split` · `NavItem`을 써도 된다.
-- **고르기 창의 설명 글**: 후보마다 텍스트 `<후보 id>.desc`가 있으면 이름 아래에 보인다. 때마다 달라야 하면(무기 레벨마다) 후보의 `detail`(`ChoiceCandidate.detail` — `<id>.desc`보다 먼저)에 그 키를 넣는다. 둘 다 없으면 이름만. 이름은 선택 대기의 보일 글(비우면 `<id>.name`, `Modules/Statuses-Choices.md`).
-- **고르는 동안 게임 시간 멈춤**(기본 끔): 켜면 고르기 창이 떠 있는 동안 `GameTime.Pause`. 실시간 레벨업 선택에서 켠다. `Time.timeScale`이라 시간 예약 · 초 지속 · 고정 틱과 함께 **연출도 멈춘다** → 턴제는 끈다. 화면 코드의 `Tick`(실제 시간)은 계속 돈다.
-- **바꾸기**: 같은 ID로 DB › 화면 항목을 만들면 그 항목이 쓰인다. `[BindTo("momoi.settings")]` 클래스가 없으면 기본 코드가 그 UXML 위에 그린다(USS만 바꾸고 싶을 때). 통째로 바꾸려면 `[BindTo]`로 코드도 잇는다.
-- **고르기 창을 바꿨을 때 '고르기 창 저절로'**: 같은 ID(`momoi.choice`)로 바꿨으면 **켜 둔다**(저절로 여는 것이 이 ID라 끄면 안 열린다). 다른 ID로 따로 만들어 직접 열 때만 끈다(켜 두면 둘 다 뜬다). 같은 ID의 항목에서는 그 항목의 칸이 쓰인다: 층은 `팝업`, '뒤로(Esc)로 닫기'는 끈다(켜 두면 Esc로 닫혀도 선택 대기가 남아 다음 프레임에 다시 열린다), 시간 멈춤은 그 항목의 '열린 동안 게임 시간 멈춤'이다.
-- **글**: 텍스트 키가 있으면 그 번역, 없으면 한국어 기본 글. 출시 언어마다 표에 넣는다. 언어가 바뀌면 열린 기본 화면은 고정 글까지 다시 만든다. 설정 항목 이름은 `<설정 ID>.name`, 분류 이름은 분류 글자(텍스트 키면 번역).
-
-| 텍스트 키 | 기본 글 |
+| 화면 | 잇는 곳 |
 |---|---|
-| `momoi.ui.ok` · `momoi.ui.yes` · `momoi.ui.no` · `momoi.ui.close` · `momoi.ui.skip` | 확인 · 예 · 아니오 · 닫기 · 건너뛰기 |
-| `momoi.ui.choose` · `momoi.ui.chooseCount` · `momoi.ui.chooseRange` · `momoi.ui.reroll` | 고르기 · {count}개를 고르세요 · {min}~{max}개를 고르세요 · 다시 뽑기 |
-| `momoi.ui.settings` · `momoi.ui.resetAll` · `momoi.ui.resetAllAsk` · `momoi.ui.noSettings` · `momoi.ui.general` | 설정 · 기본값으로 · 모든 설정을 기본값으로 되돌릴까요? · 설정 항목이 없습니다(DB › 설정). · 일반 |
-| `momoi.ui.slots` · `momoi.ui.slotName` · `momoi.ui.currentSlot` · `momoi.ui.emptySlotShort` | 세이브 슬롯 · 슬롯 {slot} · 지금 슬롯 · 빈 슬롯 |
-| `momoi.ui.playTime` · `momoi.ui.savedAt` · `momoi.ui.slotState` · `momoi.ui.notSavedYet` · `momoi.ui.useSlot` · `momoi.ui.delete` · `momoi.ui.deleteSlotAsk` | 플레이 시간 · 저장한 때 · 상태 · 아직 저장하지 않았습니다 · 이 슬롯으로 · 지우기 · 슬롯 {slot}을(를) 지울까요? |
-| `momoi.ui.pause` · `momoi.ui.resume` · `momoi.ui.toTitle` · `momoi.ui.quit` | 일시정지 · 계속하기 · 타이틀로 · 게임 종료 |
+| 설정 | `GameSettings` — 항목 `All`(`category`로 묶는다) · 이름 `Label(id)` · 값 `Toggle` · `Number` · `Choice` · `Text` · 선택지 `ChoicesOf(id)` · 바꾸기 `Set` · 되돌리기 `ResetAll`. 슬라이더의 저장 때 등은 `Modules/Save-Settings.md` 10절 |
+| 확인(예/아니오) | 팝업 화면 하나에 여는 함수(글, 예일 때 할 일)를 둔다. 뒤로(Esc)는 아니오다. '예'는 화면을 먼저 닫고 할 일을 부른다(그 일이 확인을 또 띄울 수 있다) |
+| 고르기(선택 대기) | DB › 화면 설정 '고르기 화면'에 넣으면 저절로 열리고 닫힌다. 그리는 법은 `Modules/Statuses-Choices.md` 6-6 |
+| 일시정지 | DB › 화면 설정 '일시정지 화면'에 넣으면 Esc가 연다. '열린 동안 게임 시간 멈춤'을 켠다. 메뉴 버튼은 `GameScreens.Open(GameScreens.PauseScreen)`, 게임 끄기는 `GameScreens.Quit()` |
+| 세이브 슬롯 | `Modules/Dialogue.md` 6-1(다이얼로그를 쓰지 않는 게임도 같다) |
+| 알림 | `GameScreens.Toast(글, 초)`가 보낸 글을 그린다. 늘 열려 있는 알림 층 화면의 `OnOpen`에서 `GameScreens.Notice = (글, 초) => …`로 받는다. 비어 있으면 콘솔에만 남는다. GBible이 스스로 보내는 글(플레이어용 실패 · 멀티 접속)도 이 길로 온다 |
+
+- 만들기 전의 `GameScreens.Notice`가 비어 있으면 플레이어가 실패 이유를 보지 못한다. 알림은 첫 화면과 함께 만든다.
 
 ## 9. 루트 · USS 순서 · 글꼴
 
 - 첫 화면을 열 때 `[MomoiProject] 화면` 오브젝트(DontDestroyOnLoad)에 UIDocument 하나를 만든다(정렬 100 — 프로젝트의 다른 UIDocument보다 위). Panel Settings는 DB › 화면 설정의 것. 없으면 경고하고 테마 없는 임시 설정으로 띄운다(기본 컨트롤 모양이 빠진다 → 2-1).
 - 루트에 붙는 USS 순서: 라이브러리 기본(`Resources/MomoiProject/Screens.uss`) → 테마 USS(위에서부터). 뒤의 것이 이긴다. 기본값은 라이브러리 `Screens.uss`의 `:root`다.
-- 화면마다 '더할 USS'는 루트가 아니라 **그 화면의 트리**에 붙어 그 화면 안에만 닿는다. 겹침 층(`GameScreens.Overlay`)에 띄운 요소에는 닿지 않으므로 그 요소의 클래스는 테마 USS에 둔다(`Modules/UI-Design.md` 3-2).
+- 화면마다 '더할 USS'는 루트가 아니라 **그 화면의 트리**에 붙어 그 화면 안에만 닿는다. 겹침 층의 요소는 `Modules/UI-Code.md` 2절.
 - 화면 크기: Panel Settings가 1920×1080 기준으로 늘이고 줄인다(가로세로 반반 맞춤). UXML은 1920×1080 기준 px.
 - **글꼴**: '글꼴 에셋'(TextCore Font Asset — 굵기 표 Font Weights에 굵은 글꼴 에셋을 이으면 진짜 굵은 글)이 있으면 그것을, 없으면 '글꼴'(TTF · OTF — 굵은 글은 가짜 굵게)을 모든 화면에 쓴다.
   - 기본은 GBible 글꼴이다. 화면 준비가 두 칸이 다 비었으면 패키지의 Pretendard(SIL OFL 1.1 — `Fonts/Pretendard`)로 `Assets/MomoiProject/UI/Fonts/`에 글꼴 에셋 세 벌(Regular · SemiBold · Bold — 굵기 표 600 · 700 연결)을 만들어(`FontSetup.Defaults`) '글꼴 에셋'에 넣는다. 반영 스크립트 안에서 부르면 돌고 나서 바로 적용된다.
@@ -291,7 +277,7 @@ hand.OnRemove = (element, done) => { element.AddToClassList("card--gone"); eleme
 
 ### 10-1. 전투 HUD — UXML + DB + 화면 코드
 
-`Assets/MomoiProject/UI/Screens/BattleHud.uxml`(클래스 · 배치는 `Modules/UI-Design.md`, 여기서는 이름과 연결만):
+`Assets/MomoiProject/UI/Screens/BattleHud.uxml`(클래스 · 배치는 `Modules/UI-Code.md`, 여기서는 이름과 연결만):
 
 ```xml
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
@@ -365,8 +351,8 @@ public class TitleScreen : GameScreen
     {
         OnClick("continue", () => GBibleRuntime.LoadRun(GBibleRuntime.Session));   // 행동이 아니라 Action 쪽(bool은 버린다)
         OnClick("new", NewGame);
-        OnClick("slots", () => GameScreens.Open(GameScreens.Slots, new SlotsRequest { count = 3 }));
-        OnClick("settings", () => GameScreens.Open(GameScreens.Settings));
+        OnClick("slots", () => GameScreens.Open(GameIds.Screen.Slots));
+        OnClick("settings", () => GameScreens.Open(GameIds.Screen.Settings));
         OnClick("quit", GameScreens.Quit);
     }
 
@@ -412,18 +398,16 @@ Own(Game.Session.Events.SubscribeAfterAction<DamageDealt>(e => GameView.Present(
 | `bool IsOpen(id)` · `GameScreen Get(id)` · `T Get<T>()` · `All` | 열렸나 · 열린 화면 코드 · 열린 화면들 |
 | `bool Back()` · `IDisposable HoldBack()` | 뒤로(막혀 있으면 거짓) · 뒤로를 잠시 막기(3절) |
 | `bool Do(Func<GameAction> make, bool whileChoosing = false)` · `ShowFailure(string message)` | 6절 |
-| `Func<PendingChoice, GameAction> Reroll` | 고르기 창의 '다시 뽑기'가 보낼 행동(null을 돌려주면 버튼을 숨김) |
-| `Toast(string text, float seconds = 2.5f)` · `Confirm(message, yes, no = null, yesText = null, noText = null)` | 알림(텍스트 키면 번역) · 예/아니오 팝업 |
+| `Toast(string text, float seconds = 2.5f)` · `Action<string, float> Notice` | 알림을 보낸다(텍스트 키면 번역) · 알림을 그리는 일(프로젝트가 넣는다 — 8절) |
 | `VisualElement Overlay` | 맨 위 겹침 층(입력을 막지 않음). 잠깐 띄우는 요소(피해 숫자 · 씬 전환 막)를 여기에 |
-| `Action QuitToTitle` · `Quit()` | 일시정지 메뉴 '타이틀로'가 할 일 · 게임 끄기(에디터에서는 플레이 멈춤) |
+| `string PauseScreen` · `Quit()` | 화면 설정의 '일시정지 화면' ID(없으면 빈 글) · 게임 끄기(에디터에서는 플레이 멈춤) |
 | `event Opened` · `Closed`(`Action<GameScreen>`) | 열고 닫을 때 |
-| `Choice` · `Confirmation` · `Settings` · `Slots` · `Pause` | 기본 화면 ID |
 
 ## 12. 주의할 점
 
 - 경고 "Panel Settings가 없어 테마 없는 임시 설정으로…" · 슬라이더 · 토글 모양이 없음 · 한글이 □ → 화면 준비가 안 됐다. 반영 스크립트에서 `ScreenSetup.Ensure()`.
-- 버튼을 눌러도 아무 일 없음 → `GameView.Busy`(연출 · 선택 대기 · 대사). 고르기 창이 떠 있는지 본다.
+- 버튼을 눌러도 아무 일 없음 → `GameView.Busy`(연출 · 선택 대기 · 대사). 선택을 기다리는데 화면 설정의 '고르기 화면'이 비어 있지 않은지 본다.
 - 버튼이 두 번 돈다 → 생성자나 `Draw`에서 `clicked +=`했다. `OnOpen`(열 때마다 새 트리)이나 `OnCreate`(칸마다 한 번)에서 잇는다.
-- 반영 스크립트로 화면 설정 칸을 켰는데 그대로 → '적용 전'이다. `DbStatus.txt`를 보고 Ctrl+S를 알린다.
+- 반영 스크립트로 화면 설정 칸을 켰는데 그대로 → '적용 전'이다. `DbStatus.txt`에서 까닭을 보고 고친다.
 - '새 게임' 뒤 '이어 하기'가 예전 판을 엶 → `StartRun`만 보냈다(10-3).
 - 설정 슬라이더 값이 띄엄띄엄 → 설정의 '단위'가 0보다 크다. 의도한 것이다.

@@ -42,5 +42,20 @@ namespace GBible.Tests
             Assert.IsFalse(ClaudeFiles.WithHook(stop));
             Assert.AreEqual("bash ./tools/compile-check.sh --quiet", FirstCommand(stop));
         }
+
+        [Test]
+        public void 통합_모니터의_말을_받는_훅을_더하고_다른_설정은_그대로_둔다()
+        {
+            var root = (Dictionary<string, object>)MiniJson.Deserialize("{\"permissions\":{\"allow\":[\"Read\"]},\"hooks\":{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"sh mine.sh\"}]}],\"PreToolUse\":[]}}");
+            Assert.IsTrue(ClaudeFiles.WithHooks(root));
+            var hooks = (Dictionary<string, object>)root["hooks"];
+            Assert.AreEqual("sh mine.sh", FirstCommand((List<object>)hooks["Stop"]));
+            Assert.AreEqual(3, ((List<object>)hooks["Stop"]).Count, "손으로 둔 것 · 컴파일 검사 · 말 받기");
+            foreach (var name in new[] { "SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "StopFailure" }) StringAssert.Contains("hub-say.sh", MiniJson.Serialize(hooks[name]));
+            StringAssert.Contains("\"async\":true,\"asyncRewake\":true", MiniJson.Serialize(hooks["SessionStart"]));
+            StringAssert.Contains("hub-ask.sh", MiniJson.Serialize(hooks["PermissionRequest"]));
+            Assert.IsTrue(hooks.ContainsKey("PreToolUse") && root.ContainsKey("permissions"));
+            Assert.IsFalse(ClaudeFiles.WithHooks(root), "두 번째는 그대로");
+        }
     }
 }

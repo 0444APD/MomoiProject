@@ -474,9 +474,8 @@ namespace GBible.EditorTools
             EditorDatabase.MarkDirty();
         }
 
-        // 틀의 ID를 바꿀 때(EditorDatabase.Rename 뒤): 맞춤 기록이 가리키는 틀도 바꾼다(필드 규칙은 Rename이 [DataRef]로 바꾼다).
-        // ID 바꾸기(EditorDatabase.Rename)처럼 Undo로 남기지 않고 기록의 예전 Undo도 지운다 — Ctrl+Z가 기록만 예전 ID로 돌리면
-        // 틀과 끊기고, 다시 맞출 때 다른 틀로 옮긴 것으로 보아 예외 촬영을 지운다.
+        // 틀의 ID가 바뀌었을 때(CodexStaging이 적용하며 부른다): 맞춤 기록이 가리키는 틀도 바꾼다. 필드 규칙은 [DataRef]라 이미 따라갔다.
+        // Undo로 남기지 않고 기록의 예전 Undo도 지운다 — Ctrl+Z가 기록만 예전 ID로 돌리면 틀과 끊기고, 다시 맞출 때 다른 틀로 옮긴 것으로 보아 예외 촬영을 지운다.
         public static void RenameFrame(string from, string to)
         {
             var registry = ExistingRegistry;

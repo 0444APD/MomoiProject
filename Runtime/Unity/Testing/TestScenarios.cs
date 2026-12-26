@@ -13,7 +13,7 @@ namespace GBible
     //   개발 빌드: 저장·지우기는 <persistentDataPath>/MomoiProject/Tests/. 불러오기는 거기와, 빌드에 같이 넣은 상황(StreamingAssets/MomoiProject/Tests, 읽기 전용)에서
     //             — 개발 빌드를 만들 때 에디터(TestScenarioBuild)가 Assets/MomoiProject/Data/Tests의 상황을 넣는다. 출시 빌드에는 넣지 않는다. 같은 이름이면 기기에 저장한 것.
     //   TestScenarios.Save(session, "보스 직전");  TestScenarios.Load(session, "보스 직전", seed: 7);
-    // 테스트 씬(TestScene)이 시작할 때 불러오고, 테스트 패널·모니터에서 저장·불러오기를 한다. 행동 밖에서 부른다.
+    // 테스트 씬(TestScene)이 시작할 때 불러오고, 통합 모니터에서 저장 · 불러오기를 한다. 행동 밖에서 부른다.
     public static class TestScenarios
     {
         public const string Kind = "testScenario";

@@ -24,14 +24,14 @@ namespace GBible.EditorTools
         public List<DraftFieldChange> Fields = new List<DraftFieldChange>();
     }
 
-    // DB의 변경을 Unity 에셋에 바로 쓰지 않고 모아 두는 곳. 저장(Ctrl+S)할 때 적용하거나 되돌린다.
+    // DB의 변경을 Unity 에셋에 바로 쓰지 않고 모아 두는 곳. 저장(CodexChanges.Save)할 때 적용하거나 되돌린다.
     //  · 수정: 원본의 작업본(메모리 사본)을 고친다. 적용하면 원본에 복사한다.
     //  · ID 바꾸기(Rename): 이 항목과, 이 ID를 가리키는 항목들의 작업본을 그 자리에서 함께 고친다. 적용할 때는 참조를 다시 훑지 않고
     //    ID·파일 이름·이력만 바꾼다 — 그래서 a↔b 서로 바꾸기·비운 ID를 다른 항목이 다시 쓰기도 그대로 맞다.
     //    작업본의 ID만 직접 바꾼 경우(Work(…).EditorAssignId)는 적용할 때 예전 ID를 가리키던 곳을 옮긴다(그 예전 ID를 아무도 쓰지 않을 때만).
     //  · 추가: 메모리에만 있는 새 항목. 적용하면 에셋으로 만든다.
     //  · 삭제: 목록에서만 뺀다. 적용하면 휴지통으로.
-    // EditorDatabase.All은 이 변경을 덮어씌운 모습을 돌려주므로, DB의 모든 화면(목록·드롭다운·검증)이 적용 전 상태를 그대로 본다.
+    // EditorDatabase.All은 이 변경을 덮어씌운 모습을 돌려주므로, 반영 스크립트와 검증은 적용 전 상태를 그대로 본다. 통합 모니터는 적용된 것(Committed)만 본다.
     // 생성 코드(GameIds)·런타임 목록 동기화는 EditorDatabase.Committed(실제 에셋)만 본다.
     [InitializeOnLoad]
 #if UNITY_6000_7_OR_NEWER
@@ -51,7 +51,7 @@ namespace GBible.EditorTools
         public bool IsAdded(GameData item) => item != null && _added.Contains(item);
         public bool IsWorking(GameData item) => item != null && (_originOf.ContainsKey(item) || _added.Contains(item));
 
-        // 적용된 에셋에 작업본이 있거나(바뀐 것이 없어도 — 상세 창에 열어 둔 것) 삭제 대기인지.
+        // 적용된 에셋에 작업본이 있거나(바뀐 것이 없어도) 삭제 대기인지.
         public bool IsStaged(GameData original) => original != null && (_working.ContainsKey(original) || _removed.Contains(original));
 
         // 적용된 에셋에 저장 안 된 변경이 있는지(작업본이 원본과 다르거나 삭제 대기).
@@ -115,7 +115,7 @@ namespace GBible.EditorTools
             return data;
         }
 
-        // ID 바꾸기: 이 항목과, 이 ID를 가리키는 항목들의 작업본을 함께 고친다(DB가 바로 새 ID로 보인다). 적용은 저장(Ctrl+S)할 때.
+        // ID 바꾸기: 이 항목과, 이 ID를 가리키는 항목들의 작업본을 함께 고친다(DB가 바로 새 ID로 보인다). 적용은 저장할 때.
         // 같은 ID를 쓰는 항목이 또 있으면(Project 창에서 복제한 에셋) 참조는 옮기지 않는다 — 어느 쪽을 가리키던 것인지 알 수 없으니 남은 항목을 그대로 가리킨다.
         // DB 반영 스크립트도 이것으로 ID를 바꾼다. 돌려주는 값: 함께 바꾼 참조 수(같은 ID가 또 있어 옮기지 않았으면 -1).
         public int Rename(GameData item, string newId)
@@ -206,20 +206,14 @@ namespace GBible.EditorTools
             var orderAfter = after.FindProperty("order");
             var ordered = orderBefore != null && orderAfter != null && orderBefore.propertyType == SerializedPropertyType.Integer && orderAfter.propertyType == SerializedPropertyType.Integer;
             var (orderOld, orderNew) = ordered ? (orderBefore.intValue, orderAfter.intValue) : (0, 0);
-            // 아래에서 따로 알아보기 쉬운 줄로 보이는 칸(ID·폴더·순서·상위 그룹)은 빼고, 숨은 칸([HideInInspector])까지 본다
-            // — 숨은 칸만 바꾼 작업본(DB 반영 스크립트 등)도 변경으로 보이고 적용된다.
-            var own = new List<string> { "id", "folder" };
-            if (ordered) own.Add("order");
-            if (original is INestedData) own.Add("parent");
-            var fields = DraftDiff.Compute(before, after, own, hidden: true);
+            // 숨은 칸([HideInInspector])까지 본다 — 숨은 칸만 바꾼 작업본(DB 반영 스크립트 등)도 변경으로 보이고 적용된다. 아래에서 따로 적는 칸은 뺀다.
+            var fields = DraftDiff.Compute(before, after, hidden: true).Where(f => f.Path != "id" && f.Path != "folder" && !(ordered && f.Path == "order")).ToList();
             if (original.Id != copy.Id) fields.Insert(0, new DraftFieldChange { Path = "id", Label = "ID", Old = original.Id, New = copy.Id });
             if (orderOld != orderNew)
                 fields.Add(new DraftFieldChange { Path = "order", Label = "순서", Old = orderOld.ToString(), New = orderNew.ToString() });
             // DB 목록의 폴더·상위 그룹(숨은 칸이라 위의 비교에 들지 않는다).
             if (original.Folder != copy.Folder)
                 fields.Add(new DraftFieldChange { Path = "folder", Label = "폴더", Old = Place(original.Folder), New = Place(copy.Folder) });
-            if (original is INestedData nestedBefore && copy is INestedData nestedAfter && (nestedBefore.Parent ?? "") != (nestedAfter.Parent ?? ""))
-                fields.Add(new DraftFieldChange { Path = "parent", Label = "상위 그룹", Old = Place(nestedBefore.Parent), New = Place(nestedAfter.Parent) });
             return fields;
 
             static string Place(string path) => string.IsNullOrEmpty(path) ? "(맨 위)" : path;
@@ -272,6 +266,21 @@ namespace GBible.EditorTools
                 if (item != null) plan.Items.Add(new FinalItem { Source = item, After = item.Id, Pointer = item.Id });
 
             var byId = plan.Items.Where(i => !string.IsNullOrEmpty(i.After)).ToLookup(i => i.After, StringComparer.OrdinalIgnoreCase);
+            // 지우는 항목을 남는 항목이 가리킨다 — 그대로 지우면 그 칸이 끊긴다(같은 ID의 항목이 남으면 그 참조는 남은 것의 몫이다).
+            var gone = removed.Where(r => r != null && !string.IsNullOrEmpty(r.Id) && !byId.Contains(r.Id)).GroupBy(r => r.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+            if (gone.Count > 0)
+            {
+                var users = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+                foreach (var item in plan.Items)
+                    EditorDatabase.ForEachReference(item.Source, (property, refType) =>
+                    {
+                        if (!gone.TryGetValue(property.stringValue, out var target) || !refType.IsInstanceOfType(target)) return;
+                        if (!users.TryGetValue(target.Id, out var list)) users[target.Id] = list = new List<string>();
+                        list.Add($"{item.Source.DisplayName}({property.propertyPath})");
+                    });
+                foreach (var (id, list) in users.Select(p => (p.Key, p.Value)))
+                    plan.Problems.Add($"{Label(gone[id])}: 지우려는데 쓰는 곳이 {list.Count}개 있습니다 — {string.Join(", ", list.Take(10))}{(list.Count > 10 ? " …" : "")}. 그 칸을 먼저 고치거나 함께 지웁니다.");
+            }
             var moved = plan.Items.Where(i => i.Moved).ToList();
             var pending = moved.Where(i => i.Asset != null).Select(i => (i.Asset, i.Before, i.After)).ToList();
 
@@ -328,12 +337,9 @@ namespace GBible.EditorTools
 
         // ── 적용·되돌리기 ──────────────────────────────────────
 
-        // 적용(Ctrl+S)했다·버렸다. DB 반영 스크립트가 "돌았음"을 적용했을 때만 기록하려고 받는다.
-        // 새 항목 몇 개만 적용한다 — 나머지(작업본·지우기·ID 바꾸기·다른 새 항목)는 그대로 '적용 전'으로 남긴다.
-        public int CommitAdded(ICollection<GameData> items) => CommitOnly(items, null, null);
-
+        // 적용했다·버렸다. DB 반영 스크립트가 "돌았음"을 적용했을 때만 기록하려고 받는다.
         // 고른 것만 적용한다 — 새 항목 · 작업본(원본으로 고른다 — ID 바꾸기도 작업본이다) · 지울 원본. 나머지는 그대로 '적용 전'으로 남긴다.
-        // DB 반영 스크립트가 바꾼 것을 저절로 적용할 때 쓴다(DbSeeds — 개발자가 고치다 저장하지 않은 것은 Ctrl+S를 기다린다).
+        // DB 반영 스크립트가 바꾼 것을 저절로 적용할 때 쓴다(DbSeeds — 그 전부터 저장하지 않고 남아 있던 것은 건드리지 않는다).
         public int CommitOnly(ICollection<GameData> added, ICollection<GameData> working, ICollection<GameData> removed)
         {
             added ??= Array.Empty<GameData>();
@@ -394,7 +400,7 @@ namespace GBible.EditorTools
             var plan = Plan(db.Committed, _working, added, removed, _refsAt, database);
             if (plan.Problems.Count > 0)
             {
-                Report("저장하지 못했습니다 — 아무것도 적용하지 않았고 변경은 그대로 남아 있습니다. DB에서 고친 뒤 다시 저장(Ctrl+S)하세요", plan.Problems, error: true);
+                Report("저장하지 못했습니다 — 아무것도 적용하지 않았고 변경은 그대로 남아 있습니다", plan.Problems, error: true);
                 return 0;
             }
 
@@ -488,6 +494,7 @@ namespace GBible.EditorTools
                 EditorDatabase.MoveNameTexts(renames.ToDictionary(i => i.Before, i => i.After, StringComparer.Ordinal), plan.Notes);
                 if (EditorDatabase.MoveSceneKey(database, renames.Where(i => i.Asset is PlayerDataEntry).ToDictionary(i => i.Before, i => i.After, StringComparer.Ordinal)))
                     EditorUtility.SetDirty(database);
+                foreach (var frame in renames.Where(i => i.Asset is SpriteFrameData)) SpriteSpecEditor.RenameFrame(frame.Before, frame.After);   // 자른 그림의 기록도 새 틀을 가리키게
             }
 
             // ⑥ 새 항목(지운 것·이름을 바꾼 것이 비운 파일 이름을 쓸 수 있게 맨 뒤에).
@@ -554,7 +561,7 @@ namespace GBible.EditorTools
         static void Report(string title, List<string> lines, bool error)
         {
             var text = $"[MomoiProject] {title}:\n" + string.Join("\n", lines.Take(20).Select(l => "· " + l)) + (lines.Count > 20 ? $"\n… 외 {lines.Count - 20}건" : "");
-            // Ctrl+S는 단축키와 창의 키 입력으로 두 번 불릴 수 있다 — 같은 알림은 한 번만.
+            // 같은 알림이 잇달아 나오면 한 번만.
             if (text == _lastReport && EditorApplication.timeSinceStartup - _lastReportAt < 1) return;
             _lastReport = text;
             _lastReportAt = EditorApplication.timeSinceStartup;
@@ -694,11 +701,10 @@ namespace GBible.EditorTools
             Cancel,
         }
 
-        // 창 밖(플레이·종료·창 닫기)에서 묻는 간단한 확인 창. DB 창 안에서는 변경 목록 확인 창를 쓴다.
+        // 플레이 · 종료하기 전에 남은 변경을 어떻게 할지 묻는다.
         public static AskResult AskBeforeLeaving(string when)
         {
             if (!CodexChanges.HasChanges) return AskResult.Nothing;
-            // DB 항목·필드 연결·클래스 코드·클래스 그룹을 함께 묻는다.
             var all = CodexChanges.Rows().Select(c => string.IsNullOrEmpty(c.New) ? $"· {c.Label}" : $"· {c.Label}  {c.New}").ToList();
             var lines = string.Join("\n", all.Take(12)) + (all.Count > 12 ? $"\n… 외 {all.Count - 12}건" : "");
             var choice = EditorUtility.DisplayDialogComplex("DB에 저장 안 된 변경",

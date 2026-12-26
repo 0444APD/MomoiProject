@@ -88,38 +88,12 @@ namespace GBible.EditorTools
             return made;
         }
 
+        // 값을 적어 두지 않는다 — 비워 두면 라이브러리 기본값(Screens.uss)을 따르고, 업데이트로 기본값이 바뀌면 함께 바뀐다.
         const string ProjectTheme =
-@"/* 프로젝트 테마: 모든 화면에 붙는다(DB › 화면 설정 › 테마 USS). 기본 화면(고르기·설정·슬롯·일시정지·확인·알림)도 이 변수를 쓴다.
-   값을 바꾸면 모든 화면의 색·크기가 바뀐다. 클래스(.momoi-panel · .momoi-button · .momoi-title …)를 여기서 덮어써도 된다.
-   기본 화면의 지금 모양(예시 값 — 프로젝트에서 바꾼다. GBible AI/Modules/UI-Design.md 5절): 차가운 검정 + 종이 흰색, 매트·플랫(테두리 강조·그림자 없음). 패널 면은 단색 + 아주 옅은 조각(UI 키트 KitPanel).
-   뒷배경은 DB › 화면의 '뒷배경'(일반 · 블러 = 알림만 · UI 배경). 프로젝트의 색은 아래 변수로만. */
+@"/* 프로젝트 테마: 모든 화면에 붙는다(DB › 화면 설정 › 테마 USS). 화면의 생김새는 UI/Kit/Kit.uss의 역할 변수가 정하고, 여기서는 화면 시스템의 공통 바탕만 덮는다.
+   바꿀 변수만 적는다 — 적지 않은 것은 GBible 기본값을 따른다: --momoi-backdrop(뒷배경 '블러'의 어둡게) · --momoi-ui-backdrop(뒷배경 'UI 배경') · --momoi-text · --momoi-font-size. */
 
 :root {
-    --momoi-paper: rgb(244, 243, 240);
-    --momoi-paper-text: rgb(38, 38, 42);
-    --momoi-paper-dim: rgb(128, 128, 134);
-    --momoi-folder: rgb(222, 221, 218);
-    --momoi-folder-text: rgb(52, 52, 56);
-    --momoi-cover: rgb(36, 37, 41);
-    --momoi-cover-text: rgb(236, 236, 238);
-    --momoi-stone: rgb(54, 56, 61);
-    --momoi-stone-text: rgb(220, 222, 226);
-    --momoi-colorpaper: rgb(206, 196, 178);
-    --momoi-colorpaper-text: rgb(48, 42, 34);
-
-    --momoi-text: rgb(236, 236, 238);
-    --momoi-dim: rgb(150, 152, 158);
-    --momoi-panel: rgb(244, 243, 240);
-    --momoi-panel-text: rgb(38, 38, 42);
-    --momoi-button: rgb(36, 37, 41);
-    --momoi-button-text: rgb(236, 236, 238);
-    --momoi-button-hover: rgb(58, 60, 66);
-    --momoi-accent: rgb(204, 184, 146);
-    --momoi-accent-text: rgb(34, 30, 24);
-    --momoi-backdrop: rgba(12, 12, 16, 0.22);
-    --momoi-ui-backdrop: rgb(222, 220, 214);
-    --momoi-radius: 6px;
-    --momoi-font-size: 18px;
 }
 ";
     }

@@ -57,7 +57,9 @@ namespace MomoiProject
                 if (runner != null) runner.AutoMode = !runner.AutoMode;
             });
             OnClick("skip", Skip);
-            OnClick("menu", () => GameScreens.Open(GameScreens.Pause));
+            // 메뉴 = DB › 화면 설정의 '일시정지 화면'. 정하지 않았으면 버튼을 감춘다.
+            OnClick("menu", () => GameScreens.Open(GameScreens.PauseScreen));
+            Q("menu").style.display = GameScreens.PauseScreen.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             Forget();
         }
 
@@ -70,10 +72,10 @@ namespace MomoiProject
         // 언어가 바뀜 · 다시 열림: 버튼 글을 새로 적고, 그려 둔 것을 잊어 다음 Tick에 처음부터.
         protected override void Draw()
         {
-            _auto.text = ScreenUi.Text("momoi.dialogue.auto", "자동");
-            Q<Button>("skip").text = ScreenUi.Text("momoi.dialogue.skip", "건너뛰기");
-            Q<Button>("menu").text = ScreenUi.Text("momoi.dialogue.menu", "메뉴");
-            Q<Label>("log-title").text = ScreenUi.Text("momoi.dialogue.log", "대화 기록");
+            _auto.text = Texts.GetOr("momoi.dialogue.auto", "자동");
+            Q<Button>("skip").text = Texts.GetOr("momoi.dialogue.skip", "건너뛰기");
+            Q<Button>("menu").text = Texts.GetOr("momoi.dialogue.menu", "메뉴");
+            Q<Label>("log-title").text = Texts.GetOr("momoi.dialogue.log", "대화 기록");
             Forget();
         }
 
@@ -263,7 +265,7 @@ namespace MomoiProject
         {
             var runner = Runner;
             if (runner == null || GameView.Busy) return;
-            if (!runner.SkipRead()) GameScreens.Toast(ScreenUi.Text("momoi.dialogue.skipNone", "건너뛸 읽은 대사가 없습니다."));
+            if (!runner.SkipRead()) GameScreens.Toast(Texts.GetOr("momoi.dialogue.skipNone", "건너뛸 읽은 대사가 없습니다."));
         }
 
         void ReadKeys()
@@ -277,9 +279,9 @@ namespace MomoiProject
         static bool TopIsWindow()
         {
             foreach (var screen in GameScreens.All)
-                if (screen.Data != null && (screen.Data.layer == GBible.Data.ScreenLayer.Window || screen.Data.layer == GBible.Data.ScreenLayer.Popup))
+                if (screen.Data.layer == GBible.Data.ScreenLayer.Window || screen.Data.layer == GBible.Data.ScreenLayer.Popup)
                     return true;
-            return GameScreens.IsOpen(GameScreens.Settings) || GameScreens.IsOpen(GameScreens.Slots) || GameScreens.IsOpen(GameScreens.Confirmation);
+            return false;
         }
     }
 }

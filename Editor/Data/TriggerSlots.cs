@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace GBible.EditorTools
 {
-    // 트리거·결과 칸 찾기(검증·편집 화면 공용). 칸의 잠금은 필드의 [TriggerSlot]·[OutcomeSlot]이 정한다.
+    // 트리거·결과 칸 찾기(검증이 쓴다). 칸에 둘 수 있는 것은 필드의 [TriggerSlot]·[OutcomeSlot]이 정한다.
     //   Trigger 필드 / List<Outcome> 필드에 직접 붙이거나, List<TriggerRule> 필드에 붙이면 규칙마다의 when·then에 적용된다.
     //   기능 목록처럼 관리 참조 목록 안의 객체에 붙은 칸도 찾는다(아이템의 '사용' 기능 등).
     public static class TriggerSlots
@@ -123,34 +123,5 @@ namespace GBible.EditorTools
             return parts.Count == 0 ? "없음" : string.Join(" · ", parts);
         }
 
-        // ── 편집 화면: 이 칸의 잠금 ────────────────────────────
-
-        // 트리거·결과 칸(또는 그 안쪽)의 잠금. 칸 필드에 없으면 위로 올라가며 찾는다(규칙 목록의 when·then은 목록 필드의 표시를 따른다).
-        public static TriggerSlotAttribute TriggerSlotOf(SerializedProperty property) => Find<TriggerSlotAttribute>(property);
-        public static OutcomeSlotAttribute OutcomeSlotOf(SerializedProperty property) => Find<OutcomeSlotAttribute>(property);
-
-        static T Find<T>(SerializedProperty property) where T : Attribute
-        {
-            // 칸 자신 → 규칙(목록 요소) → 규칙 목록까지만 본다(더 바깥의 다른 칸 표시를 따라가지 않게).
-            var so = property.serializedObject;
-            var path = property.propertyPath;
-            for (int step = 0; step < 3 && !string.IsNullOrEmpty(path); step++, path = Parent(path))
-            {
-                var current = so.FindProperty(path);
-                if (current == null) continue;
-                var found = PropertyUtil.GetField(current, out _)?.GetCustomAttribute<T>();
-                if (found != null) return found;
-            }
-            return null;
-        }
-
-        static string Parent(string path)
-        {
-            var index = path.LastIndexOf('.');
-            if (index < 0) return null;
-            var parent = path.Substring(0, index);
-            if (parent.EndsWith(".Array", StringComparison.Ordinal)) parent = parent.Substring(0, parent.Length - 6);
-            return parent;
-        }
     }
 }

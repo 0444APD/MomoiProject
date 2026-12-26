@@ -12,7 +12,7 @@ namespace GBible
     [BlockInfo("이벤트 쏘기", Category = "결과", Description = "고른 이벤트를 적은 값으로 쏩니다. 그 이벤트를 받는 로그·도전과제·트리거가 반응합니다.")]
     public sealed class PublishEventOutcome : Outcome
     {
-        [EventTypeRef, FieldPathRoot(FieldPathRootKind.EventType), FieldLabel("이벤트")] public string eventType = "";
+        [EventTypeRef, FieldLabel("이벤트")] public string eventType = "";
         [FieldLabel("값")] public List<EventFieldValue> values = new List<EventFieldValue>();
         [FieldLabel("횟수")] public int count = 1;
 
@@ -120,7 +120,7 @@ namespace GBible
     [Serializable]
     public sealed class EventFieldValue
     {
-        [FieldPath, FieldLabel("필드")] public string path = "";
+        [FieldLabel("필드")] public string path = "";
         [FieldLabel("값")] public string value = "";
     }
 }

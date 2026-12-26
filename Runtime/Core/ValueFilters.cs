@@ -35,12 +35,12 @@ namespace GBible
     }
 
     [Serializable]
-    [BlockInfo("필드 검사", Category = "필드", Description = "필드 하나를 비교합니다.", Sentence = "{path} {op} {value}")]
+    [BlockInfo("필드 검사", Category = "필드", Description = "필드 하나를 비교합니다.")]
     public sealed class FieldFilter : ValueFilter
     {
-        [FieldPath, FieldLabel("필드")] public string path = "";
-        [FieldOpRef(nameof(path)), FieldLabel("비교")] public FieldOp op = FieldOp.Equal;
-        [FieldValueRef(nameof(path), nameof(op)), FieldLabel("값")] public string value = "";
+        [FieldLabel("필드")] public string path = "";
+        [FieldLabel("비교")] public FieldOp op = FieldOp.Equal;
+        [FieldLabel("값")] public string value = "";
 
         public override bool Test(object root) => FieldOps.Test(root, path, op, value);
 
@@ -81,7 +81,7 @@ namespace GBible
     }
 
     [Serializable]
-    [BlockInfo("&& AND", Category = "논리", Description = "안의 조건을 모두 만족해야 합니다(그리고).", Keyword = "AND")]
+    [BlockInfo("&& AND", Category = "논리", Description = "안의 조건을 모두 만족해야 합니다(그리고).")]
     public sealed class AllFilter : ValueFilter
     {
 #if UNITY_2020_1_OR_NEWER
@@ -102,7 +102,7 @@ namespace GBible
     }
 
     [Serializable]
-    [BlockInfo("|| OR", Category = "논리", Description = "안의 조건 중 하나만 만족해도 됩니다(또는).", Keyword = "OR")]
+    [BlockInfo("|| OR", Category = "논리", Description = "안의 조건 중 하나만 만족해도 됩니다(또는).")]
     public sealed class AnyFilter : ValueFilter
     {
 #if UNITY_2020_1_OR_NEWER
@@ -124,7 +124,7 @@ namespace GBible
     }
 
     [Serializable]
-    [BlockInfo("! NOT", Category = "논리", Description = "안의 조건이 거짓일 때 참입니다.", Keyword = "NOT")]
+    [BlockInfo("! NOT", Category = "논리", Description = "안의 조건이 거짓일 때 참입니다.")]
     public sealed class NotFilter : ValueFilter
     {
 #if UNITY_2020_1_OR_NEWER
@@ -176,11 +176,10 @@ namespace GBible
     // 목록의 각 항목에 안쪽 조건을 적용하고 몇 개가 만족하는지로 판정한다.
     // 예: 아이템 중 [태그 boss 포함 그리고 등급 3 이상]인 것이 2개 이상
     [Serializable]
-    [BlockInfo("배열·리스트 항목 검사", Category = "배열·리스트", Description = "배열·리스트의 각 항목에 조건을 적용해, 만족하는 항목이 하나라도·모두·없음·N개인지 봅니다.",
-               Sentence = "{path} {mode} {count}")]
+    [BlockInfo("배열·리스트 항목 검사", Category = "배열·리스트", Description = "배열·리스트의 각 항목에 조건을 적용해, 만족하는 항목이 하나라도·모두·없음·N개인지 봅니다.")]
     public sealed class ElementFilter : ValueFilter
     {
-        [FieldPath, FieldPathScope, FieldLabel("배열·리스트")] public string path = "";
+        [FieldLabel("배열·리스트")] public string path = "";
         [FieldLabel("판정")] public ElementMode mode = ElementMode.Any;
         [FieldLabel("개수")] public int count = 1;
 #if UNITY_2020_1_OR_NEWER

@@ -5,7 +5,7 @@ using System.Reflection;
 
 namespace GBible
 {
-    // 키워드 그룹: 키워드(고르는 값) 모음을 코드로 정의한다. 코드가 원본이고(AI가 쓴다), DB › 키워드 탭은 이 코드를 읽기만 한다.
+    // 키워드 그룹: 키워드(고르는 값) 모음을 코드로 정의한다. 코드가 원본이고(AI가 쓴다), 에디터는 이 코드를 읽기만 한다.
     //   [KeywordGroup("등급")]
     //   public static class Rarity
     //   {
@@ -147,7 +147,7 @@ namespace GBible
                         group.Parent = parent;
                         parent.Children.Add(group);
                     }
-                // 겹친 ID(코드 실수)는 그룹 ID 순으로 앞선 그룹의 것 — 어셈블리를 불러온 차례와 상관없이, DB 키워드 탭과 같게.
+                // 겹친 ID(코드 실수)는 그룹 ID 순으로 앞선 그룹의 것 — 어셈블리를 불러온 차례와 상관없이 늘 같게.
                 var sorted = groups.OrderBy(g => g.Id, StringComparer.Ordinal).ToList();
                 var byId = new Dictionary<string, KeywordInfo>(StringComparer.Ordinal);
                 foreach (var keyword in sorted.SelectMany(g => g.Keywords))

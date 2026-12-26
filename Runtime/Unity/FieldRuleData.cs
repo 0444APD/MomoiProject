@@ -26,17 +26,16 @@ namespace GBible.Data
 
     // 필드 규칙: 에디터에서 정하는 필드 설정 — 값 출처(DB 항목·플레이어 데이터), 필수, 스프라이트 틀.
     // 키워드 그룹 연결은 코드의 [Keyword(typeof(그룹))]로 한다(예전 Keyword 출처는 이전 도구가 옮긴다).
-    // 모든 편집 칸(DB·탐색기·이벤트 호출·조건식 값)과 ID 바꾸기·검증이 이 규칙을 따른다.
+    // 통합 모니터의 칸과 ID 바꾸기·검증이 이 규칙을 따른다.
     [Database("필드 규칙", Group = "요소", Order = 9, IdPrefix = "rule", Hidden = true)]
-    [CreateAssetMenu(menuName = "MomoiProject/필드 규칙", fileName = "NewFieldRule")]
     public sealed class FieldRuleData : GameData
     {
-        [FieldLabel("클래스"), ClassTypeRef] public string targetType = "";
-        [FieldLabel("필드"), MemberRef(nameof(targetType))] public string field = "";
+        [FieldLabel("클래스")] public string targetType = "";
+        [FieldLabel("필드")] public string field = "";
         [FieldLabel("값 출처")] public FieldRuleSource source = FieldRuleSource.Keyword;
         // 예전 키워드 연결(지금은 필드의 [Keyword(typeof(그룹))]). 이전 도구가 읽고 비운다.
         [HideInInspector] public string keywordGroup = "";
-        [FieldLabel("DB 종류"), GameDataTypeRef] public string dataType = "";
+        [FieldLabel("DB 종류")] public string dataType = "";
         [FieldLabel("필수")] public bool required;
         // 스프라이트 필드: 원본을 넣으면 이 틀의 모든 크기로 잘라 굽고, 목록·카드는 미리보기 크기로 보여 준다.
         [FieldLabel("스프라이트 틀"), DataRef(typeof(SpriteFrameData)), FormerlySerializedAs("spriteGroup")] public string spriteFrame = "";
@@ -60,30 +59,6 @@ namespace GBible.Data
             else if (Field == null)
                 context.Error($"'{type.Name}'에 '{field}' 필드가 없습니다(이름이 바뀌었는지 확인).");
             if (source == FieldRuleSource.Data && TypeResolver.Find(dataType) == null) context.Error("DB 종류를 고르세요.");
-        }
-    }
-
-    // 문자열 필드가 클래스 이름(타입 전체 이름)임을 표시한다. 편집기는 프로젝트의 데이터 클래스·DB 종류 목록을 띄운다.
-    [AttributeUsage(AttributeTargets.Field)]
-    public sealed class ClassTypeRefAttribute : Attribute
-    {
-    }
-
-    // 문자열 필드가 DB 종류(GameData 파생 타입 이름)임을 표시한다.
-    [AttributeUsage(AttributeTargets.Field)]
-    public sealed class GameDataTypeRefAttribute : Attribute
-    {
-    }
-
-    // 문자열 필드가 옆 칸(타입 이름)이 가리키는 클래스의 필드 이름임을 표시한다.
-    [AttributeUsage(AttributeTargets.Field)]
-    public sealed class MemberRefAttribute : Attribute
-    {
-        public string TypeField { get; }
-
-        public MemberRefAttribute(string typeField)
-        {
-            TypeField = typeField;
         }
     }
 }

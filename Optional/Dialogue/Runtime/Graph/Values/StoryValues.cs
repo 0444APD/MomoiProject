@@ -119,7 +119,7 @@ namespace GBible.Dialogue
             }
         }
 
-        static string Symbol(CompareOp op)
+        public static string Symbol(CompareOp op)
         {
             switch (op)
             {

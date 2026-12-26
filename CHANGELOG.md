@@ -1,6 +1,6 @@
 # GBible 업데이트 기록
 
-GBible을 쓰는 모든 프로젝트의 AI가 **세션을 시작할 때** 읽는 곳이다(`Documentation~/AI/Maintain/GBibleUpdate.md` 2절). 프로젝트의 결정 기록(`Docs/Decisions.md` 'GBible' 절)에 적힌 **적용한 버전**보다 새 항목을 오래된 것부터 읽고, '알아 둘 것'을 숙지하고 '프로젝트에서 할 일'을 한 뒤 세션 일을 이어 간다.
+GBible을 쓰는 모든 프로젝트의 AI가 **세션을 시작할 때** 읽는 곳이다(`Documentation~/AI/Maintain/GBibleUpdate.md` 2절). 프로젝트의 결정 기록(`Docs/Decisions.md` 'GBible' 절)에 적힌 **적용한 버전**보다 새 항목을 오래된 것부터 본다. '알아 둘 것'을 읽고 '프로젝트에서 할 일'을 한 뒤 세션 일을 이어 간다. '바뀐 것'은 까닭이 필요할 때만 찾아본다.
 
 ## 쓰는 법(GBible을 고칠 때 — `Documentation~/AI/Maintain/GBibleUpdate.md` 4 · 5절)
 
@@ -15,6 +15,177 @@ GBible을 쓰는 모든 프로젝트의 AI가 **세션을 시작할 때** 읽는
   - **바뀐 것**: 한 줄씩.
   - **알아 둘 것**: 바뀐 규칙과 다시 읽을 문서 · 절(AI가 그 절을 다시 읽는다).
   - **프로젝트에서 할 일**: AI가 읽고 그대로 할 수 있게 — 무엇을 · 어디서 · 어떻게 확인. 개발자가 정할 것(기획 · 저장 모양)은 "개발자에게 묻는다"로.
+
+---
+
+## 0.12.0 — 2026-12-27
+
+**바뀐 것**
+- **스킬 `/think-momoi`와 개발자용 안내서(`Documentation~/Guide/`), README를 없앴다.** 설치하는 법은 `Modules/Setup.md` 2절. 스킬이 하던 일은 늘 읽는 목차 `Index.md`와 `Start/Common.md`가 한다. 새 프로젝트는 개발자가 말로 시작한다. 쓰는 법은 AI가 `Work/Explain.md`를 보고 직접 설명한다.
+- **AI의 추론과 확정을 갈랐다.** 정해지지 않은 것은 AI가 추론해도 되지만 `(추론 — 확인 전)`으로 드러내고 '확인 기다리는 것'에 적는다. 뼈대에 닿거나 되돌리기 어려운 것은 만들기 전에 멈추고 개발자와 상의해 확정받는다. 비워 둔 칸 · 대답이 없는 것 · 문서에 적힌 기본값과 추천도 확정이 아니다. 개발자에게 보이지 않는 구현(고정 틱 수 · 저장 간격 …)은 묻지 않고 AI가 정한다(`Start/Common.md` 2절).
+- **문서를 그때 읽을 만큼으로 나눴다.** 세션마다 읽는 것은 `Index.md`와 새 문서 `Start/Common.md`(세션을 시작할 때 · 추론과 확정 · 결정 기록 · 질문 · 답 · 커밋과 빌드) 둘이다. `Modules/Core.md`는 늘 필요한 것만 남기고 `Core-Rules`(규칙 코드) · `Core-View`(화면 · 씬 코드) · `Core-Map`(하고 싶은 일 → 쓸 것)으로, `Modules/Gimmicks.md`는 메인 룰만 남기고 `Gimmicks-List`(효과 → 부품)로 나눴다. 단계 문서의 앞에는 차례마다 무엇을 읽는지가 있다.
+- **진행 규칙을 채웠다.** 단계 2에 재미를 보는 샘플(대표 기믹 두세 개를 연출 · 효과 · 소리까지)을 더하고, 단계 2 뒤에는 시스템 목록에 됨 · 임시 · 아직을 표시한다. 요청 하나를 끝내면 게임 프로젝트를 커밋하고, 빌드는 새 패키지 · 플러그인을 들였을 때와 최종 빌드 전에만 한다.
+- **개발자가 말로 시키는 일의 지침을 두었다**(`Documentation~/AI/Work/`): 파일 · 객체 · 리소스 · 에러 · 테스트 환경 · 임시 더미는 `Work/Guideline.md` 한 장, 숫자는 `Work/Balance.md`. 꼭 지킬 것만 짧게 적었고, 도구의 쓰는 법은 `Modules/Testing-Assets.md` 7절에 있다.
+  - 그대로 할 수 있게 더한 것: 통합 모니터의 명령을 이름과 값으로 부르기(`Editor.request`의 `명령` · `명령 찾기`, `Play.request`의 `command 이름 | 값`) · 상태를 한 줄로 보는 `지금 상태` · 밸런싱 기준을 벗어난 항목을 경고로 알리는 `[BalanceCheck("기준 이름")]`(`Modules/Testing-Assets.md` 2-7 · `Work/Balance.md` 3절).
+  - **게임이 켜진 동안에는 Unity가 바뀐 코드 · 리소스를 저절로 읽지 않는다.** AI가 코드를 써도 하던 판이 깨지지 않고, 게임을 끄면 그동안 바뀐 것을 읽는다(`Editor/Data/PlayGuard.cs`. 손으로 새로 읽기는 그대로 된다).
+  - **AI가 게임을 직접 조작한다.** 플레이 요청에 키보드 · 마우스 · 패드로 누르고 끄는 단계, 판의 값과 화면을 글로 읽는 `see`, 될 때까지 기다리는 `until`, 게임을 얼린 채 결과를 보고 이어 가는 `stay`, 조작 함수 `[PlayPilot]`을 더했다(`Modules/Testing-Assets.md` 2-8 — 다시 읽는다). Input System을 쓰는 프로젝트에서만 된다.
+  - 플레이 요청에 `measure [초]`를 더했다 — 화면 한 장마다 걸린 시간을 재서 느려지는 때를 견준다.
+  - **쓰는 곳이 남은 DB 항목은 지워지지 않는다.** 반영 스크립트의 `Remove`가 '적용 전'으로 남고, 어느 항목의 어느 칸인지 까닭에 나온다(`Modules/DB-Editor.md` 6절).
+  - AI는 스스로 씬에 배치하지 않지만, 짚어서 시킨 물체는 놓고 옮긴다(`Modules/Testing-Assets.md` 7-4).
+- **통합 모니터**를 더했다(상단 도구 줄의 MomoiProject 버튼, `Editor/Hub/`, 문서 `Modules/Hub.md`). 창 한 장에 여섯 칸:
+  - 대화: Claude 앱(이나 터미널)에서 하는 대화를 Unity 안에서 이어 보고(지난 대화 · 한 일 · 고친 파일 · 지금 하는 일) 말 · 질문의 답 · 오류 · 화면 · 파일을 그 대화에 넣는다. Unity는 Claude를 돌리지 않는다 — 앱 · 브라우저 · 휴대폰과 같은 대화 하나를 쓴다. 말은 모드 `hub-link`가 앱에서 친 말처럼 넣어 앱에도 보이고, 모드가 받지 못하면 훅 `.claude/hooks/hub-say.sh`가 넣는다(`Modules/Hub.md` · `Setup.md` 12절).
+  - 대화에서 앱으로 넘어가지 않고 하는 것: 허락 · AI가 띄운 선택지에 답하기 · 멈추기 · 모델과 노력 바꾸기 · 사용량 보기 · 새 대화 시작. 앱과 창에 함께 뜨고 먼저 답한 쪽이 쓰인다(훅 `hub-ask.sh` · 모드 `hub-link`).
+  - 질문: `Docs/OpenQuestions.md`를 블럭으로 보이고, 고르거나 쓴 답을 같은 파일에 적는다.
+  - 지금: 판의 흐름과 나와 있는 객체를 갈래마다 한 줄씩 늘어놓는다. 객체를 고르면(창 · Scene · Game 어디서든) 상세 창이 따로 떠서 맨 왼쪽에 먼저 볼 속성과 그 객체에게 할 수 있는 일을 늘 보이고, 그 옆에 접어 둔 묶음 · 걸린 상태 효과를 좌우 두 줄로 보인다. 이어진 것(↗)을 누르면 그것의 창이 또 뜨고, 원래 DB 항목 · 프리팹 · 씬의 물체로도 간다. 보이는 수는 그 자리에서 고치고 되돌릴 수 있다. 모든 값 · 값 찾기 · 멀티 · 로그 · 도전과제 · 대화 수치는 공통이다.
+  - DB: 만들어져 값이 채워진 DB 항목과 프로젝트의 프리팹을 갈래마다 늘어놓고, 같은 상세 창에서 값을 고친다(고치면 바로 저장, 게임을 켜지 않아도 된다). 만들고 지우는 것은 없다. 적지 않은 종류도 저절로 나오고, 프로젝트는 `HubProject.Entries`에 갈래와 먼저 보일 값을 적는다(`Modules/Hub-Board.md` 6절).
+  - 명령: 게임 행동 · 이벤트 · 개발 명령 · 저장 · 시간 · 멀티 · 리플레이가 저절로 모이고, 분류 단추 · 찾기 · '자주'로 고른다. 프로젝트는 `HubProject`를 이어받아 구역 · 분류 · 말만 정한다.
+  - 기록: 되풀이되는 일을 접은 행동 · 이벤트의 차례와 결과, 그때로 되감기.
+  - 소리(지금 안의 구역): 채널마다 어떤 소리가 들어오고 빠지는지 막대로 흐른다. 채널 음량 · 음소거 · 모두 멈추기도 있다. 새 코드 `GameAudio.Sounding(목록)` · `AudioNow`.
+  - 대화의 글을 끌어서 골라 복사하거나 인용한다. 인용은 고른 글과 그 말의 때 · 기록 번호 · 기록 파일을 함께 보낸다(`Modules/Hub.md`).
+  - 화면 배치: 왼쪽 Scene · Game, 오른쪽 통합 모니터만 남기고 나머지 창을 숨긴다(윗줄의 작은 단추로 쓰던 배치와 오간다).
+- **상단 메뉴 `MomoiProject › …`를 모두 없앴다.** 개발자의 입구는 도구 줄의 MomoiProject 버튼 하나(통합 모니터)다. 드물게 쓰는 창과 기능(시작 설정 · 그림 맞추기 · 번역 시트 · 출시됨 · 처음 상태로 되돌리기 …)은 개발자가 말하면 AI가 `Logs/MomoiProject/Editor.request`로 부른다(`Modules/Testing-Assets.md` 2-7, 코드 `[EditorTask]`). 테스트 씬과 씬 모니터는 통합 모니터의 명령에도 있다.
+  - 함께 없어진 것: 창 탭 막대 숨기기 · Claude Code 파일 지금 맞추기(저절로 맞춘다) · 바로 적용 단추(설정 파일로).
+- **에셋 관리 창과 오디오 창을 없앴다.** 밖에서 온 그림 · 소리 · 모델은 개발자가 대화에 붙이거나 프로젝트 폴더의 `Inbox/`에 담고 어디에 쓸지 말하면, AI가 이름 · 폴더 · 가져오기 설정 · DB 연결까지 한다(`Modules/Testing-Assets.md` 7절). `Inbox/`는 에디터를 열 때 저절로 생기고, 든 것은 저장소에 올라가지 않는다.
+  - 없어진 코드: `AssetTools` · `AssetRequests`(임시 에셋과 넣을 것 목록) · 클립 우클릭의 `오디오 재생`. 리소스가 없는 칸은 비워 두고, 비면 볼 수 없는 것만 임시로 만든다(`Modules/Testing-Assets.md` 7-3).
+- **DB 창을 없앴다.** DB를 다루는 창은 이제 통합 모니터의 'DB' 칸뿐이다.
+  - 검증 오류는 통합 모니터로 옮겼다: 윗줄의 `DB 오류 n`(Unity 오류를 세는 `오류 n`의 옆)과 'DB' 칸 이름 옆의 수. 누르면 항목마다 묶인 창이 뜨고, 항목마다 또는 한꺼번에 대화에 붙인다. 항목의 상세 창 맨 위에도 그 항목의 문제가 보인다(`Editor/Hub/HubChecks.cs`).
+  - 말로 시키는 것: 표 파일 내보내기 · 가져오기, 선택 기능 켜기 · 끄기, 그림 맞추기, 'DB 변경 저장' · 'DB 변경 되돌리기'(`Modules/Testing-Assets.md` 2-7의 작업). 키워드 · 클래스 · Bootstrap 칸은 AI가 읽어 답하고 고친다.
+  - 개발자가 통합 모니터에서 고친 값은 고치는 순간 저장된다. `Ctrl+S`와 구조 편집(잠금)이 없어졌다. 씬 모니터의 'DB' 단추는 통합 모니터의 'DB' 칸을 연다.
+  - 이벤트 · 행동을 고르는 칸(`[EventTypeRef]` · `[IntentTypeRef]`)은 통합 모니터에서 목록으로 고른다.
+  - 함께 없어진 코드: 목록과 상세 화면(`CodexTree` · `CodexPage` · `GsDetailPanel` …) · 조건식과 문장 편집기(`GsExpressionEditor`) · 배치 편집(`GsLayoutBlock` · `[LayoutBlock]`) · `EditorPolicy` · `IInlineChoiceProvider` · `GsDropdown` · `GsField` · `DataCsv.ExportToFile` · `ImportFromFile`, 그리고 어디에서도 읽지 않게 된 것: 어트리뷰트 `[FieldPathScope]` · `[FieldOpRef]` · `[FieldValueRef]` · `[EventFieldRef]` · `[ClassTypeRef]` · `[GameDataTypeRef]` · `[MemberRef]` · `[DataTypeRef]` · `[FieldPath]` · `[FieldPathRoot]` · `[DataRow]`, `[Database]`의 `Page` · `HideWhenEmpty`, `[BlockInfo]`의 `Sentence` · `Keyword`, `[OutcomeSlot]`의 `BindTo`, 인터페이스 `IOrderedData` · `IGroupedData` · `INestedData`.
+  - 읽지 않는 파일: `ProjectSettings/MomoiProject/`의 `DatabaseViews.json` · `CodexFolders.json` · `Layouts.json`.
+- **DB 항목은 종류를 가리지 않고 AI만 만들고 지우고 ID를 바꾼다.** 스테이지 같은 레벨도 요청을 받아 AI가 만들어 채우고, 개발자는 값을 고친다. 종류마다 만들기를 열던 `[Database(DeveloperAuthored = true)]`와 `EditorPolicy.CanAddRemove` · `CanEditStructureOf`, Project 창의 `Create › MomoiProject` 아래 DB 종류를 없앴다(스토리 지도 · 장면 그래프 · 텍스트 표는 DB 항목이 아니므로 그대로).
+- **질문은 질문 블럭과 채팅에 함께 낸다**(`Start/Common.md` 4 · 5절): 단계 0 · 추천 승인 · 기능을 넣을지 · 확인 · 인터뷰 모두. 답은 어느 쪽으로 와도 같다.
+- 규칙 테스트를 돌린 뒤 Unity가 가만히 있어도 CPU를 계속 쓰던 것(코어 하나의 44%)을 고쳤다. Test Framework가 '쉴 때 천천히 돌기' 설정을 0으로 남기는 것을 `TestRequests`가 기본으로 되돌린다.
+- 이벤트 목록(`ProjectCode.Events`)을 부를 때마다 형식을 모두 훑던 것을 코드나 설정이 바뀔 때만 훑는다.
+- 통합 모니터에는 웬만한 것이 모두 들어간다. 무엇을 뺄지가 아니라 어떻게 나누고 먼저 보일지를 정하는 규칙이다: 게임의 축 다섯(나아감 · 끝 · 고르기 · 걸린 값 · 숨긴 것)을 적고, 속성마다 물음 다섯을 위에서부터 대 본다(`Modules/Hub-Board.md`). 적지 않은 속성은 저절로 접혀 나온다.
+- **옛 모니터 창(MomoiProject › 모니터)과 게임 안 테스트 패널(F1)을 없앴다.** 하던 일은 모두 통합 모니터에 있다(`Modules/DB-Editor.md` 10절). `TestScene`은 시작 상황 · 시드 · 슬롯 · 속도 · 멀티 시험만 맡는다. 플레이 요청의 `testpanel` 단계도 없앴다.
+  - 함께 없어진 코드: `IInspectable` · `InspectNode` · `GameSession.Inspectables` · 시스템마다 있던 `Inspect()` · `InspectName`. 새 시스템이 관찰 계약을 지킬 필요가 없다 — 플레이어 데이터에 두면 저절로 보인다.
+- **UI 키트를 개념 + 속성표로 바꿨다.** 완성품과 견본을 늘어놓지 않는다. 개념(슬라이더 · 패널 · 선 · 별 · 그라데이션 · 블러 · 빛 번짐 · 글 · 버튼 · 메뉴 · 목록 요소 · 테마 · 배경 앞에 놓는 것)마다 속성표가 있고, 사용자가 고르면 바로 미리보기를 보내고 피드백으로 정한다(`UI-Kit.md` 1절 · 속성표는 `UI-Kit-*.md` · `UI-List.md`).
+- 견본(`Templates/UI/Samples/`)을 모두 없앴다. 견본 화면이 있으면 AI가 그것을 그대로 옮겨 짰다. 대신 후보를 놓고 찍는 미리보기 판 `Preview.uxml`을 둔다(`UI-Kit.md` 2절).
+- `Kit.uss`를 최소 요소와 역할 변수로 다시 썼다.
+  - 역할 변수: UI 배경 · 판 · 들어간 판 · 반전 판 · 장면 판 · 글 · 흐린 글 · 선 · 조작 · 강조 · 꺼짐 · 상태 넷(좋음 · 주의 · 위험 · 알림) · 모서리 둘 · 게이지.
+  - 짙은 문맥: `kit-dark` · `kit-surface--inverse` · `kit-surface--scene` 안에서는 같은 변수가 짙은 값이 된다(요소 클래스는 그대로).
+  - 요소: 글 크기 단계(그대로) · 판 · 버튼(역할 넷 · 크기 셋 · 아이콘) · 메뉴 · 줄 · 칸 · 꼬리표 · 입력 칸 · 나눔선 · 그림 자리 · 게이지 · 배치 도우미(`kit-fill` · `kit-center` · `kit-h` · `kit-grow` · `kit-wrap`).
+- 메뉴(`kit-tabs` · `kit-tab`)를 판 없는 글 메뉴로 바꿨다. 고른 표시는 속성이다: 아래 줄(기본) · `--line-top` · `--dot` · `--dot-top` · `--plain` · `--pill`. 칸을 넓히고(좌우 16px · 높이 40px), 영역 안의 메뉴는 `--fill`로 아래 요소 묶음과 너비를 맞춘다.
+- `KitPanel`을 모양만 남겼다: 사각 · 라운딩 · 깎음 · 알약 · 평행사변형(`--panel-skew`)과 조각 무늬의 명도 차이(`--panel-shard`). 겹 선 · 좌우 두 색 · 그림자 · 빛 · 원 모양은 뺐다. 면 색은 판 클래스(`kit-surface` …)를 그대로 붙인다.
+- 선을 `KitLine` 하나로 합쳤다: 공백 · 종류 · 두께 · 그릴 변 · 끊기 · 치우치기 · 심볼이 속성이고, 여러 줄이면 여러 개를 넣는다. `KitOutline` · `KitAccent`는 없앴다. 별(`KitSpark`)은 파인 정도(`--spark-pinch`)를 바꾼다.
+- `KitFade`(그라데이션)를 다시 짰다: 요소의 상자 = 컨텐츠 면적(100), 옅어지는 부분은 그 바깥에 저절로 덧붙는다. 속성은 옅어지는 쪽 `fade` · 폭 `--fade-width` · 색과 불투명도 `--fade-color`.
+- `KitBlur`(블러)를 더했다: 요소의 상자 뒤에 보이는 것을 흐린다. 고르게 흐림(확인 창의 뒷배경에 쓰던 것)과 붓터치(짧고 얇은 붓자국) 두 가지이고, 흐린 정도 · 어둡기 · 붓의 폭 · 길이 · 기울기 · 종이 결이 속성이다. 붓터치는 셰이더 `Resources/KitBrush.shader`를 함께 쓴다.
+- `KitGlow`(빛 번짐)를 감싸는 요소로 바꿨다: 스프라이트 · 패널 · 글 · 선 무엇이든 안에 넣는다. 속성은 색 · 밝기 · 면적 · 숨 쉬기.
+- `KitGauge`(슬라이더)의 종류를 없애고 속성으로 바꿨다: 모양(사각 · 평행사변형 · 원형 · 스프라이트) · 채우는 방향(시계 방향 포함) · 칸 · 색(단색 · 그라데이션) · 발광 · 테두리 · 눈금(모양 · 두께) · 가운데 글(`KitHalo`). 움직임은 그대로다.
+- 연출은 베기만 남겼다(`KitSlash`). `KitFx`(불티 · 고리 · 빛살 · 획득 · 공개 · 강화 · 숫자 펑 · 누른 자리) · `KitSheen` · `KitTween` · `KitColor`는 없앴다.
+- 글 단계(`kit-t-*`)가 Unity 기본 Label 여백(위아래 · 좌우 약 3px)을 지운다. 높이가 정해진 줄(메뉴 줄 등)에서 큰 제목이 이 숨은 여백 때문에 눌려, 위 정렬된 글이 아래로 밀렸다(뒤로 가기 · 제목 · 메뉴가 한 줄에서 위아래로 어긋남).
+- UI 배경 `--kit-bg`를 흰색(252, 252, 251)으로 바꾸고, 조각 무늬 세기 `--kit-bg-shard`를 더했다. 무늬는 `KitPanel`에 `kit-bg`를 붙여 그린다.
+- 장면 위 글의 옛 방식 `kit-t-number`(외곽선 · 그림자)를 없앴다. 외곽선이 글자를 깎아 얇아 보였다. 판 없이 놓인 글은 모두 `KitHalo`다 — 텍스트 키(`binding-path`)를 받고, 메뉴 탭(`kit-tab`) 안에도 넣는다. 게이지의 글도 `KitHalo`로 바꿨다.
+- 목록 프레임 `kit-frame`을 더했다: 약간 세로로 긴 틀(기본 112 × 132 · `--small` 69 × 80), 위 정사각형 = 그림 자리, 아래 = 글 영역 또는 그라데이션 영역(고를 때만). 바탕은 테마와 상관없이 어둡고(`--kit-frame`), 아이템의 등급을 나눌 때만 붙이는 아래 띠(`kit-grade-1`~`5` · `--kit-grade-1`~`5`), 고름 = 바깥 고리(`kit-frame-ring`). 
+- 포인트 색을 밝고 맑은 톤으로 바꿨다: 상태 넷(`--kit-good` 민트 · `-warn` 노랑 · `-bad` 코랄 · `-info` 하늘), 등급 띠, 게이지 기본 색(`--kit-gauge-fill`). 상태 면이 밝아져 그 위의 글은 짙은 `--kit-status-ink` 하나를 쓰고, 상태 색의 글은 `--kit-good-text` · `--kit-bad-text`로 따로 둔다(밝은 판에서 대비를 지키려고).
+- `KitHalo`의 그림자가 속성이 됐다: `shadow="Thin"`(기본 — 얇고 부드럽게 옅어진다) · `Thick`(전에 하나뿐이던 두꺼운 것) · `None`.
+- **UI 디자인 문서를 나눴다.** 늘 읽는 `UI-Design.md`(대전제 · 흐름 · 어기면 깨지는 것 · 점검)와, 화면에 쓸 것만 골라 읽는 문서 여덟(`UI-Code` 문법과 움직임 · `UI-Kit` 고르는 흐름과 설치와 색 · `UI-Kit-Basics` 글 · 버튼 · 메뉴 · 줄 · 칸 · 아이콘 · `UI-Kit-Gauge` 슬라이더 · 베기 · `UI-Kit-Backdrop` 그라데이션 · 블러 · `UI-Kit-Shape` 패널 · 선 · 별 · 빛 번짐 · `UI-List` 목록 · 그림 자리 · `UI-Hud` HUD · 월드에 붙는 칸)이다. 무엇을 읽을지는 `UI-Design.md` 0절의 표가 정한다.
+- **UI 점검**을 더했다(`Editor/Data/UiCheck.cs`): 플레이 요청이 화면을 찍으면 `PlayResults.txt` 끝에 ① 그 화면이 쓴 요소마다의 문서 ② 도구가 잰 것(칸을 넘는 글 · 간격 단계 · 색 값 · 누름 크기 · 판 깊이 · 포커스 · 없는 클래스 · 번지는 속성 · 텍스트 키가 아닌 글 · 아래 누름을 막는 덮개 · 맨 위 주석) ③ 대전제 물음(`UI-Check.md`)이 저절로 적힌다. 대전제 점검은 쓰기 전과 찍은 뒤, 화면마다 두 번 한다(`UI-Design.md` 4절).
+- 화면 UXML의 맨 위 주석에 `주제 · 주인공 · 흐름 · 툴팁 · 영역`을 남긴다(HUD는 빼고).
+- `Modules/UI-Design.md` 1절을 정보 정리의 대전제로 다시 썼다(개발자가 정한 것):
+  - 지향(1-1): 그림과 캐릭터가 먼저다. 주인공은 크기와 자리로 만들고, 캐릭터의 존재감은 기능만큼의 가치이며, 공간은 모드로 바꿔 쓴다. 캐릭터는 어울리는 씬에만 세운다.
+  - 정보 정리(1-2~1-8): 한 화면 한 주제 · 주인공 하나, 좌 → 우 · 위 → 아래로 읽히는 계층과 한 줄을 다 쓰는 메뉴(씬 이름 · 뒤로 가기를 함께 묶음, 누르는 영역과 고른 표시는 글보다 넉넉하게), 툴팁으로 숨김, 여백 → 선 · 그림 → 패널, 글과 그림(같은 것 두 번 안 보임 · 그림 먼저 · 목록 제목 강조 안 함 · 목록 요소의 크기는 한 화면에 함께 나타나는 수로 · 약간 세로로 긴 프레임), 뒤로 가기 좌측 상단 · 주 행동 우측 하단, 판 없는 글의 그림자.
+  - 씬의 크기(1-2): 내용은 필요한 만큼만 공간을 쓰고, 화면을 다 못 채우는 내용은 다른 씬과 함께 두거나 사이드 패널로 뺀다. 한 대상을 보는 씬은 그림 + 한쪽 사이드 전체의 정보. 한 요소를 골라 여러 일을 하면 전체 씬 아래 계층을 바꾼다.
+  - 툴팁(1-4): 목록의 낱개 정보는 호버 툴팁, 한 대상의 정보는 툴팁에 숨기지 않는다.
+  - 사이드 영역의 판(1-5): 벽에 붙임 · 벽에서 약간 띄워 위아래 끝까지 · 한쪽 벽 그라데이션(옅어지는 구간은 단색 판이었을 폭 바깥에 덧붙인다). 그래도 판 없음이 먼저.
+  - 여백과 정렬(1-5): 요소 사이는 바깥 여백보다 좁게, 한 영역의 요소는 좌우 여백이 맞게, 부모의 여백 규칙은 자식(메뉴 · 요소 나열)이 똑같이 받는다 — 영역에 속한 메뉴는 전체 크기를 아래 요소 묶음의 좌우 여백에 맞춘다.
+  - 바탕(1-8): 지시 없는 단색 배경은 흰색 + 아주 옅은 폴리곤 조각 무늬. 대사 글(1-8)은 하단 그라데이션 위에, 쓰지 못하면 따로 둔 패널 위에.
+  - 기준(1-9 — 간격 · 정렬 · 위계 · 행동 · 읽힘 · 상태 · 면 · 흔들림 · 일관)과 HUD 바닥(`UI-Hud.md` 1절)은 남겼다.
+- 대화 화면 틀(`Templates/Dialogue/`)을 새 방식으로 바꿨다: 글 띠를 그림(`gradient_up.png`) 대신 `KitFade`로 그리고, 이름 · 대사의 그림자를 없애고, 선택지를 키트 역할 색으로 맞췄다. `Templates/UI/Textures/`는 없앴다.
+- **기본 화면(설정 · 세이브 슬롯 · 고르기 · 확인 · 일시정지 · 알림)을 없앴다.** 이 화면들도 `UI-Design.md` 1절의 규칙과 키트로 프로젝트가 만든다. 라이브러리에는 화면을 열고 닫는 기능만 남는다.
+  - 없어진 코드: `BuiltInScreens.cs`(`ScreenUi` · `ChoiceWindow` · `ConfirmWindow` · `SettingsWindow` · `SlotsWindow` · `PauseWindow` · `ConfirmRequest` · `SlotsRequest`), `GameScreens`의 `Choice` · `Confirmation` · `Settings` · `Slots` · `Pause` · `Confirm` · `Reroll` · `QuitToTitle`.
+  - 더한 코드: `GameScreens.Notice`(알림을 그리는 일 — `Toast`가 보낸 글이 여기로 온다. 비면 콘솔) · `GameScreens.PauseScreen` · `Texts.GetOr(키, 기본 글, 값들)`(`ScreenUi.Text` 대신).
+  - DB › 화면 설정: '고르기 창 저절로' · '고르는 동안 게임 시간 멈춤' · 'Esc로 일시정지 메뉴' 대신 **'고르기 화면' · '일시정지 화면'**(화면 ID — 때가 되면 저절로 연다).
+  - `Screens.uss`에는 뒷배경 셋과 나타남 · 사라짐만 남았다. 테마 변수도 `--momoi-ui-backdrop` · `--momoi-backdrop` · `--momoi-text` · `--momoi-font-size` 넷뿐이다.
+  - 화면마다 잇는 곳은 `UI-Screens.md` 8절, 고르기 화면을 그리는 법은 `Statuses-Choices.md` 6-6, 세이브 슬롯 화면이 지킬 것은 `Dialogue.md` 6-1로 옮겼다.
+- 대화 선택지의 나머지 모양(도형 · 그림 · 무대 위의 대상 · 세로 카드)도 키트의 모서리 · 간격 · 색으로 맞췄다. 세로 카드의 모양은 코드에서 USS(`story-ch-column`)로 옮겼다.
+- 새로 만드는 프로젝트 테마(`UI/Theme.uss`)에 기본값을 적어 두지 않는다. 적어 두면 기본값이 바뀌어도 그 프로젝트만 옛 색에 묶인다.
+- 템플릿 사본을 갈기 전에 프로젝트가 고친 사본인지 먼저 견주는 규칙을 더했다(`Maintain/GBibleUpdate.md` 2절).
+- 고침: 맥에서 화면 기록 권한이 없을 때 에디터 창 찍기(`capturewindow`)가 화면 읽기로 넘어가면 Unity가 통째로 꺼지던 것 — 권한을 먼저 보고, 없으면 읽지 않고 이유를 알린다.
+- 고침: 테스트가 도는 도중에 플레이를 켜면 결과가 틀리거나, 그 뒤의 테스트 요청(`RunTests.request`)을 에디터를 다시 켤 때까지 받지 못하던 것 — 그 결과는 버리고 플레이가 끝나면 다시 돌린다.
+
+**알아 둘 것**
+- 개발자에게 문서를 열어 보라고 하지 않는다. 설명하는 법은 `Work/Explain.md`.
+- **다시 읽을 곳**: `Index.md`와 `Start/Common.md` 전체. 나머지는 그 일을 할 때 `Index.md`의 표대로 읽는다.
+- **옮겨진 절**(결정 기록 · 인수인계 · 코드 주석이 옛 번호를 가리키면 고친다):
+  - `Start/Flow.md`: 1 그대로 · 3 → `Start/Common.md` 2절 · 4 → `Start/Flow.md` 3절 · 5 · 6 · 7 → `Start/Common.md` 3 · 4 · 5절
+  - `Modules/Core.md`: 1 → `Core.md` 1절과 `Core-Rules.md` 1절 · 2 → `Core-Map.md` 1 · 3절 · 3 → `Core-Map.md` 5절 · 4 → `Core.md` 2절(이미 있는 Block은 `Core-Map.md` 2절) · 5 → `Core.md` 3절 · 6 · 7 → `Core-Rules.md` 2 · 3절 · 8 → `Core-View.md` · 9 → `Core-Rules.md` 4절 · 10 → `DB-Editor.md` 5-1 · 5-2 · 11 → `Core-Rules.md` 6절 · 12 → `Testing-Assets.md` 3 · 4절과 `Core.md` 5절 · 13 → `Core.md` 4절 · 14 → `Core-Rules.md` 5절 · 15 → `Core-Map.md` 4절 · 16 → `Core-Rules.md` 7절
+  - `Modules/Gimmicks.md`: 2 → `Gimmicks-List.md` 1~13절 · 3 · 4 · 5 → `Gimmicks.md` 2 · 3 · 4절
+  - `Start/SpecGuide.md` 5 → `Gimmicks-List.md` 14절 · `Start/Systems.md` 6 → 5절
+- **"알아서"와 "추천대로"를 갈랐다.** "추천대로"는 승인이고, "알아서"는 맡긴 것이다. 맡겨도 뼈대와 콘텐츠는 고른 것을 먼저 보이고 승인받은 뒤에 적는다(`Start/Common.md` 2절).
+- **효과로 되감는 것은 `Game.MarkRewind` · `Rewind`다**(싱글도 같다 — `Modules/Multiplayer.md` 6절). `session.UndoTo`는 행동 안에서 쓸 수 없어 플레이어가 누르는 무르기에만 쓴다.
+- 멀티를 할지 아직 모르는 프로젝트의 길을 정했다(`Start/SpecGuide.md` 1-1 · `Modules/Multiplayer.md` 앞의 '읽을 것'). 싱글로 만든 뒤에 붙이면 데이터 구조부터 고쳐야 한다 — "고칠 것이 없다"던 옛 문장은 틀렸다.
+- 시스템 목록은 게임의 말로 적어 확인받고, 클래스 · 함수 · DB 항목의 이름은 단계 1에서 덧붙인다(`Start/SpecGuide.md` 4절).
+- 되던 것이 그대로 되는지 다시 돌리는 플레이 확인 묶음을 둔다(`Docs/PlayChecks/`, `Modules/Testing-Assets.md` 2-9).
+- **단계 0을 더 깊게 했다**(`Start/Absorb.md`): 이동 · 적 · 판정 · 카메라 · 맵의 가능성을 살피고, 답을 받을 때마다 다시 점검하고, 한 판을 글로 따라가며 확인받는다(명세서 0 · 7 · 14절에 칸을 더했다). '나중에'라는 답은 밀어붙이지 않고 어느 쪽이든 되게 열어 둔다. 묻는 것은 방향과 뼈대이고, 기믹과 세부 디자인은 강요하지 않는다 — 한 바퀴를 굴릴 가안도 개발자가 정한다(`Start/ScreensSamples.md` 3-1). 명세서의 [필수]는 비우면 갈아엎을 수 있는 칸만이고, [선택]은 비워 두어도 된다. 예외 잡기 표는 AI가 대조하는 목록이라 개발자에게 그대로 내밀지 않고, 아이디어는 열어 두고 묻는다(`Start/Common.md` 4절). 단계 1에서는 나올 수 있다고 한 것이 틀에서 되는지 시험한다(`Start/Systems.md` 1 · 5절).
+- 하던 프로젝트에 새 시스템을 넣거나 기획을 크게 바꾸면 그 범위만 단계 0을 다시 한다(`Maintain/Changes.md` 1절). 명세서에 새 칸이 없으면 그때 더한다.
+- 시험하는 명령은 조각마다 만들지 않고 조각 종류마다 하나씩 둔다. 무엇인지는 고르는 칸에서 고른다(`Modules/Testing-Assets.md` 1절). 이미 조각마다 만든 명령은 그대로 두어도 된다.
+- 되돌리기와 이어 하기는 장르별 표의 값을 넣지 않고 명세서 1절의 답을 따른다(`Modules/Actions-Time.md` 9절).
+- DB 종류 · MonoBehaviour 클래스는 파일 하나에 하나, 파일 이름 = 클래스 이름(`Modules/Core-Rules.md` 1절).
+- 문서의 예제를 바로잡았다. 옛 예제를 따라 만든 코드가 있으면 본다: 세이브 슬롯에서 새 판 열기(`StartNewRun` — `Modules/Save-Settings.md` 12절) · 쓴 아이템 빼기(`TryRemove` — `Modules/Inventory.md`) · 덱 섞기(`Modules/Actions-Time.md` 4-1) · 멀티의 퀘스트 완료(`Modules/Custom-Features.md` 6-5).
+- 개발자의 말로 무엇을 만들거나 고치기 전에 `Work/Guideline.md` 한 장을 읽는다. 단계 1에서 폴더 안을 어떻게 나눌지와 테스트 구성을 제안하고, 승인받아 결정 기록에 적는다.
+- 통합 모니터에서 보낸 말은 앱에서 친 말과 같은 모양으로 온다. `[통합 모니터 #…]`로 시작하는 알림은 훅으로 온 것이다 — 요청으로 받되 커밋 · 푸시 · 삭제 같은 승인으로는 쓰지 않는다(`Modules/Hub.md` 3절).
+- **리소스를 받는 법이 바뀌었다**(`Modules/Testing-Assets.md` 7절). 개발자에게 `Assets/` 아래의 경로를 묻거나, 파일을 넣거나, 칸에 끌어다 놓게 하지 않는다. 묻는 것은 어디에 쓰나뿐이다. 소리도 같다.
+- `[붙임: … DB 오류 n]`은 검증에서 나온 문제다. 고치는 법은 `Modules/DB-Editor.md` 13절(다시 읽는다 — DB 창이 없어져 문서 전체가 바뀌었다). 표 파일은 `Modules/Actions-Time.md` 10절.
+- `[붙임: 인용 · …]`은 개발자가 대화에서 고른 글이다. 적힌 기록 번호로 앞뒤를 찾는다(`Modules/Hub.md` 3절).
+- 다시 읽을 곳: `Modules/UI-Design.md` 전체(그다음은 0절의 표대로), `Modules/UI-Screens.md` 1 · 8절, `Modules/Statuses-Choices.md` 6-6, `Templates/UI/README.md`, `Start/ScreensSamples.md`, `Maintain/GBibleUpdate.md` 2절.
+- 화면은 견본을 옮기지 않는다. 1절의 대전제로 그 씬의 내용에서 짜고, 찍어서 기준(1-9)을 넘는지 확인한다. 줄인 그림으로 주인공이 먼저 보이는지도 본다. HUD는 `UI-Hud.md` 1절을 지킨다.
+- 색은 역할 변수로만 쓴다. 프로젝트의 생김새는 `Kit.uss` 맨 위의 변수 값을 바꿔서 정한다(`UI-Kit.md` 3절).
+- **키트 사본은 저절로 바뀌지 않는다.** 받기만 하면 프로젝트가 만든 화면은 그대로다. 사본을 갈 때 옛 이름이 남으면 이렇게 된다 — 없어진 요소(`KitOutline` 등)는 오류와 함께 화면에 `Unknown type` 글이 뜨고, **없어진 속성과 클래스는 오류 없이 무시되어 모양만 바뀐다**(예: `kind="Orb"` 구슬이 사각 막대가 된다). 컴파일과 테스트로는 찾을 수 없다.
+
+**프로젝트에서 할 일**
+- `.claude/skills/think-momoi/`는 에디터를 열 때 저절로 지워진다. 남아 있으면 지운다. `CLAUDE.md`의 표시한 칸 밖에 `/think-momoi`를 적어 두었으면 뺀다.
+- `Docs/PlanningSpec.md` 0절에 '무엇이 재미인 게임인가'와 '방향' 칸을 더하고, 자료 · 결정 기록에서 이미 들은 말을 옮긴다. 들은 것이 없으면 지어 쓰지 않고 묻는다.
+- `Docs/Decisions.md`: 이제 세션을 시작할 때 '결정' 표는 '정한 것' 칸만 훑는다. 맨 위 안내를 새 틀(`Templates/Decisions.md`)대로 바꾸고, 여러 가지를 묶어 적은 줄("추천 승인 목록 1")은 그 칸에 무엇무엇인지 적는다. '미룬 것'에는 지금은 어떻게 해 두었는지를 더한다.
+- 명세서 0절의 멀티가 비어 있거나 모른다고 되어 있으면 `Start/SpecGuide.md` 1-1의 '아직 모름'대로 묻는다.
+- 단계 2가 끝난 프로젝트는 다음 요청을 끝낼 때 `Docs/SystemList.md`의 항목마다 됨 · 임시 · 아직을 표시한다. 없으면 명세서에서 만든다.
+- 커밋하지 않은 변경이 쌓여 있으면 첫 커밋 전에 넣을 것과 뺄 것을 보여 개발자에게 묻는다. 빌려 온 그림 폴더는 `.gitignore`에 넣는다.
+- 이미 있는 리소스는 옮기지 않는다. 새 파일도 있던 자리와 이름 방식을 따른다(`Work/Guideline.md` 3절).
+- 항목을 지우는 반영 스크립트가 있으면 한 번 돌려 '적용 전'이 남지 않는지 본다. 남으면 까닭에 적힌 칸을 고친다.
+- 결정 기록에 밸런싱 범위("일반 몹은 3~5대")가 있으면 `[BalanceCheck]`로 옮길지 개발자에게 묻는다.
+- 통합 모니터와 대화를 잇는 파일: 에디터를 열면 `.claude/hooks/hub-say.sh` · `hub-ask.sh` · `.claude/skills/hub-link/`와 `.claude/settings.json`의 줄이 저절로 들어간다. 들어갔는지 보고, 앱을 껐다 켠다(모드는 대화를 켤 때 읽힌다).
+- 통합 모니터: `Assets/MomoiProject/Code/Editor/Hub/GameHub.cs`를 만들어 이 게임의 흐름 · 객체와 상세 창 · 명령의 분류 · 부르는 말을 정한다(`Modules/Hub-Board.md`). 없어도 창은 열리고 모든 값 · 기록 · 명령을 쓸 수 있다. `Docs/OpenQuestions.md` 맨 위 안내를 새 틀(`Templates/OpenQuestions.md`)대로 바꾼다.
+- 메뉴를 부르던 곳: `grep -rnE "MomoiProject/|MenuItem" Assets/MomoiProject --include="*.cs"`로 찾는다. 프로젝트가 `[MenuItem("MomoiProject/…")]`를 두었으면 `[EditorTask("이름")]`이나 통합 모니터의 명령으로 옮긴다. `Play.request`에 적던 `menu MomoiProject/DB`와 `task DB 창`은 지운다(통합 모니터의 'DB' 칸을 찍는다).
+- 리소스 코드: `grep -rnE "AssetRequests|AssetTools|AudioPreview|GroupedCodexPage|CodexGroups|GsSheet|GsMotion|GsProgress|GsSegmented" Assets/MomoiProject --include="*.cs"`로 찾는다. `AssetRequests.Sprite` · `Audio` · `Request`를 부르던 반영 스크립트는 그 줄을 지우고(이미 만든 그림과 연결은 그대로다) 월드에 서는 것만 7-4의 `Temp`로 바꾼다. `Assets/MomoiProject/Data/AssetRequests.json`에 아직 넣지 않은 것이 있으면 개발자에게 필요한 리소스로 알린 뒤 파일을 지운다. 개발자에게는 이제 `Inbox/`나 대화로 주면 된다고 알린다.
+- DB 창을 쓰던 코드: `grep -rnE "EditorPolicy|CodexPage|CodexTree|DetailPanel|LayoutBlock|IInlineChoiceProvider|GsDropdown|GsField|FieldPathScope|FieldOpRef|FieldValueRef|EventFieldRef|ClassTypeRef|GameDataTypeRef|MemberRef|DataTypeRef|FieldPath\b|FieldPathRoot|DataRow|Sentence = |BindTo = |Keyword = \"|HideWhenEmpty|IOrderedData|IGroupedData|INestedData" Assets/MomoiProject --include="*.cs"`로 찾는다(남아 있으면 컴파일이 멈춘다). 어트리뷰트와 `[Database]`의 `Page` · `HideWhenEmpty`, `[OutcomeSlot]`의 `BindTo`, `[BlockInfo]`의 `Keyword`는 그 표시만 지우면 된다 — 데이터와 동작은 그대로다. `[BlockInfo]`의 `Sentence`는 지우면서 그 문장을 `Describe`로 옮긴다(`Reward`처럼 이미 있으면 지우기만). 옮기지 않으면 통합 모니터에 표시 이름만 보인다. 프로젝트가 만든 DB 탭 · 배치 블록은 `GameHub`의 `Entries`로 옮긴다(`Modules/Hub-Board.md` 6절).
+- `ProjectSettings/MomoiProject/`에 `DatabaseViews.json` · `CodexFolders.json` · `Layouts.json`이 있으면 지운다.
+- 결정 기록 · 명세서 · 인수인계 문서에 "DB 창에서" · "Ctrl+S로 적용"이 있으면 통합 모니터의 'DB' 칸으로 고친다. 개발자에게는 값을 고치면 바로 저장되고, 오류는 `DB 오류 n`으로 나오며, 표 파일과 선택 기능은 말로 시키면 된다고 알린다.
+- DB 종류: `grep -rnE "DeveloperAuthored|CreateAssetMenu" Assets/MomoiProject --include="*.cs"`로 찾아, `DeveloperAuthored = true`를 지우고(컴파일이 멈춘다) DB 종류에 붙은 `[CreateAssetMenu]`도 지운다. 만들어 둔 항목은 그대로다. 개발자가 직접 만들던 종류가 있었으면 이제 요청으로 만든다고 알린다(`Modules/DB-Editor.md` 4절).
+- 없어진 창을 쓰던 코드: `grep -rnE "IInspectable|InspectNode|Inspectables|InspectName|MonitorWindow|testpanel" Assets/MomoiProject --include="*.cs"`로 찾아 지운다. 프로젝트가 만든 모니터 창은 통합 모니터의 구역 · 명령으로 옮기고 지울지 개발자에게 묻는다. 빌드에서 시험 단추를 쓰던 프로젝트는 자기 개발 메뉴를 만든다.
+- **기본 화면을 쓰던 프로젝트는 받으면 컴파일이 멈춘다.** 먼저 쓰는 곳을 찾는다:
+  `grep -rnE "GameScreens\.(Settings|Slots|Pause\b|Choice|Confirmation|Confirm|Reroll|QuitToTitle)|ScreenUi|SlotsRequest|ConfirmRequest|momoi\.(settings|slots|pause|choice|confirm|ui)" Assets/MomoiProject --include="*.cs" --include="*.asset"`
+  개발자에게 묻는다 — 새로 만들지(추천: 1절의 규칙과 키트로 그 게임에 맞게), 옛 화면을 그대로 옮길지.
+  - 새로 만들 때: 화면 항목(DB)을 먼저 만들고 → `GameIds.Screen` 상수가 생기면 화면 코드를 쓴다. 알림(`GameScreens.Notice`)도 함께 — 없으면 플레이어가 실패 이유를 보지 못한다.
+  - 옛 화면을 옮길 때: `git show v0.11.0:Runtime/Unity/Screens/BuiltInScreens.cs`를 `Code/Client/Screens/`로 복사 → 네임스페이스를 프로젝트 것으로, `protected internal override`를 `protected override`로 → `GameScreens.Confirm` · `Reroll` · `QuitToTitle` · 화면 ID는 프로젝트의 static 클래스 하나에 두고 그것을 부르게 고친다 → 같은 태그의 `Resources/MomoiProject/Screens.uss`에서 `momoi-panel` … `momoi-toast` 클래스와 변수를 테마로 → 빈 UXML로 DB › 화면 항목 다섯(ID `momoi.choice` · `confirm` · `settings` · `slots` · `pause`. 층과 뒷배경은 같은 태그 `GameScreens.cs`의 `BuiltInSpec`)을 만들고 클래스마다 `[BindTo(ID)]`를 붙인다. 알림은 `Notice`에서 그린다.
+- DB › 화면 설정: 고르기 창을 저절로 띄우던 게임은 '고르기 화면'에, Esc 메뉴를 켰던 게임은 '일시정지 화면'에 그 화면의 ID를 넣는다(전에 `momoi.pause`처럼 같은 ID로 바꿔 만든 화면이 있으면 그 ID 그대로). 비어 있으면 저절로 열리지 않는다.
+- 테마(`Assets/MomoiProject/UI/Theme.uss`)에서 위의 넷을 뺀 `--momoi-…` 변수는 읽는 곳이 없다. 프로젝트 USS가 쓰지 않으면 지운다. `--momoi-ui-backdrop` · `--momoi-backdrop`은 옛 기본값 그대로면 지운다(그대로 두면 뒷배경만 옛 회색으로 남는다).
+- **키트 사본을 갈지 개발자에게 먼저 묻는다.** 이미 화면이 많은 프로젝트는 그대로 두어도 돌아간다. 그대로 두면 결정 기록에 "UI 키트: 0.11.0 사본"이라고 적고, 키트 이름과 속성은 `UI-Kit-*.md`가 아니라 v0.11.0 태그의 `UI-Design.md` 5절을 본다. 아래는 갈 때의 일이다.
+- 사본을 견준다(`Maintain/GBibleUpdate.md` 2절). 프로젝트가 고친 것(예: `KitGauge`에 더한 모양 · 무늬)이 있으면 프로젝트 이름의 요소로 옮기고 그것을 쓰는 UXML · 코드의 이름을 바꾼 뒤 간다.
+- `Assets/MomoiProject/UI/Kit/Kit.uss`를 새 것으로 바꾼다. `Code/Client/Kit/`는 새 `Templates/UI/Code/`의 아홉 파일로 갈고 없어진 파일(`KitOutline` · `KitAccent` · `KitFx` · `KitColor`)을 지운다. `Templates/UI/Resources/KitBrush.shader`를 `UI/Kit/Resources/`에 넣는다.
+- 프로젝트의 UXML · USS · C#에서 빠진 이름을 찾는다(오류가 나지 않으니 반드시 아래 명령으로 찾는다. 프로젝트가 스스로 만든 요소의 같은 이름 속성은 빼고 센다).
+  - 빠진 클래스: `kit-bt--black` · `--white` · `--sand` · `--line` · `--text` · `--off` · `--pill` · `--circle` · `--square` · `--cut` · `--leaf`, `kit-bt-face` · `kit-bt-mark` · `kit-bt-row` · `kit-bt-text`, `kit-card*`, `kit-frame*`, `kit-head*`, `kit-info-*`, `kit-menu*`, `kit-money*`, `kit-nav*`, `kit-titlebar*`, `kit-tag--on`, `kit-slot-mark`, `kit-on-dark` · `kit-on-paper` · `kit-no-third`.
+  - 빠진 변수: `--kit-paper` · `--kit-sand*` · `--kit-black*` · `--kit-white*` · `--kit-stone` · `--kit-gray` · `--kit-dark` · `--kit-light` · `--kit-dim` · `--kit-label` · `--kit-up*` · `--kit-slot*` · `--kit-line-dark` · `--kit-line-paper` · `--kit-line-scene` · `--kit-accent-dark*` · `--kit-accent-paper`. 새 변수는 `UI-Kit.md` 3절.
+  - 찾는 명령(프로젝트 폴더에서 — 키트 폴더 밖만):
+    `grep -rnE "KitOutline|KitAccent|KitFx|KitSheen|KitTween|KitColor|kit-pn-|kit-t-number|kit-on-(scene|dark|paper)|kit-bt--(black|white|sand|line|text|off|pill|circle|square|cut|leaf)|toward=|--fade-length|--kit-(paper|sand|black|white|stone|gray|dark|dim|label|up|slot)" Assets/MomoiProject --include="*.uxml" --include="*.uss" --include="*.cs" | grep -v "/Kit/"`
+    `grep -rnE "KitGauge[^>]*(kind|segments|units|frame|from-right|end-color|glow)=" Assets/MomoiProject --include="*.uxml"`
+  - 도형 판: `kit-pn-*` 색 클래스 → `kit-surface` · `--sunken` · `--inverse`(테두리와 무늬는 `KitLine` · `--panel-shard`로). `pattern` · `line` 속성은 없다. `shape="Circle"` → 정사각형에 `Pill`.
+  - 그라데이션: `toward="Up"` → `fade="up"`. `--fade-length`(비율) → `--fade-width`(px)이고, 요소의 크기를 컨텐츠 면적으로 줄인다(옅어지는 만큼은 바깥에 저절로 붙는다).
+  - 게이지: `kind="Line"` 지움 · `kind="Orb"` → `shape="Circle" fill="Up"` · `kind="Ring"` → `shape="Circle" fill="Clockwise" thickness="8"` · `kind="Units" units="n"` → `cells="n"` · `frame="Inset"` → `border="2"` · `segments` → `ticks` · `from-right` → `fill="Left"` · `glow` → `glow-size="12"` · `end-color` → `stops`. 마름모는 스프라이트로.
+  - 글: 두꺼운 그림자를 그대로 두려면 `KitHalo`에 `shadow="Thick"`.
+- 빠진 이름을 쓰는 화면이나 지운 화면 짜임 견본을 옮겨 만든 화면이 있으면 개발자에게 묻는다: 새 기준으로 다시 짤지(추천 — `UI-Design.md` 1절의 대전제로, 2절 순서대로), 예전 모양을 둘지(0.11.0 태그의 `Kit.uss`에서 그 부분을 프로젝트 USS로 옮긴다).
+- 없어진 연출(`KitFx` · `KitSheen`)을 쓰는 화면이 있으면 개발자에게 묻는다: 뺄지(추천), 프로젝트 요소로 옮겨 남길지.
+- 대화 화면 틀을 들인 프로젝트: 프로젝트의 `UI/Screens/Dialogue.uxml` · `Dialogue.uss`를 새 `Templates/Dialogue/`와 견주어 맞춘다(글 띠 `box`가 `KitFade`가 됐다 — UXML과 USS를 함께 바꾼다. `DialogueScreen.cs`의 '메뉴' 버튼은 화면 설정의 '일시정지 화면'을 연다). 프로젝트에서 고친 모양이 있으면 그것은 남긴다. 다른 곳에서 쓰지 않으면 `UI/Images/gradient_up.png`를 지운다.
+- 미리보기 판을 들인다: `UI-Kit.md` 2절의 5단계(`Preview.uxml`, 화면 `kitSheet`).
+- 글 단계(`kit-t-*`)의 기본 여백이 없어져 그 글을 쓰는 화면의 글 사이가 약 3px씩 좁아진다. 바뀐 화면을 찍어 본다.
+- 메뉴가 판 없는 글로 바뀐다. 메뉴 칸이 넓어지고 탭 사이의 바깥 여백은 없어진다. 알약 모양을 그대로 두려면 `kit-tabs`에 `kit-tabs--pill`을 붙인다.
+- 늘어서는 목록(아이템 · 캐릭터 · 카드)의 요소를 `kit-slot`으로 그린 화면이 있으면 `kit-frame`으로 바꾼다. 크기는 한 화면에 함께 나타나는 수로 고르고(20개 내외 = 기본, 그보다 많으면 `--small`), 아이템에 등급 띠를 둘지 · 단계 수와 색은 개발자에게 묻는다(`kit-grade-*` — `UI-Design.md` 1-6 · `UI-List.md` 1절).
+- 게이지 기본 색이 밝은 코랄로 바뀐다. 게이지 색을 따로 주지 않은 화면을 찍어 본다. `Code/Client/Kit/`의 `KitHalo.cs` · `KitGauge.cs`를 새 것으로 바꾼다.
+- `kit-t-number`를 쓰는 글을 찾아 바꾼다: 판 없이 장면 위에 놓인 글은 `KitHalo`(코드의 `Label`도 `KitHalo`로), 칸 · 판 위의 글은 그림자 없이 굵게.
+- UI 배경이 흰색으로 바뀐다. 조각 무늬를 쓰려면 화면 뿌리의 `kit-bg` 요소를 `<MomoiProject.KitPanel shape="Square" class="kit-fill kit-bg">`로 바꾼다.
+- 화면 UXML의 맨 위 주석에 주제 · 주인공이 없는 화면은 다음에 그 화면을 고칠 때 적는다(UI 점검이 알려 준다). 한꺼번에 채우려고 지어내지 않는다.
+- 확인: 컴파일 · 테스트가 통과하고, 바꾼 화면을 찍어 1-9 기준을 넘는지 본다.
 
 ---
 

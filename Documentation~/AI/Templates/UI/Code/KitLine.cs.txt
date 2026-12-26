@@ -1,102 +1,328 @@
 // GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitLine.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitLine도).
-// UI 템플릿 — 간단한 선과 반짝임(그림 파일 없이 코드로 그린다). 패널 모양의 변칙(선 · 둥글기 · 각) 중 '선'과 작은 표시.
-//   KitRule: 나누는 선 — 실선(Solid) · 점선(Dotted) · 끊긴 선(Dashed). 넓으면 가로, 높으면 세로로 긋는다. 색 --rule-color, 두께 --rule-width.
-//   KitSpark: 네 갈래 반짝임(✦) — 버튼 양 끝 · 제목 앞 · 구역 표시. 색 --spark-color.
-// UXML: <MomoiProject.KitRule kind="Dotted" class="kit-info-rule" /> · <MomoiProject.KitSpark class="kit-spark" />
+// 선과 별 심볼. 색 · 두께 · 끊김 · 심볼은 모두 속성이다 — 정해진 모양의 견본은 없다.
+//   KitLine: 패널을 따라가는 선. 패널(KitPanel 또는 보통 요소) 안에 class="kit-line"으로 넣는다. 선 하나 = 요소 하나 — 여러 줄이면 여러 개를 넣고 저마다 gap · 두께를 다르게 준다.
+//     gap = 패널 가장자리와의 공백 px(+ 안쪽 · 0 가장자리 · − 바깥. 바깥 선은 패널 뒤에 놓여 가려지는 곳은 그리지 않는다)
+//     kind = Solid 실선 · Dotted 점선 · Dashed 끊긴 선
+//     sides = 그릴 변 "left bottom"(비우면 네 변) · cut = 끊을 구간 "top:0.4-0.6 right:0-0.2"(변의 시계 방향 비율 — 위 변은 왼→오, 오른 변은 위→아래, 아래 변은 오→왼, 왼 변은 아래→위)
+//     shift = 한쪽으로 치우치기 "6 6"(오른쪽 · 아래 px)
+//     marks = 심볼 "tl:star:cut bc:dot" — 자리 tl·tc·tr·rc·br·bc·bl·lc, 종류 dot 점 · star 별 · xstar 기운 별 · cross 십자 · corner ㄱ자(모서리만), 놓는 법 on 선 위(기본) · cut 선을 끊고 · in 안쪽 · out 바깥쪽
+//     USS: --line-color · --line-width · --line-mark(심볼 크기 px) · --spark-pinch(별이 파인 정도)
+//     같은 패널 안의 class="kit-line-block" 요소 둘레 8px에는 선을 그리지 않는다.
+//   KitRule: 홀로 긋는 나누는 선. kind는 같다. 넓으면 가로, 높으면 세로. USS: --line-color · --line-width.
+//   KitSpark: 네 갈래 별 하나. 크기는 요소의 가로 · 세로(다르게 주면 길쭉한 별). USS: --spark-color · --spark-pinch(0 = 마름모, 1 = 바늘처럼 뾰족).
+// UXML: <MomoiProject.KitLine gap="8" kind="Solid" marks="tl:star:cut" class="kit-line" /> · <MomoiProject.KitRule kind="Dotted" class="kit-rule" /> · <MomoiProject.KitSpark class="kit-spark" />
+using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace MomoiProject
 {
+    public enum LineKind { Solid, Dotted, Dashed }
+
+    [UxmlElement]
+    public partial class KitLine : VisualElement
+    {
+        internal static readonly CustomStyleProperty<Color> ColorProperty = new CustomStyleProperty<Color>("--line-color");
+        internal static readonly CustomStyleProperty<float> WidthProperty = new CustomStyleProperty<float>("--line-width");
+        static readonly CustomStyleProperty<float> MarkProperty = new CustomStyleProperty<float>("--line-mark");
+
+        [UxmlAttribute] public float gap { get => _gap; set { _gap = value; MarkDirtyRepaint(); } }
+        [UxmlAttribute] public LineKind kind { get => _kind; set { _kind = value; MarkDirtyRepaint(); } }
+        [UxmlAttribute] public string sides { get => _sides; set { _sides = value ?? ""; MarkDirtyRepaint(); } }
+        [UxmlAttribute] public string cut { get => _cut; set { _cut = value ?? ""; MarkDirtyRepaint(); } }
+        [UxmlAttribute] public string shift { get => _shift; set { _shift = value ?? ""; MarkDirtyRepaint(); } }
+        [UxmlAttribute] public string marks { get => _marks; set { _marks = value ?? ""; MarkDirtyRepaint(); } }
+
+        float _gap = 8f;
+        LineKind _kind;
+        string _sides = "", _cut = "", _shift = "", _marks = "";
+        Color _color = new Color(0.8f, 0.8f, 0.82f, 0.8f);
+        float _width = 1f, _mark = 6.5f, _pinch = KitSpark.Pinch;
+
+        struct Mark { public Vector2 at, outward; public string kind, place; }
+        readonly List<Rect> _blockers = new List<Rect>();
+        List<Vector2> _panel;
+        Rect _box;
+        bool _behind;
+        List<Mark> _placed;
+
+        public KitLine()
+        {
+            pickingMode = PickingMode.Ignore;
+            generateVisualContent += Draw;
+            RegisterCallback<CustomStyleResolvedEvent>(e =>
+            {
+                var s = e.customStyle;
+                if (s.TryGetValue(ColorProperty, out var color)) _color = color;
+                if (s.TryGetValue(WidthProperty, out var width)) _width = width;
+                if (s.TryGetValue(MarkProperty, out var mark)) _mark = mark;
+                if (s.TryGetValue(KitSpark.PinchProperty, out var pinch)) _pinch = pinch;
+                MarkDirtyRepaint();
+            });
+            RegisterCallback<GeometryChangedEvent>(_ => MarkDirtyRepaint());
+        }
+
+        void Draw(MeshGenerationContext context)
+        {
+            var size = layout.size;
+            if (float.IsNaN(size.x) || size.x <= 1f || size.y <= 1f || _color.a <= 0f) return;
+            var full = new Rect(Vector2.zero, size);
+            var panel = parent as KitPanel;
+            var corners = panel != null ? panel.Corners : PlainCorners();
+            var quad = KitGeometry.Quad(full, panel?.Skew ?? 0f);
+            _panel = KitGeometry.Outline(quad, corners);
+            var grown = KitGeometry.GrowQuad(quad, -_gap);
+            if (grown == null) return;
+            var path = KitGeometry.Outline(grown, KitGeometry.GrowCorners(corners, -_gap));
+            var move = Pair(_shift);
+            for (var i = 0; i < path.Count; i++) path[i] += move;
+            _box = KitGeometry.Grow(full, -_gap);
+            _box.position += move;
+            _behind = _gap < 0f || (_gap == 0f && move != Vector2.zero);
+            Blockers();
+            var dense = Densify(path, 1.5f);
+            _placed = Marks(dense);
+
+            var p = context.painter2D;
+            p.strokeColor = p.fillColor = _color;
+            p.lineWidth = _width;
+            p.lineCap = LineCap.Butt;
+            p.lineJoin = LineJoin.Miter;
+            var start = dense.FindIndex(q => !Visible(q));
+            if (start < 0) { dense.Add(dense[0]); Stroke(p, dense, _kind, _width); }
+            else
+            {
+                var run = new List<Vector2>();
+                for (var k = 1; k <= dense.Count; k++)
+                {
+                    var q = dense[(start + k) % dense.Count];
+                    if (Visible(q)) { run.Add(q); continue; }
+                    Stroke(p, run, _kind, _width);
+                    run.Clear();
+                }
+            }
+            foreach (var m in _placed) Symbol(p, m);
+        }
+
+        // 보통 요소에 넣었으면 그 요소의 border-radius를 따라간다.
+        KitGeometry.CornerSpec[] PlainCorners()
+        {
+            var s = parent?.resolvedStyle;
+            KitGeometry.CornerSpec C(float r) => new KitGeometry.CornerSpec { style = r > 0f ? KitGeometry.CornerStyle.Round : KitGeometry.CornerStyle.Square, size = r };
+            return s == null ? new KitGeometry.CornerSpec[4] : new[] { C(s.borderTopLeftRadius), C(s.borderTopRightRadius), C(s.borderBottomRightRadius), C(s.borderBottomLeftRadius) };
+        }
+
+        void Blockers()
+        {
+            _blockers.Clear();
+            if (parent == null) return;
+            foreach (var child in parent.Children())
+                if (child != this && child.ClassListContains("kit-line-block") && !float.IsNaN(child.layout.width))
+                    _blockers.Add(KitGeometry.Grow(new Rect(child.layout.position - layout.position, child.layout.size), 8f));
+        }
+
+        bool Visible(Vector2 q)
+        {
+            if (_behind && KitGeometry.Inside(_panel, q, 0.5f)) return false;
+            var (side, at) = SideOf(q);
+            if (_sides.Length > 0 && !_sides.ToLowerInvariant().Contains(side)) return false;
+            foreach (var token in Words(_cut))
+            {
+                var parts = token.Split(':');
+                if (parts[0] != side) continue;
+                if (parts.Length == 1) return false;
+                foreach (var range in parts[1].Split(','))
+                {
+                    var ends = range.Split('-');
+                    if (ends.Length == 2 && Number(ends[0], out var a) && Number(ends[1], out var b) && at >= a && at <= b) return false;
+                }
+            }
+            foreach (var b in _blockers) if (b.Contains(q)) return false;
+            foreach (var m in _placed) if (m.place == "cut" && (q - m.at).magnitude < _mark + 3f) return false;
+            return true;
+        }
+
+        // 가장 가까운 변과 그 변의 시계 방향 비율.
+        (string side, float at) SideOf(Vector2 q)
+        {
+            float top = Mathf.Abs(q.y - _box.yMin), right = Mathf.Abs(q.x - _box.xMax), bottom = Mathf.Abs(q.y - _box.yMax), left = Mathf.Abs(q.x - _box.xMin);
+            var min = Mathf.Min(Mathf.Min(top, right), Mathf.Min(bottom, left));
+            if (min == top) return ("top", Mathf.Clamp01((q.x - _box.xMin) / _box.width));
+            if (min == right) return ("right", Mathf.Clamp01((q.y - _box.yMin) / _box.height));
+            if (min == bottom) return ("bottom", Mathf.Clamp01((_box.xMax - q.x) / _box.width));
+            return ("left", Mathf.Clamp01((_box.yMax - q.y) / _box.height));
+        }
+
+        List<Mark> Marks(List<Vector2> path)
+        {
+            var result = new List<Mark>();
+            foreach (var token in Words(_marks))
+            {
+                var parts = token.Split(':');
+                if (parts.Length < 2 || parts[0].Length != 2) continue;
+                var where = parts[0];
+                var side = new Vector2(where.Contains("l") ? -1f : where.Contains("r") ? 1f : 0f, where.Contains("t") ? -1f : where.Contains("b") ? 1f : 0f);
+                var target = _box.center + Vector2.Scale(side, _box.size / 2f);
+                var on = path[0];
+                foreach (var q in path) if ((q - target).sqrMagnitude < (on - target).sqrMagnitude) on = q;
+                var place = parts.Length > 2 ? parts[2] : "on";
+                var outward = side.normalized;
+                var off = place == "in" ? -1f : place == "out" ? 1f : 0f;
+                result.Add(new Mark { at = on + outward * (off * (_mark + 8f)), outward = side, kind = parts[1], place = place });
+            }
+            return result;
+        }
+
+        void Symbol(Painter2D p, Mark m)
+        {
+            p.lineWidth = _width;
+            switch (m.kind)
+            {
+                case "dot":
+                    p.BeginPath();
+                    p.Arc(m.at, _mark * 0.45f, Angle.Degrees(0f), Angle.Degrees(360f));
+                    p.Fill();
+                    break;
+                case "star": KitSpark.Draw(p, m.at, _mark, _mark, _pinch); break;
+                case "xstar": KitSpark.Draw(p, m.at, _mark, _mark, _pinch, 45f); break;
+                case "cross":
+                    Stroke(p, new List<Vector2> { m.at - Vector2.right * _mark * 0.8f, m.at + Vector2.right * _mark * 0.8f }, LineKind.Solid, _width);
+                    Stroke(p, new List<Vector2> { m.at - Vector2.up * _mark * 0.8f, m.at + Vector2.up * _mark * 0.8f }, LineKind.Solid, _width);
+                    break;
+                case "corner":
+                    if (m.outward.x == 0f || m.outward.y == 0f) break;
+                    Stroke(p, new List<Vector2> { m.at - new Vector2(0f, m.outward.y) * _mark * 2.2f, m.at, m.at - new Vector2(m.outward.x, 0f) * _mark * 2.2f }, LineKind.Solid, _width);
+                    break;
+            }
+        }
+
+        static List<Vector2> Densify(List<Vector2> path, float step)
+        {
+            var result = new List<Vector2>();
+            for (var i = 0; i < path.Count; i++)
+            {
+                Vector2 a = path[i], b = path[(i + 1) % path.Count];
+                var count = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / step));
+                for (var k = 0; k < count; k++) result.Add(Vector2.Lerp(a, b, k / (float)count));
+            }
+            return result;
+        }
+
+        // 이어진 점들을 실선 · 점선 · 끊긴 선으로 긋는다.
+        internal static void Stroke(Painter2D p, List<Vector2> run, LineKind kind, float width)
+        {
+            if (run.Count < 2) return;
+            if (kind == LineKind.Solid)
+            {
+                p.BeginPath();
+                p.MoveTo(run[0]);
+                for (var i = 1; i < run.Count; i++) p.LineTo(run[i]);
+                p.Stroke();
+                return;
+            }
+            float dash = width * (kind == LineKind.Dotted ? 1.6f : 6f), space = width * (kind == LineKind.Dotted ? 2.4f : 4f);
+            float left = dash;
+            var on = true;
+            p.BeginPath();
+            p.MoveTo(run[0]);
+            for (var i = 0; i + 1 < run.Count; i++)
+            {
+                Vector2 a = run[i], b = run[i + 1];
+                float length = (b - a).magnitude, done = 0f;
+                while (length - done > left)
+                {
+                    done += left;
+                    var q = Vector2.Lerp(a, b, done / length);
+                    if (on) { p.LineTo(q); p.Stroke(); } else { p.BeginPath(); p.MoveTo(q); }
+                    on = !on;
+                    left = on ? dash : space;
+                }
+                left -= length - done;
+                if (on) p.LineTo(b);
+            }
+            if (on) p.Stroke();
+        }
+
+        static string[] Words(string text) => text.ToLowerInvariant().Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
+        static bool Number(string text, out float value) => float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+        static Vector2 Pair(string text)
+        {
+            var w = Words(text);
+            return w.Length == 2 && Number(w[0], out var x) && Number(w[1], out var y) ? new Vector2(x, y) : Vector2.zero;
+        }
+    }
+
     [UxmlElement]
     public partial class KitRule : VisualElement
     {
-        public enum Kind { Solid, Dotted, Dashed }
-
-        static readonly CustomStyleProperty<Color> ColorProperty = new CustomStyleProperty<Color>("--rule-color");
-        static readonly CustomStyleProperty<float> WidthProperty = new CustomStyleProperty<float>("--rule-width");
-
-        [UxmlAttribute] public Kind kind { get => _kind; set { _kind = value; MarkDirtyRepaint(); } }
-        Kind _kind = Kind.Solid;
+        [UxmlAttribute] public LineKind kind { get => _kind; set { _kind = value; MarkDirtyRepaint(); } }
+        LineKind _kind;
         Color _color = new Color(0f, 0f, 0f, 0.25f);
         float _width = 1f;
 
         public KitRule()
         {
             pickingMode = PickingMode.Ignore;
-            generateVisualContent += Draw;
+            generateVisualContent += context =>
+            {
+                var size = layout.size;
+                if (float.IsNaN(size.x) || size.x <= 0f || size.y <= 0f) return;
+                var wide = size.x >= size.y;
+                var p = context.painter2D;
+                p.strokeColor = _color;
+                p.lineWidth = _width;
+                p.lineCap = LineCap.Butt;
+                KitLine.Stroke(p, new List<Vector2> { wide ? new Vector2(0f, size.y / 2f) : new Vector2(size.x / 2f, 0f), wide ? new Vector2(size.x, size.y / 2f) : new Vector2(size.x / 2f, size.y) }, _kind, _width);
+            };
             RegisterCallback<CustomStyleResolvedEvent>(e =>
             {
-                if (e.customStyle.TryGetValue(ColorProperty, out var color)) _color = color;
-                if (e.customStyle.TryGetValue(WidthProperty, out var width)) _width = width;
+                if (e.customStyle.TryGetValue(KitLine.ColorProperty, out var color)) _color = color;
+                if (e.customStyle.TryGetValue(KitLine.WidthProperty, out var width)) _width = width;
                 MarkDirtyRepaint();
             });
-        }
-
-        void Draw(MeshGenerationContext context)
-        {
-            var size = layout.size;
-            if (float.IsNaN(size.x) || size.x <= 0 || size.y <= 0) return;
-            var horizontal = size.x >= size.y;
-            var length = horizontal ? size.x : size.y;
-            Vector2 At(float t) => horizontal ? new Vector2(t, size.y / 2) : new Vector2(size.x / 2, t);
-            var p = context.painter2D;
-            p.strokeColor = _color;
-            p.lineWidth = _width;
-            p.lineCap = LineCap.Butt;
-            if (_kind == Kind.Solid)
-            {
-                p.BeginPath();
-                p.MoveTo(At(0));
-                p.LineTo(At(length));
-                p.Stroke();
-                return;
-            }
-            float dash = _kind == Kind.Dotted ? _width * 1.6f : _width * 6f;
-            float gap = _kind == Kind.Dotted ? _width * 2.4f : _width * 4f;
-            for (float t = 0; t < length; t += dash + gap)
-            {
-                p.BeginPath();
-                p.MoveTo(At(t));
-                p.LineTo(At(Mathf.Min(length, t + dash)));
-                p.Stroke();
-            }
         }
     }
 
     [UxmlElement]
     public partial class KitSpark : VisualElement
     {
+        public const float Pinch = 0.64f;
+        internal static readonly CustomStyleProperty<float> PinchProperty = new CustomStyleProperty<float>("--spark-pinch");
         static readonly CustomStyleProperty<Color> ColorProperty = new CustomStyleProperty<Color>("--spark-color");
         Color _color = new Color(0f, 0f, 0f, 0.5f);
+        float _pinch = Pinch;
 
         public KitSpark()
         {
             pickingMode = PickingMode.Ignore;
-            generateVisualContent += Draw;
+            generateVisualContent += context =>
+            {
+                var size = layout.size;
+                if (float.IsNaN(size.x) || size.x <= 0f || size.y <= 0f) return;
+                context.painter2D.fillColor = _color;
+                Draw(context.painter2D, size / 2f, size.x / 2f, size.y / 2f, _pinch);
+            };
             RegisterCallback<CustomStyleResolvedEvent>(e =>
             {
                 if (e.customStyle.TryGetValue(ColorProperty, out var color)) _color = color;
+                if (e.customStyle.TryGetValue(PinchProperty, out var pinch)) _pinch = pinch;
                 MarkDirtyRepaint();
             });
         }
 
-        // 네 꼭짓점이 뾰족하고 허리가 잘록한 별.
-        void Draw(MeshGenerationContext context)
+        /// <summary>네 갈래 별. pinch 0 = 변이 곧은 마름모, 1 = 가운데까지 파인 바늘 모양.</summary>
+        public static void Draw(Painter2D p, Vector2 c, float rx, float ry, float pinch, float degrees = 0f)
         {
-            var size = layout.size;
-            if (float.IsNaN(size.x) || size.x <= 0 || size.y <= 0) return;
-            var c = size / 2;
-            var r = Mathf.Min(size.x, size.y) / 2;
-            var waist = r * 0.18f;
-            var p = context.painter2D;
-            p.fillColor = _color;
+            var k = 0.5f * (1f - Mathf.Clamp01(pinch));
+            float cos = Mathf.Cos(degrees * Mathf.Deg2Rad), sin = Mathf.Sin(degrees * Mathf.Deg2Rad);
+            Vector2 At(float x, float y) => c + new Vector2(x * rx * cos - y * ry * sin, x * rx * sin + y * ry * cos);
             p.BeginPath();
-            p.MoveTo(c + new Vector2(0, -r));
-            p.QuadraticCurveTo(c + new Vector2(waist, -waist), c + new Vector2(r, 0));
-            p.QuadraticCurveTo(c + new Vector2(waist, waist), c + new Vector2(0, r));
-            p.QuadraticCurveTo(c + new Vector2(-waist, waist), c + new Vector2(-r, 0));
-            p.QuadraticCurveTo(c + new Vector2(-waist, -waist), c + new Vector2(0, -r));
+            p.MoveTo(At(0f, -1f));
+            p.QuadraticCurveTo(At(k, -k), At(1f, 0f));
+            p.QuadraticCurveTo(At(k, k), At(0f, 1f));
+            p.QuadraticCurveTo(At(-k, k), At(-1f, 0f));
+            p.QuadraticCurveTo(At(-k, -k), At(0f, -1f));
             p.ClosePath();
             p.Fill();
         }

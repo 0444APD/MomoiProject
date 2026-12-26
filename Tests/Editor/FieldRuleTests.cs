@@ -63,20 +63,6 @@ namespace GBible.Tests
         }
 
         [Test]
-        public void 문자열_필드는_하나_문자열_목록은_여러_개()
-        {
-            Assert.IsFalse(KeywordTools.IsMulti(typeof(RuleItem).GetField(nameof(RuleItem.category))));
-            Assert.IsTrue(KeywordTools.IsMulti(typeof(RuleItem).GetField(nameof(RuleItem.tags))));
-            Assert.IsTrue(KeywordTools.CanConnect(typeof(RuleItem).GetField(nameof(RuleItem.category))));
-        }
-
-        [Test]
-        public void 여러_ID는_줄바꿈_띄어쓰기_쉼표로_나눈다()
-        {
-            CollectionAssert.AreEqual(new[] { "legendary", "common", "rare", "epic" }, CodexGroups.ParseIds("legendary\ncommon,  rare epic "));
-        }
-
-        [Test]
         public void 규칙이_없는_필드는_참조가_아니다()
         {
             var field = typeof(RuleItem).GetField(nameof(RuleItem.category));

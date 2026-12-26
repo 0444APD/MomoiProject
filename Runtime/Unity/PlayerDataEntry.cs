@@ -4,14 +4,13 @@ using UnityEngine;
 
 namespace GBible.Data
 {
-    // 플레이어 데이터: 저장소에 담을 플레이어 데이터 하나. DB 창에서 ID(=키)와 값 형식을 정하면
+    // 플레이어 데이터: 저장소에 담을 플레이어 데이터 하나. DB에서 ID(=키)와 값 형식을 정하면
     // 런타임이 시작할 때 자동으로 등록하고, 코드에서는 생성된 GameIds.PlayerData.XXX로 타입까지 맞춰 쓴다.
     [Database("플레이어 데이터", Group = "요소", Order = 4, IdPrefix = "playerData")]
-    [CreateAssetMenu(menuName = "MomoiProject/플레이어 데이터", fileName = "NewPlayerData")]
     public sealed class PlayerDataEntry : GameData
     {
         [FieldLabel("구역")] public DataZone zone = DataZone.Session;
-        [FieldLabel("값 형식"), DataTypeRef] public string valueType = typeof(double).FullName;
+        [FieldLabel("값 형식")] public string valueType = typeof(double).FullName;
         // 숫자·참거짓·글자·enum·날짜 같은 단순 값만. 클래스·컬렉션은 그 클래스의 초기값(필드 초기화·생성자)을 쓴다.
         [FieldLabel("기본값")] public string defaultValue = "";
         [FieldLabel("플레이어마다"), Tooltip("멀티: 플레이어마다 따로 둔다(실제 키 'ID:번호'). 게임 코드 · DB Block이 이 ID를 읽고 쓰면 지금 행동을 한 플레이어의 것. 싱글은 이 화면의 플레이어 하나")] public bool perPlayer;

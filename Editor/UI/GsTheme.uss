@@ -2,7 +2,6 @@
    MomoiProject 디자인 시스템
    다크 테마 · 포인트 컬러 1개 · 보일 듯 말 듯한 외곽선 · 넉넉한 여백
    ─────────────────────────────────────────────────────────── */
-
 .gs-root {
     --gs-bg: #0E0F11;
     --gs-surface: #16171A;
@@ -39,21 +38,14 @@
 .gs-root .gs-display { font-size: 22px; -unity-font-style: bold; }
 .gs-root .gs-title { font-size: 15px; -unity-font-style: bold; }
 .gs-root .gs-heading { font-size: 13px; -unity-font-style: bold; }
-.gs-root .gs-body { font-size: 12px; }
 .gs-root .gs-text-2 { color: var(--gs-text-2); }
-.gs-root .gs-text-3 { color: var(--gs-text-3); }
 .gs-root .gs-caption { font-size: 11px; color: var(--gs-text-3); }
-.gs-root .gs-mono { -unity-font-style: normal; letter-spacing: 0.2px; }
-.gs-root .gs-accent-text { color: var(--gs-accent); }
-.gs-root .gs-nowrap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ── 레이아웃 도우미 ───────────────────────────────────── */
 .gs-row { flex-direction: row; align-items: center; }
 .gs-col { flex-direction: column; }
 .gs-grow { flex-grow: 1; flex-shrink: 1; }
 .gs-wrap { flex-wrap: wrap; }
-.gs-gap-s > * { margin-right: 6px; }
-.gs-gap > * { margin-right: 12px; }
 .gs-spacer { flex-grow: 1; }
 
 /* ── 패널 ─────────────────────────────────────────────── */
@@ -71,12 +63,6 @@
     margin-bottom: 16px;
 }
 
-.gs-divider {
-    height: 1px;
-    background-color: var(--gs-border);
-    margin: 12px 0;
-}
-
 /* ── 버튼 (Unity 기본 버튼 모양을 쓰지 않는 자체 버튼) ──── */
 .gs-button {
     flex-direction: row;
@@ -92,10 +78,10 @@
     transition-timing-function: ease-out-cubic;
     cursor: link;
 }
+
 .gs-button:hover { background-color: #25262B; border-color: var(--gs-border-strong); }
 .gs-button:active { scale: 0.97 0.97; }
 .gs-button Label { font-size: 12px; }
-
 .gs-button--primary { background-color: var(--gs-accent); border-color: var(--gs-accent); }
 .gs-button--primary:hover { background-color: var(--gs-accent-hover); border-color: var(--gs-accent-hover); }
 .gs-root .gs-button--primary Label { color: #FFFFFF; -unity-font-style: bold; }
@@ -105,170 +91,9 @@
 .gs-button--ghost:hover { background-color: var(--gs-hover); border-color: rgba(0, 0, 0, 0); }
 .gs-root .gs-button--ghost Label { color: var(--gs-text-3); }
 .gs-root .gs-button--ghost:hover Label { color: var(--gs-text); }
-
 .gs-button:disabled { opacity: 0.4; }
 
-/* ── 분할 선택(보기 전환 등) ───────────────────────────── */
-.gs-segmented {
-    flex-direction: row;
-    padding: 3px;
-    border-radius: 10px;
-    background-color: var(--gs-surface);
-    border-width: 1px;
-    border-color: var(--gs-border);
-}
-.gs-segmented__item {
-    padding: 5px 12px;
-    border-radius: 7px;
-    transition-property: background-color;
-    transition-duration: 0.14s;
-    cursor: link;
-}
-.gs-root .gs-segmented__item Label { color: var(--gs-text-3); font-size: 11px; }
-.gs-segmented__item:hover { background-color: var(--gs-hover); }
-.gs-root .gs-segmented__item:hover Label { color: var(--gs-text-2); }
-.gs-segmented__item--active { background-color: var(--gs-surface-2); }
-/* 굵기를 바꾸면 글자 폭이 달라져 전체 폭이 흔들린다 → 색과 배경만 바꾼다 */
-.gs-root .gs-segmented__item--active Label { color: var(--gs-text); }
-
-/* ── 배지 (색은 분류 팔레트에서 코드로 지정) ──────────── */
-.gs-badge {
-    padding: 2px 8px;
-    border-radius: 6px;
-    margin-right: 6px;
-    flex-shrink: 0;
-}
-.gs-root .gs-badge Label { font-size: 10px; -unity-font-style: bold; }
-
-/* ── 검색창 ───────────────────────────────────────────── */
-.gs-search {
-    flex-direction: row;
-    align-items: center;
-    padding: 0 12px;
-    height: 34px;
-    border-radius: 10px;
-    background-color: var(--gs-surface);
-    border-width: 1px;
-    border-color: var(--gs-border);
-    transition-property: border-color;
-    transition-duration: 0.15s;
-}
-.gs-search--focused { border-color: var(--gs-border-strong); }
-.gs-search__icon { width: 8px; height: 8px; border-radius: 5px; border-width: 1.5px; border-color: var(--gs-text-3); margin-right: 10px; }
-.gs-search .unity-base-text-field__input {
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-    color: var(--gs-text);
-    padding: 0;
-    font-size: 12px;
-}
-.gs-search TextField { flex-grow: 1; margin: 0; }
-.gs-search__placeholder { position: absolute; left: 30px; }
-
-/* ── 진행 바 ──────────────────────────────────────────── */
-.gs-progress {
-    height: 6px;
-    border-radius: 3px;
-    background-color: rgba(255, 255, 255, 0.07);
-    overflow: hidden;
-}
-.gs-progress__fill {
-    height: 100%;
-    border-radius: 3px;
-    background-color: var(--gs-accent);
-    transition-property: width;
-    transition-duration: 0.35s;
-    transition-timing-function: ease-out-cubic;
-}
-.gs-progress--done .gs-progress__fill { background-color: var(--gs-success); }
-
-/* ── 카드 ─────────────────────────────────────────────── */
-.gs-card {
-    background-color: var(--gs-surface);
-    border-width: 1px;
-    border-color: var(--gs-border);
-    border-radius: 14px;
-    overflow: hidden;
-    margin: 0 14px 14px 0;
-    transition-property: translate, border-color, background-color;
-    transition-duration: 0.18s, 0.18s, 0.18s;
-    transition-timing-function: ease-out-cubic;
-}
-.gs-card:hover { translate: 0 -2px; border-color: var(--gs-border-strong); background-color: var(--gs-surface-hover); }
-.gs-card--selected { border-color: var(--gs-accent); }
-.gs-card--selected:hover { border-color: var(--gs-accent); }
-
-.gs-card__media {
-    background-color: var(--gs-surface-2);
-    -unity-background-scale-mode: scale-and-crop;
-    flex-shrink: 0;
-}
-.gs-card__media-empty { flex-grow: 1; align-items: center; justify-content: center; }
-.gs-card__body { padding: 14px 16px 16px 16px; flex-grow: 1; flex-shrink: 1; }
-.gs-root .gs-card__title { font-size: 14px; -unity-font-style: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gs-root .gs-card__subtitle { font-size: 11px; color: var(--gs-text-3); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gs-card__badges { flex-direction: row; flex-wrap: wrap; margin-top: 10px; }
-.gs-card__stats { flex-direction: row; flex-wrap: wrap; margin-top: 12px; }
-.gs-card__stat { margin-right: 16px; }
-.gs-root .gs-card__stat-label { font-size: 10px; color: var(--gs-text-3); }
-.gs-root .gs-card__stat-value { font-size: 13px; margin-top: 1px; }
-
-/* A. 세로형: 정사각형 이미지가 위를 채움 (카드 폭 200 = 테두리 2 + 이미지 198) */
-.gs-card--vertical { width: 200px; height: 320px; flex-direction: column; }
-.gs-card--vertical .gs-card__media { height: 198px; }
-
-/* B. 가로형: 16:9 카드, 정사각형 이미지가 왼쪽을 채움 (카드 높이 216 = 테두리 2 + 이미지 214) */
-.gs-card--horizontal { width: 384px; height: 216px; flex-direction: row; }
-.gs-card--horizontal .gs-card__media { width: 214px; height: 100%; }
-.gs-card--horizontal .gs-card__body { padding: 18px 20px; }
-
-/* C. 바형: 이미지 상·하·좌 여백을 10으로 같게 (높이 66 = 테두리 2 + 여백 10 + 이미지 44 + 여백 10) */
-.gs-card--bar { height: 66px; flex-direction: row; align-items: center; padding: 0 14px 0 10px; margin: 0 0 8px 0; border-radius: 14px; }
-.gs-card--bar:hover { translate: 0 0; }
-.gs-card--bar .gs-card__media { width: 44px; height: 44px; border-radius: 10px; }
-.gs-card--bar .gs-card__body { padding: 0 0 0 12px; flex-direction: row; align-items: center; }
-.gs-card--bar .gs-card__badges { margin-top: 0; margin-left: 10px; }
-.gs-card--bar .gs-card__stats { margin-top: 0; }
-
-/* ── 인라인 값(평소엔 글자, 클릭하면 편집) ───────────── */
-.gs-inline {
-    flex-direction: row;
-    align-items: center;
-    min-height: 24px;
-    padding: 3px 8px;
-    margin-left: -8px;
-    border-radius: 6px;
-    transition-property: background-color;
-    transition-duration: 0.12s;
-}
-.gs-inline--editable { cursor: link; }
-.gs-inline--editable:hover { background-color: var(--gs-hover); }
-.gs-root .gs-inline__value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gs-root .gs-inline__empty { color: var(--gs-text-3); }
-.gs-inline--editing { background-color: var(--gs-surface-2); }
-.gs-inline--broken { background-color: rgba(251, 151, 149, 0.10); }
-.gs-root .gs-inline--broken .gs-inline__value { color: var(--gs-danger); }
-
-/* 편집 중에 나타나는 Unity 입력 필드를 테마에 맞춘다 */
-.gs-inline .unity-base-field { margin: 0; flex-grow: 1; }
-.gs-inline .unity-base-text-field__input,
-.gs-inline .unity-object-field__input {
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-    color: var(--gs-text);
-    padding: 0;
-    font-size: 12px;
-}
-.gs-inline .unity-base-field__label { display: none; }
-
-/* ── 시트 ─────────────────────────────────────────────── */
-.gs-sheet__header {
-    flex-direction: row;
-    padding: 0 12px 10px 12px;
-    border-bottom-width: 1px;
-    border-color: var(--gs-border);
-}
-.gs-root .gs-sheet__header Label { font-size: 10px; color: var(--gs-text-3); -unity-font-style: bold; letter-spacing: 0.4px; }
+/* ── 표의 줄(보상 목록 · 씬 모니터) ─────────────────── */
 .gs-sheet__row {
     flex-direction: row;
     align-items: center;
@@ -279,49 +104,9 @@
     transition-property: background-color;
     transition-duration: 0.12s;
 }
-.gs-sheet__row:hover { background-color: rgba(255, 255, 255, 0.022); }
-.gs-sheet__row--selected { background-color: var(--gs-accent-soft); }
-.gs-sheet__row--selected:hover { background-color: var(--gs-accent-soft); }
-.gs-sheet__cell { padding-right: 14px; flex-shrink: 0; overflow: hidden; }
-.gs-sheet__thumb { width: 26px; height: 26px; border-radius: 6px; background-color: var(--gs-surface-2); -unity-background-scale-mode: scale-and-crop; }
 
-/* ── 사이드바 ─────────────────────────────────────────── */
-.gs-sidebar {
-    width: 228px;
-    flex-shrink: 0;
-    padding: 20px 14px;
-    background-color: var(--gs-surface);
-    border-right-width: 1px;
-    border-color: var(--gs-border);
-}
-.gs-root .gs-sidebar__group { font-size: 10px; color: var(--gs-text-3); -unity-font-style: bold; letter-spacing: 0.6px; margin: 18px 0 6px 12px; flex-shrink: 0; }
-/* 창이 낮으면 탭 목록만 스크롤된다(항목은 찌그러지지 않는다). 바닥(저장·검증)은 늘 보인다. */
-.gs-sidebar__scroll { flex-grow: 1; flex-shrink: 1; min-height: 0; }
-.gs-sidebar__footer { flex-shrink: 0; padding-top: 8px; }
-.gs-sidebar .gs-nav-item { flex-shrink: 0; }
-/* 탭에 마우스를 올렸을 때만 보이는 작은 버튼(플레이어 데이터 → cs 파일). */
-.gs-root .gs-nav-item__tool { display: none; font-size: 10px; color: var(--gs-text-2); padding: 1px 6px; margin-left: 6px; border-radius: 4px; background-color: var(--gs-surface-2); }
-.gs-root .gs-nav-item:hover .gs-nav-item__tool { display: flex; }
-.gs-root .gs-nav-item__tool:hover { color: var(--gs-text); background-color: var(--gs-hover); }
-.gs-nav-item {
-    flex-direction: row;
-    align-items: center;
-    padding: 9px 12px;
-    border-radius: 10px;
-    margin-bottom: 2px;
-    transition-property: background-color;
-    transition-duration: 0.14s;
-    cursor: link;
-}
-.gs-nav-item:hover { background-color: var(--gs-hover); }
-.gs-root .gs-nav-item Label { color: var(--gs-text-2); }
-.gs-root .gs-nav-item:hover Label { color: var(--gs-text); }
-.gs-nav-item--active { background-color: var(--gs-accent); }
-.gs-nav-item--active:hover { background-color: var(--gs-accent-hover); }
-.gs-root .gs-nav-item--active Label { color: #FFFFFF; -unity-font-style: bold; }
-.gs-root .gs-nav-item__count { font-size: 10px; color: var(--gs-text-3); }
-.gs-root .gs-nav-item--active .gs-nav-item__count { color: rgba(255, 255, 255, 0.75); }
-.gs-nav-dot { width: 6px; height: 6px; border-radius: 3px; margin-right: 10px; }
+.gs-sheet__row:hover { background-color: rgba(255, 255, 255, 0.022); }
+.gs-sheet__cell { padding-right: 14px; flex-shrink: 0; overflow: hidden; }
 
 /* ── 상태 표시 ────────────────────────────────────────── */
 .gs-notice {
@@ -332,45 +117,19 @@
     background-color: var(--gs-surface-2);
     margin-bottom: 8px;
 }
+
 .gs-notice--error { background-color: rgba(251, 151, 149, 0.10); }
 .gs-notice--warning { background-color: rgba(232, 214, 107, 0.08); }
 .gs-notice--ok { background-color: rgba(113, 214, 163, 0.08); }
 .gs-root .gs-notice--error Label { color: var(--gs-danger); }
 .gs-root .gs-notice--warning Label { color: var(--gs-warning); }
 .gs-root .gs-notice--ok Label { color: var(--gs-success); }
-
 .gs-empty {
     flex-grow: 1;
     align-items: center;
     justify-content: center;
     padding: 60px 20px;
 }
-
-/* ── 블록 편집기 ──────────────────────────────────────── */
-.gs-block {
-    padding: 12px 14px;
-    border-radius: 12px;
-    background-color: var(--gs-surface-2);
-    border-width: 1px;
-    border-color: var(--gs-border);
-    margin-bottom: 8px;
-}
-.gs-block__header { flex-direction: row; align-items: center; margin-bottom: 6px; }
-.gs-block__children { margin-top: 8px; padding-left: 16px; border-left-width: 1px; border-color: var(--gs-border-strong); }
-.gs-block__remove { opacity: 0; transition-property: opacity; transition-duration: 0.12s; }
-.gs-block:hover > .gs-block__header > .gs-block__remove { opacity: 1; }
-.gs-root .gs-preview { font-size: 13px; color: var(--gs-text); padding: 12px 14px; border-radius: 10px; background-color: var(--gs-accent-soft); margin-bottom: 12px; }
-
-.gs-field-row { flex-direction: row; align-items: center; min-height: 30px; }
-.gs-root .gs-field-row__label { width: 96px; flex-shrink: 0; font-size: 11px; color: var(--gs-text-3); }
-
-/* ── 모션 ─────────────────────────────────────────────── */
-.gs-appear {
-    transition-property: opacity, translate;
-    transition-duration: 0.28s, 0.32s;
-    transition-timing-function: ease-out-cubic;
-}
-.gs-appear--hidden { opacity: 0; translate: 0 10px; }
 
 /* ── 툴팁(GsTooltip): 글 양에 맞춰 커진다. 가로는 최대 폭에서 줄바꿈 ── */
 .gs-tooltip {
@@ -380,22 +139,13 @@
     border-color: var(--gs-border-strong);
     border-radius: 8px;
 }
+
 .gs-root .gs-tooltip__text {
     white-space: normal;
     font-size: 11px;
     color: var(--gs-text);
     -unity-text-align: upper-left;
 }
-
-/* ── 타임라인(모니터) ─────────────────────────────────── */
-.gs-log-row { flex-direction: row; align-items: center; height: 34px; padding: 0 12px; border-radius: 8px; }
-.gs-log-row:hover { background-color: var(--gs-hover); }
-.gs-log-row--chain { background-color: var(--gs-accent-soft); }
-.gs-log-row--dim { opacity: 0.35; }
-.gs-log-row__chevron { width: 18px; flex-shrink: 0; -unity-text-align: middle-center; color: var(--gs-text-2); font-size: 11px; }
-.gs-log-row__chevron:hover { color: var(--gs-accent); }
-.gs-log-row__count { margin-left: 12px; margin-right: 14px; flex-shrink: 0; }
-.gs-log-row--root .gs-badge { opacity: 1; }
 
 /* 스크롤바를 옅게 */
 .gs-root .unity-scroller--vertical { width: 8px; }
@@ -407,25 +157,6 @@
 /* ── 패널 제목과 설명 사이 간격 ────────────────────────── */
 .gs-root .gs-panel__caption { margin-top: 6px; }
 
-/* ── 시트 셀: 읽기 전용, 칸보다 긴 글자는 끝을 흐리게 가림(더블클릭 → 상세 패널) ── */
-.gs-cell { flex-direction: row; align-items: center; height: 44px; overflow: hidden; }
-.gs-root .gs-cell__text { white-space: nowrap; overflow: hidden; flex-shrink: 1; }
-.gs-cell__fade { position: absolute; right: 0; top: 0; bottom: 0; width: 48px; display: none; }
-/* 머리줄 경계를 끌어 열 폭 조절 */
-.gs-sheet__header .gs-sheet__cell { overflow: visible; }
-.gs-sheet__resizer {
-    position: absolute;
-    right: 2px;
-    top: -4px;
-    bottom: 6px;
-    width: 8px;
-    border-right-width: 1px;
-    border-color: rgba(255, 255, 255, 0.07);
-    cursor: resize-horizontal;
-    transition-property: border-color;
-    transition-duration: 0.12s;
-}
-.gs-sheet__resizer:hover { border-color: var(--gs-accent); }
 /* ── 모달 ─────────────────────────────────────────────── */
 .gs-modal {
     position: absolute;
@@ -439,89 +170,15 @@
     transition-property: opacity;
     transition-duration: 0.18s;
 }
+
 .gs-modal--hidden { opacity: 0; }
 .gs-modal__content {
     transition-property: scale, opacity;
     transition-duration: 0.22s, 0.18s;
     transition-timing-function: ease-out-back, ease-out-cubic;
 }
+
 .gs-modal--hidden .gs-modal__content { scale: 0.96 0.96; opacity: 0; }
-
-/* ── 상세 패널: 위 [이미지][제목·정보] / 아래 전체 폭 정보 / 맨 아래 버튼 ───── */
-.gs-detail {
-    flex-direction: column;
-    background-color: var(--gs-surface);
-    border-width: 1px;
-    border-color: var(--gs-border-strong);
-    border-radius: 16px;
-    overflow: hidden;
-}
-/* 위·아래 영역은 줄어들지 않는다(줄어들면 경계선이 글자를 덮는다). 늘고 줄어드는 건 가운데 정보 영역뿐. */
-.gs-detail__top { flex-direction: row; align-items: flex-start; flex-shrink: 0; padding: 24px 22px 22px 24px; border-bottom-width: 1px; border-color: var(--gs-border); }
-.gs-detail__media {
-    width: 128px;
-    height: 128px;
-    flex-shrink: 0;
-    margin-right: 22px;
-    border-radius: 14px;
-    overflow: hidden;
-    background-color: var(--gs-surface-2);
-    -unity-background-scale-mode: scale-and-crop;
-    align-items: center;
-    justify-content: center;
-}
-.gs-root .gs-detail__initial { font-size: 48px; -unity-font-style: bold; opacity: 0.35; }
-.gs-detail__media-hint {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 28px;
-    background-color: rgba(0, 0, 0, 0.55);
-    align-items: center;
-    justify-content: center;
-    opacity: 0;
-    transition-property: opacity;
-    transition-duration: 0.15s;
-}
-.gs-root .gs-detail__media-hint Label { font-size: 11px; color: #FFFFFF; }
-.gs-detail__media--editable:hover .gs-detail__media-hint { opacity: 1; }
-/* 투명한 선택기: 선택 버튼을 이미지 전체에 펼친다 */
-.gs-detail__picker { position: absolute; left: 0; top: 0; right: 0; bottom: 0; margin: 0; opacity: 0.001; }
-.gs-detail__picker .unity-object-field__input { position: absolute; left: 0; top: 0; right: 0; bottom: 0; margin: 0; }
-.gs-detail__picker .unity-object-field__selector { position: absolute; left: 0; top: 0; right: 0; bottom: 0; width: auto; height: auto; margin: 0; }
-.gs-detail__body { flex-grow: 1; flex-shrink: 1; min-height: 0; }
-.gs-detail__footer { flex-direction: row; align-items: center; flex-shrink: 0; min-height: 60px; padding: 0 22px 0 24px; border-top-width: 1px; border-color: var(--gs-border); }.gs-detail__section { margin-bottom: 18px; }
-.gs-root .gs-detail__label { font-size: 10px; color: var(--gs-text-3); -unity-font-style: bold; letter-spacing: 0.5px; margin-bottom: 6px; }
-.gs-detail__section--changed > .gs-detail__label { color: var(--gs-accent); }
-
-/* ── 변경 표시: 위 [이전] · V 화살표 · 아래 [현재] (긴 내용도 줄바꿈되어 잘리지 않는다) ── */
-.gs-change { flex-direction: column; align-items: stretch; }
-.gs-change__box { padding: 6px 10px; border-radius: 7px; }
-.gs-root .gs-change__box Label { white-space: normal; }
-.gs-change__old { background-color: var(--gs-surface-2); }
-.gs-root .gs-change__old Label { color: var(--gs-text-3); }
-.gs-change__new { background-color: var(--gs-accent-soft); }
-.gs-root .gs-change__new Label { color: var(--gs-text); }
-/* V자 화살표: 오른쪽·아래 테두리만 있는 정사각형을 45도 돌린다(글꼴에 기대지 않음) */
-.gs-change__chevron {
-    width: 8px;
-    height: 8px;
-    margin: 2px 0 8px 14px;
-    border-right-width: 2px;
-    border-bottom-width: 2px;
-    border-color: var(--gs-accent);
-    rotate: 45deg;
-}
-
-/* 상세 패널 안에서는 긴 값도 줄바꿈해 전부 보여준다 */
-.gs-root .gs-detail .gs-inline__value { white-space: normal; }
-
-/* 값 칸과 이전 값 칸은 같은 크기·같은 글자 위치(바뀌어도 원래 자리의 글자가 움직이지 않는다) */
-.gs-detail .gs-inline { margin-left: 0; padding: 6px 10px; min-height: 32px; border-radius: 7px; }
-.gs-detail .gs-inline { flex-shrink: 1; min-width: 0; }
-.gs-detail .gs-inline TextField { flex-shrink: 1; min-width: 0; }
-.gs-change-row { padding: 10px 0; border-bottom-width: 1px; border-color: var(--gs-border); }
 
 /* ── 확인 창 ──────────────────────────────────────────── */
 .gs-dialog {
@@ -532,178 +189,9 @@
     border-color: var(--gs-border-strong);
     border-radius: 16px;
 }
+
 .gs-dialog__buttons { flex-direction: row; justify-content: flex-end; margin-top: 20px; }
 .gs-dialog__buttons > * { margin-left: 8px; }
-/* ── 블록 문장: 겉패널 없이 한 줄, 단어는 외곽선 패널 ───────────── */
-.gs-sentence { flex-direction: row; flex-wrap: wrap; align-items: center; }
-.gs-root .gs-sentence__word { color: var(--gs-text-2); margin: 0 10px 0 2px; }
-.gs-inline.gs-token,
-.gs-detail .gs-inline.gs-token {
-    margin: 3px 8px 3px 0;
-    padding: 6px 12px;
-    min-height: 32px;
-    border-radius: 8px;
-    border-width: 1px;
-    border-color: var(--gs-border-strong);
-    background-color: rgba(0, 0, 0, 0);
-    transition-property: border-color, background-color;
-    transition-duration: 0.12s;
-}
-.gs-inline.gs-token:hover { border-color: rgba(255, 255, 255, 0.28); background-color: var(--gs-hover); }
-.gs-inline.gs-token.gs-inline--editing { border-color: var(--gs-accent); }
-/* 주어(첫 단어)와 뒤 내용 사이는 더 띄운다 */
-.gs-inline.gs-token.gs-token--subject,
-.gs-detail .gs-inline.gs-token.gs-token--subject { margin-right: 20px; }
-.gs-root .gs-token .gs-inline__value { color: var(--gs-text); white-space: nowrap; }
-
-/* 문장 한 줄 = 블록 하나. 줄 사이는 간격으로만 나눈다. */
-.gs-block-line { margin-bottom: 10px; }
-.gs-block-line__row { flex-direction: row; align-items: center; }
-.gs-block-group { margin-bottom: 12px; }
-.gs-block-group > .gs-block__header { flex-direction: row; align-items: center; margin-bottom: 8px; }
-.gs-block-group > .gs-block__children { margin-top: 0; }
-.gs-block__action { opacity: 0; transition-property: opacity; transition-duration: 0.12s; }
-.gs-block-line:hover > .gs-block-line__row > .gs-block__action,
-.gs-block-group:hover > .gs-block__header > .gs-block__action,
-.gs-reward:hover > .gs-block__action,
-.gs-block-line:hover > .gs-reward > .gs-block__action { opacity: 1; }
-
-/* 보상 한 줄: 왼쪽 필드 이름, 오른쪽 필드 형식에 맞는 값 칸 */
-.gs-reward {
-    flex-direction: row;
-    align-items: flex-start;
-    padding: 8px 10px;
-    margin-bottom: 6px;
-    border-radius: 10px;
-    background-color: var(--gs-surface-2);
-}
-.gs-reward__field { width: 190px; flex-shrink: 0; padding-top: 4px; margin-right: 12px; }
-.gs-root .gs-reward__name { -unity-font-style: bold; white-space: normal; }
-.gs-reward__value { min-width: 0; }
-.gs-reward__input { min-width: 140px; }
-.gs-reward__item { flex-direction: row; align-items: center; margin-bottom: 4px; }
-
-/* ── 상세 패널 요약: [머리말] 내용 ──────────────────── */
-.gs-summary { margin-top: 16px; }
-.gs-summary__row { flex-direction: row; align-items: flex-start; margin-bottom: 8px; }
-.gs-root .gs-summary__label {
-    width: 44px;
-    flex-shrink: 0;
-    margin-right: 14px;
-    padding-top: 1px;
-    font-size: 11px;
-    color: var(--gs-text-3);
-    -unity-font-style: bold;
-    letter-spacing: 0.4px;
-}
-.gs-root .gs-summary__text { flex-grow: 1; flex-shrink: 1; white-space: normal; color: var(--gs-text); }
-/* ── 드롭다운 (검색·그룹·현재 값 표시) ─────────────────── */
-.gs-dropdown-layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-.gs-dropdown {
-    position: absolute;
-    padding: 6px;
-    border-radius: 12px;
-    background-color: var(--gs-surface-2);
-    border-width: 1px;
-    border-color: var(--gs-border-strong);
-    transition-property: opacity, translate;
-    transition-duration: 0.12s, 0.14s;
-    transition-timing-function: ease-out-cubic;
-}
-.gs-dropdown--hidden { opacity: 0; translate: 0 -4px; }
-.gs-dropdown .gs-search { height: 30px; margin: 0 0 6px 0; background-color: var(--gs-surface); }
-.gs-dropdown__list { max-height: 320px; }
-.gs-root .gs-dropdown__group { font-size: 10px; color: var(--gs-text-3); -unity-font-style: bold; letter-spacing: 0.4px; margin: 8px 10px 4px 10px; }
-.gs-dropdown__item {
-    flex-direction: row;
-    align-items: center;
-    min-height: 30px;
-    padding: 5px 10px 5px 6px;
-    border-radius: 8px;
-    cursor: link;
-}
-.gs-dropdown__item--active { background-color: rgba(255, 255, 255, 0.06); }
-.gs-dropdown__item--disabled { opacity: 0.45; cursor: arrow; }
-.gs-root .gs-dropdown__check { width: 18px; color: var(--gs-accent); -unity-font-style: bold; -unity-text-align: middle-center; }
-.gs-root .gs-dropdown__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gs-root .gs-dropdown__item--selected .gs-dropdown__label { color: var(--gs-accent); }
-.gs-root .gs-dropdown__detail { font-size: 11px; color: var(--gs-text-3); margin-top: 2px; white-space: normal; }
-.gs-root .gs-dropdown__caption { font-size: 11px; color: var(--gs-text-3); margin-left: 12px; flex-shrink: 0; }
-.gs-root .gs-dropdown__empty { color: var(--gs-text-3); padding: 12px 10px; }
-/* ── 작업 줄(모니터 본문 아래, 뒷패널 없음) ─────────── */
-.gs-dock {
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
-    flex-shrink: 0;
-    min-height: 32px;
-    margin-top: 12px;
-    margin-bottom: 18px;
-}
-/* ── 폴더형 탐색기 ─────────────────────────────────────── */
-.gs-explorer { flex-grow: 1; min-height: 240px; }
-.gs-explorer-dialog { width: 640px; max-width: 90%; }
-.gs-explorer-dialog .gs-explorer__list { max-height: 420px; }
-.gs-explorer__toolbar { align-items: center; margin-bottom: 8px; }
-.gs-explorer__crumbs { flex-wrap: wrap; align-items: center; margin-left: 6px; }
-.gs-explorer__crumb { color: var(--gs-text-2); padding: 2px 6px; border-radius: 6px; }
-.gs-explorer__crumb:hover { background-color: var(--gs-hover); color: var(--gs-text); }
-.gs-explorer__crumb--current { color: var(--gs-text); -unity-font-style: bold; }
-.gs-explorer__sep { color: var(--gs-text-3); margin: 0 2px; }
-.gs-explorer__list { border-top-width: 1px; border-color: var(--gs-border); padding-top: 4px; }
-.gs-explorer__row { flex-direction: row; align-items: center; height: 34px; padding: 0 10px; border-radius: 8px; }
-.gs-explorer__row:hover { background-color: var(--gs-hover); }
-.gs-explorer__folder { width: 14px; height: 11px; border-radius: 3px; border-top-left-radius: 1px; margin-right: 12px; flex-shrink: 0; }
-.gs-explorer__file { width: 10px; height: 12px; border-radius: 2px; margin-right: 14px; margin-left: 2px; flex-shrink: 0; }
-.gs-explorer__name { width: 180px; flex-shrink: 0; overflow: hidden; }
-.gs-explorer__type { width: 150px; flex-shrink: 0; overflow: hidden; }
-.gs-explorer__value { color: var(--gs-text-2); margin-left: 8px; }
-.gs-explorer__chevron { color: var(--gs-text-3); margin-left: 8px; }
-.gs-explorer__pick { opacity: 0; margin-left: 8px; }
-.gs-explorer__row:hover .gs-explorer__pick { opacity: 1; }
-.gs-explorer__empty { padding: 16px 10px; }
-/* ── 조건 그룹 접기 ── */
-.gs-block__chevron { width: 14px; color: var(--gs-text-2); font-size: 11px; }
-.gs-block-group > .gs-block__header:hover .gs-block__chevron { color: var(--gs-accent); }
-.gs-block__summary { margin-left: 12px; flex-shrink: 1; overflow: hidden; }
-
-/* ── 데이터 보기(그리드 + 블록) ─────────────────────────── */
-.gs-view { flex-shrink: 0; }
-.gs-view__tools { flex-direction: row; margin-bottom: 4px; }
-.gs-view__tools .gs-button { opacity: 0.55; }
-.gs-view__tools .gs-button:hover { opacity: 1; }
-.gs-view__row { flex-direction: row; align-items: flex-start; margin-bottom: 12px; }
-.gs-view__cell { padding-right: 16px; flex-shrink: 0; }
-.gs-view__image-grid { flex-direction: row; flex-wrap: wrap; }
-.gs-view__image-tile { padding: 0 10px 12px 0; }
-.gs-view__image { height: 104px; border-radius: 12px; border-width: 1px; border-color: var(--gs-border); background-color: var(--gs-surface-2); -unity-background-scale-mode: scale-to-fit; justify-content: center; align-items: center; }
-.gs-view__image--large { height: 220px; }
-.gs-view__image:hover { border-color: var(--gs-accent); }
-.gs-view__image-empty { color: var(--gs-text-3); }
-.gs-view__image-label { margin-top: 6px; }
-.gs-view__data { }
-.gs-view__card { background-color: var(--gs-surface-2); border-width: 1px; border-color: var(--gs-border); border-radius: 12px; padding: 12px 14px; }
-.gs-view__card-title { -unity-font-style: bold; margin-bottom: 8px; }
-.gs-view__card-value { font-size: 16px; margin-top: 4px; }
-.gs-view__card-row { flex-direction: row; align-items: center; min-height: 26px; }
-.gs-view__card-key { width: 96px; flex-shrink: 0; }
-
-/* ── 배치 편집 ── */
-.gs-layout-editor { width: 1000px; max-width: 94%; height: 640px; max-height: 92%; }
-.gs-layout-editor__list { width: 380px; flex-shrink: 0; margin-right: 16px; }
-.gs-layout-editor__preview { flex-grow: 1; border-left-width: 1px; border-color: var(--gs-border); padding-left: 16px; }
-.gs-layout-editor__row { margin-bottom: 10px; }
-.gs-layout-editor__stepper { flex-direction: row; align-items: center; margin-right: 12px; margin-bottom: 6px; }
-.gs-layout-editor__number { min-width: 22px; -unity-text-align: middle-center; }
-/* 코드식 조건: AND·OR·NOT 머리말 */
-.gs-token--keyword { color: var(--gs-accent); -unity-font-style: bold; margin-right: 10px; }
-
-/* 탐색기: 클래스 목록 카드 격자 */
-.gs-explorer__cards { flex-direction: row; flex-wrap: wrap; padding-top: 6px; }
-.gs-explorer__card { margin: 0 12px 12px 0; width: 180px; height: 280px; }
-.gs-explorer__card .gs-card__media { height: 150px; }
-.gs-explorer__card-remove { position: absolute; top: 6px; right: 6px; opacity: 0; }
-.gs-explorer__card:hover .gs-explorer__card-remove { opacity: 1; }
 
 /* ── 스프라이트 맞춤 ── */
 .gs-framing { width: 820px; max-width: 94%; }
@@ -717,166 +205,6 @@
 .gs-framing__preview { margin: 0 12px 12px 0; }
 .gs-framing__preview-image { background-color: var(--gs-surface-2); border-radius: 6px; margin-bottom: 4px; }
 .gs-framing__mode--active { border-color: var(--gs-accent); color: var(--gs-accent); }
-/* ── 키워드 연결 창 ─────────────────────────────────────── */
-.gs-kw__pane {
-    background-color: var(--gs-surface);
-    border-width: 1px;
-    border-color: var(--gs-border);
-    border-radius: 14px;
-    padding: 16px;
-    margin-bottom: 20px;
-    min-width: 0;
-}
-.gs-kw__row {
-    padding: 7px 10px;
-    border-radius: 8px;
-    align-items: center;
-}
-.gs-kw__row:hover { background-color: var(--gs-hover); }
-.gs-kw__row--selected { background-color: var(--gs-accent-soft); }
-.gs-kw__row--selected:hover { background-color: var(--gs-accent-soft); }
-.gs-kw__selection {
-    border-top-width: 1px;
-    border-color: var(--gs-border);
-    padding-top: 12px;
-    margin-top: 8px;
-}
-.gs-kw__group {
-    background-color: var(--gs-surface-2);
-    border-width: 1px;
-    border-color: var(--gs-border);
-    border-radius: 12px;
-    padding: 12px 14px;
-    margin-bottom: 8px;
-}
-.gs-kw__group--focus { border-color: var(--gs-border-strong); }
-.gs-kw__group--current { border-color: var(--gs-success); }
-
-
-/* ── DB 그룹(키워드·클래스·이벤트): 그룹 제목 줄 + 그 아래로 요소가 한 줄씩. 제목 왼쪽 화살표로 접고 펼친다 ── */
-.gs-grouped__toolbar { margin-bottom: 12px; }
-.gs-grouped__list { max-width: 1100px; }
-.gs-group { margin-bottom: 18px; }
-.gs-group__head { align-items: center; min-height: 30px; }
-.gs-root .gs-group__arrow {
-    width: 22px;
-    height: 24px;
-    font-size: 12px;
-    color: var(--gs-text-3);
-    -unity-text-align: middle-center;
-    border-radius: 6px;
-    cursor: link;
-}
-.gs-root .gs-group__arrow:hover { color: var(--gs-text); background-color: var(--gs-hover); }
-.gs-group__titles { align-items: center; min-width: 0; }
-.gs-root .gs-group__title { margin-left: 2px; }
-.gs-group__title--link { cursor: link; }
-.gs-root .gs-group__title--link:hover { color: var(--gs-accent); }
-.gs-root .gs-group__info { margin-left: 12px; }
-.gs-group__tools { align-items: center; flex-shrink: 0; }
-.gs-group__tools > * { margin-left: 6px; }
-/* 요소는 제목보다 들여 쓰고, 왼쪽에 옅은 세로선으로 그룹에 속함을 보인다 */
-.gs-group__content {
-    margin: 4px 0 0 10px;
-    padding-left: 13px;
-    border-left-width: 1px;
-    border-left-color: var(--gs-border);
-}
-.gs-group__row {
-    align-items: center;
-    min-height: 30px;
-    padding: 4px 10px;
-    margin-bottom: 2px;
-    border-radius: 8px;
-    cursor: link;
-}
-.gs-group__row:hover { background-color: var(--gs-hover); }
-.gs-group__row--active { background-color: var(--gs-accent-soft); }
-.gs-root .gs-group__row-text { font-size: 13px; flex-shrink: 1; }
-.gs-root .gs-group__row-caption { margin-left: 12px; flex-grow: 1; }
-.gs-group__row .gs-badge { margin-left: 8px; }
-.gs-root .gs-group__row--error .gs-group__row-text { color: var(--gs-danger); }
-.gs-root .gs-group__hint { padding: 6px 10px; }
-.gs-group__footer { padding: 2px 10px 0 10px; }
-.gs-group--folded { margin-bottom: 6px; }
-/* 제목 줄 전체로 접고 펼치는 그룹(클래스·이벤트 탭): 마우스를 올린 줄만 밝아지고 도구가 보인다 */
-.gs-group__head--toggle {
-    padding: 2px 6px 2px 0;
-    border-radius: 8px;
-    transition-property: background-color;
-    transition-duration: 0.12s;
-}
-.gs-group__head--toggle:hover { background-color: var(--gs-hover); }
-.gs-group__head--toggle > .gs-group__tools { opacity: 0; transition-property: opacity; transition-duration: 0.12s; }
-.gs-group__head--toggle:hover > .gs-group__tools { opacity: 1; }
-.gs-grouped--dragging { opacity: 0.35; }
-/* DB 공용 목록(CodexTree): 하위 폴더는 촘촘히, 끌어 놓을 폴더는 제목 줄과 안쪽을 강조 */
-.gs-tree__folder--nested { margin-bottom: 2px; }
-.gs-tree__folder--nested.gs-group--folded { margin-bottom: 2px; }
-.gs-tree__folder--drop > .gs-group__head { background-color: var(--gs-accent-soft); }
-.gs-tree__folder--drop > .gs-group__content { border-left-color: var(--gs-accent); }
-
-/* ── 조건식 편집기: 한 줄 식 = 조건 블럭 · 논리 연산자 · 괄호 ── */
-.gs-expr-editor { margin-bottom: 6px; }
-.gs-expr { flex-wrap: wrap; align-items: center; min-height: 34px; }
-.gs-root .gs-expr__empty { margin: 4px 0; }
-.gs-expr__term { align-items: center; margin: 0 2px 6px 0; }
-/* 조건 블럭: 옅은 상자 하나 */
-.gs-expr__block {
-    padding: 5px 8px 5px 10px;
-    border-radius: 10px;
-    border-width: 1px;
-    border-color: var(--gs-border-strong);
-    background-color: var(--gs-surface-2);
-}
-.gs-expr__block .gs-inline.gs-token { margin-bottom: 0; }
-.gs-expr__nested { margin-top: 6px; padding: 6px 0 0 10px; border-left-width: 1px; border-left-color: var(--gs-border-strong); }
-/* 논리 연산자: 포인트 컬러 글자, 누르면 바뀐다 */
-.gs-root .gs-expr__op {
-    padding: 3px 9px;
-    margin: 0 4px 6px 2px;
-    border-radius: 9px;
-    font-size: 11px;
-    -unity-font-style: bold;
-    color: var(--gs-accent);
-    cursor: link;
-}
-.gs-root .gs-expr__op:hover { background-color: var(--gs-accent-soft); }
-.gs-root .gs-expr__not { margin: 0 4px 0 0; color: var(--gs-warning); }
-/* 괄호: 크고 옅은 글자 */
-.gs-root .gs-expr__paren { font-size: 20px; color: var(--gs-text-2); margin: 0 3px; }
-.gs-expr__group { flex-wrap: wrap; align-items: center; flex-shrink: 1; }
-.gs-expr__group > .gs-expr__term { margin-bottom: 0; }
-.gs-root .gs-expr__group > .gs-expr__op { margin-bottom: 0; }
-.gs-expr__slot { border-width: 1px; border-color: var(--gs-border-strong); border-radius: 10px; }
-.gs-expr__add { margin-left: 2px; }
-/* 항 메뉴(⋯)는 마우스를 올린 항에만 보인다 */
-.gs-expr__tool { opacity: 0; margin-left: 2px; }
-.gs-expr__term:hover > .gs-expr__tool { opacity: 1; }
-/* 끌어 놓기: 항 왼쪽의 손잡이, 놓일 자리 표시, 끌려가는 그림자 */
-.gs-root .gs-expr__grip {
-    width: 14px;
-    font-size: 12px;
-    color: var(--gs-text-3);
-    -unity-text-align: middle-center;
-    margin-right: 2px;
-    cursor: move-arrow;
-}
-.gs-root .gs-expr__grip:hover { color: var(--gs-text); }
-.gs-expr__term--dragging { opacity: 0.35; }
-.gs-expr__marker { background-color: var(--gs-accent); border-radius: 1px; }
-.gs-expr__ghost {
-    padding: 4px 10px;
-    border-radius: 10px;
-    background-color: var(--gs-accent);
-    opacity: 0.92;
-}
-.gs-root .gs-expr__ghost Label { color: #FFFFFF; -unity-font-style: bold; }
-.gs-expr__group { min-width: 24px; min-height: 26px; }
-.gs-root .gs-expr__drop-hint { margin: 0 6px; }
-.gs-expr__bar { margin-top: 2px; }
-.gs-expr__bar > * { margin-right: 6px; }
-.gs-root .gs-expr__formula { margin-top: 6px; white-space: normal; }
 
 /* ── 스위치(켜짐·꺼짐 표시) ── */
 .gs-switch {
@@ -890,278 +218,7 @@
     padding: 0 2px;
     justify-content: flex-start;
 }
+
 .gs-switch__knob { width: 10px; height: 10px; border-radius: 5px; background-color: var(--gs-text-2); }
 .gs-switch--on { background-color: var(--gs-accent); justify-content: flex-end; }
 .gs-switch--on .gs-switch__knob { background-color: #FFFFFF; }
-.gs-grouped__ghost {
-    padding: 5px 11px;
-    border-radius: 14px;
-    background-color: var(--gs-accent);
-    color: #FFFFFF;
-    -unity-font-style: bold;
-    opacity: 0.92;
-}
-.gs-grouped__marker { background-color: var(--gs-accent); border-radius: 1px; }
-
-/* ── 입력 칸(GsField): 둥근 상자 안 위쪽 작은 이름표, 아래 값 ─────────
-   비어 있음: 이름표가 값 자리에 크게 · 편집 중: 포인트 컬러 밑줄 · 오류: 빨간 이름표·밑줄 + 아래 문구 · 비활성: 어둡고 옅게 */
-.gs-field { margin-bottom: 10px; }
-.gs-field__box {
-    background-color: var(--gs-surface-2);
-    border-radius: 12px;
-    border-bottom-width: 2px;
-    border-color: rgba(0, 0, 0, 0);
-    padding: 8px 14px 8px 14px;
-    min-height: 54px;
-    justify-content: center;
-    cursor: link;
-    /* 밑줄(border-color)은 전환 없이 바로 켜지고 꺼진다: 에디터 창은 쉬는 동안 다시 그리지 않아 전환 중간 색이 남을 수 있다. */
-    transition-property: background-color;
-    transition-duration: 0.12s;
-}
-.gs-field__box:hover { background-color: #232429; }
-.gs-root .gs-field__label { font-size: 10px; color: var(--gs-text-3); margin-bottom: 2px; }
-.gs-field__body { flex-shrink: 1; min-width: 0; }
-.gs-field__line { flex-direction: row; align-items: center; min-width: 0; }
-.gs-root .gs-field__value { font-size: 13px; color: var(--gs-text); white-space: normal; }
-.gs-root .gs-field__message { font-size: 10px; color: var(--gs-text-3); margin: 4px 0 0 14px; white-space: normal; }
-
-.gs-field--empty .gs-field__body { display: none; }
-.gs-root .gs-field--empty .gs-field__label { font-size: 13px; margin-bottom: 0; }
-
-.gs-field--active .gs-field__box { border-color: var(--gs-accent); }
-
-.gs-field--error .gs-field__box { border-color: var(--gs-danger); }
-.gs-root .gs-field--error .gs-field__label { color: var(--gs-danger); }
-.gs-root .gs-field--error .gs-field__message { color: var(--gs-danger); }
-
-.gs-field--disabled .gs-field__box { background-color: var(--gs-surface); cursor: arrow; }
-.gs-field--disabled .gs-field__box:hover { background-color: var(--gs-surface); }
-.gs-root .gs-field--disabled .gs-field__label,
-.gs-root .gs-field--disabled .gs-field__value,
-.gs-root .gs-field--disabled .gs-inline__value { color: var(--gs-text-3); }
-
-/* 칸 안의 값 칸·입력 필드는 상자와 한 몸(자체 배경·여백 없음) */
-.gs-field .gs-inline,
-.gs-detail .gs-field .gs-inline { margin: 0; padding: 0; min-height: 20px; border-radius: 0; background-color: rgba(0, 0, 0, 0); }
-.gs-field .gs-inline--editable:hover,
-.gs-field .gs-inline--editing { background-color: rgba(0, 0, 0, 0); }
-.gs-root .gs-field .gs-inline__value { font-size: 13px; white-space: normal; }
-.gs-field .gs-inline__scroll { flex-grow: 1; }
-.gs-field .unity-base-field,
-.gs-field__input { margin: 0; flex-grow: 1; }
-.gs-field .unity-base-text-field__input {
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-    color: var(--gs-text);
-    padding: 0;
-    font-size: 13px;
-}
-.gs-field .unity-base-field__label { display: none; }
-.gs-detail__section--changed .gs-field__label { color: var(--gs-accent); }
-
-/* 좁고 긴 상세 패널 */
-.gs-detail__media { width: 72px; height: 72px; margin-right: 16px; border-radius: 12px; }
-.gs-root .gs-detail__initial { font-size: 28px; }
-.gs-detail__top { padding: 18px 16px 16px 18px; }
-.gs-detail__footer { flex-wrap: wrap; padding: 8px 16px 8px 18px; }
-.gs-detail__section { margin-bottom: 4px; }
-
-/* 상세 패널 제목(ID): 마우스를 올리면 상자, 누르면 입력 칸 */
-.gs-detail__title-edit {
-    padding: 2px 8px;
-    margin-left: -8px;
-    border-radius: 8px;
-    border-width: 1px;
-    border-color: rgba(0, 0, 0, 0);
-    cursor: text;
-}
-.gs-detail__title-edit:hover { background-color: var(--gs-surface-2); border-color: var(--gs-border-strong); }
-.gs-detail__title-edit--editing,
-.gs-detail__title-edit--editing:hover { background-color: var(--gs-surface-2); border-color: var(--gs-accent); }
-.gs-detail__title-edit--error,
-.gs-detail__title-edit--error:hover { border-color: var(--gs-danger); }
-.gs-detail__title-input { margin: 0; }
-.gs-detail__title-input .unity-base-text-field__input {
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-    padding: 0;
-    color: var(--gs-text);
-    font-size: 22px;
-    -unity-font-style: bold;
-}
-.gs-root .gs-detail__title-error { font-size: 11px; color: var(--gs-danger); margin-top: 4px; white-space: normal; }
-
-/* 오른쪽 위: 닫기 */
-.gs-detail__corner { flex-direction: row; align-items: center; align-self: flex-start; flex-shrink: 0; margin-left: 8px; }
-
-/* 입력 칸은 배치 편집 바로 아래부터 위에서 차례로(가운데 정렬 없음) */
-.gs-detail__body .unity-scroll-view__content-container { align-items: stretch; justify-content: flex-start; }
-.gs-view__grid { align-items: stretch; justify-content: flex-start; }
-.gs-view__data { align-items: stretch; }
-.gs-field__box { justify-content: flex-start; min-height: 0; padding: 9px 14px 10px 14px; }
-.gs-root .gs-field--empty .gs-field__label { margin: 6px 0 6px 0; }
-.gs-detail__section-head { flex-direction: row; align-items: center; margin-bottom: 6px; }
-.gs-detail__section-head .gs-detail__label { margin-bottom: 0; font-size: 11px; color: var(--gs-text-2); letter-spacing: 0; }
-.gs-root .gs-detail__type { font-size: 10px; color: var(--gs-text-3); margin-left: 8px; }
-
-/* 색 칸: 왼쪽 둥근 정사각형 미리보기 + 16진수 */
-.gs-inline__swatch {
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
-    margin-right: 8px;
-    border-radius: 5px;
-    border-width: 1px;
-    border-color: var(--gs-border-strong);
-}
-/* 칸 전체를 덮는 투명한 색 선택기(누르면 색 선택 창이 바로 열린다) */
-.gs-inline__color-picker { position: absolute; left: 0; top: 0; right: 0; bottom: 0; margin: 0; opacity: 0.001; }
-.gs-inline__color-picker .unity-base-field__input,
-.gs-inline__color-picker .unity-color-field__color { position: absolute; left: 0; top: 0; right: 0; bottom: 0; margin: 0; height: auto; }
-.gs-field .gs-detail__picker { position: absolute; left: 0; top: 0; right: 0; bottom: 0; margin: 0; opacity: 0.001; }
-
-/* 편집을 시작해도 칸 높이·글자 크기가 바뀌지 않게: 값 글자와 입력 필드를 같은 크기로 맞춘다 */
-.gs-root .gs-field .gs-inline__value,
-.gs-root .gs-field .gs-field__value { font-size: 13px; min-height: 18px; -unity-text-align: upper-left; margin: 0; padding: 0; }
-.gs-field TextField,
-.gs-field LongField,
-.gs-field IntegerField,
-.gs-field FloatField,
-.gs-field DoubleField,
-.gs-field .gs-field__input,
-.gs-field .unity-base-field { margin: 0; padding: 0; min-height: 18px; flex-grow: 1; }
-.gs-field .unity-base-text-field__input,
-.gs-field .unity-base-field__input {
-    margin: 0;
-    padding: 0;
-    border-width: 0;
-    min-height: 18px;
-    font-size: 13px;
-    -unity-font-style: normal;
-    -unity-text-align: upper-left;
-    background-color: rgba(0, 0, 0, 0);
-    color: var(--gs-text);
-}
-.gs-field .unity-text-element { margin: 0; padding: 0; font-size: 13px; }
-.gs-field .gs-inline { min-height: 18px; }
-.gs-field .gs-inline__scroll { min-height: 18px; }
-
-/* ── 상세 창: 크롬식 탭 바 + 본문 ─────────────────────────── */
-.gs-tabs { flex-grow: 1; }
-.gs-tabs__bar {
-    flex-direction: row;
-    flex-shrink: 0;
-    align-items: flex-end;
-    padding: 8px 8px 0 8px;
-    background-color: var(--gs-bg);
-    border-bottom-width: 1px;
-    border-color: var(--gs-border);
-    overflow: hidden;
-}
-.gs-tabs__tab {
-    flex-direction: row;
-    align-items: center;
-    flex-shrink: 1;
-    min-width: 60px;
-    max-width: 200px;
-    height: 32px;
-    padding: 0 4px 0 12px;
-    margin-right: 2px;
-    border-top-left-radius: 10px;
-    border-top-right-radius: 10px;
-    background-color: rgba(0, 0, 0, 0);
-    cursor: link;
-}
-.gs-tabs__tab:hover { background-color: var(--gs-hover); }
-.gs-tabs__tab--active,
-.gs-tabs__tab--active:hover { background-color: var(--gs-surface); }
-.gs-root .gs-tabs__title { font-size: 12px; color: var(--gs-text-2); flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
-.gs-root .gs-tabs__tab--active .gs-tabs__title { color: var(--gs-text); -unity-font-style: bold; }
-.gs-root .gs-tabs__depth { font-size: 11px; color: var(--gs-accent); margin-right: 4px; }
-.gs-tabs__close { padding: 2px 6px; margin-left: 2px; }
-.gs-tabs__body { flex-grow: 1; min-height: 0; background-color: var(--gs-surface); }
-.gs-tabs__nested { flex-grow: 1; min-height: 0; padding: 16px; }
-.gs-tabs__nested-head { align-items: center; margin-bottom: 12px; }
-
-/* 창에 붙은 상세 패널: 테두리·둥근 모서리 없이 창을 채운다 */
-.gs-detail--docked { flex-grow: 1; border-width: 0; border-radius: 0; }
-
-/* ── DB › 밸런싱 값 탭(BalancePage): 접고 펼치는 줄 · 마우스를 올리면 입력 칸 ─────── */
-.gs-bal-list { padding: 2px 0 12px 0; }
-.gs-root .gs-bal-section { margin: 12px 0 4px 10px; font-size: 11px; color: var(--gs-text-3); -unity-font-style: bold; }
-.gs-bal-row {
-    flex-direction: row;
-    align-items: center;
-    min-height: 34px;
-    padding: 5px 10px;
-    margin-bottom: 2px;
-    border-radius: 8px;
-}
-.gs-bal-row:hover { background-color: var(--gs-hover); }
-.gs-bal-row--child { min-height: 32px; }
-.gs-bal-name { flex-direction: row; align-items: center; flex-grow: 1; flex-shrink: 1; min-width: 0; cursor: link; }
-.gs-root .gs-bal-arrow { width: 16px; font-size: 10px; color: var(--gs-text-3); }
-.gs-root .gs-bal-label { font-size: 13px; flex-shrink: 1; }
-.gs-root .gs-bal-label--error { color: var(--gs-danger); }
-.gs-root .gs-bal-id { margin-left: 8px; font-size: 11px; color: var(--gs-text-3); flex-shrink: 1; }
-.gs-root .gs-bal-value { min-width: 96px; margin: 0 8px; -unity-text-align: middle-right; color: var(--gs-text-2); }
-.gs-bal-row .gs-badge { margin-left: 8px; }
-.gs-bal-input {
-    display: none;
-    flex-direction: row;
-    align-items: center;
-    width: 220px;
-    min-height: 24px;
-    margin: 0 8px;
-    padding: 0 8px;
-    border-radius: 6px;
-    background-color: var(--gs-surface-2);
-    border-width: 1px;
-    border-color: var(--gs-border-strong);
-}
-.gs-bal-row:hover > .gs-bal-input,
-.gs-bal-row--editing > .gs-bal-input { display: flex; }
-.gs-bal-row:hover > .gs-bal-value,
-.gs-bal-row--editing > .gs-bal-value { display: none; }
-.gs-bal-input .unity-base-field { margin: 0; flex-grow: 1; }
-.gs-bal-input .unity-base-field__label { display: none; }
-.gs-bal-input .unity-base-text-field__input {
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-    padding: 0;
-    color: var(--gs-text);
-    font-size: 12px;
-}
-.gs-root .gs-bal-hint {
-    position: absolute;
-    right: 8px;
-    top: 0;
-    bottom: 0;
-    -unity-text-align: middle-right;
-    font-size: 10px;
-    color: var(--gs-text-3);
-}
-.gs-bal-edit-btn { opacity: 0.4; }
-.gs-bal-row:hover > .gs-bal-edit-btn { opacity: 1; }
-.gs-bal-children {
-    margin: 0 0 4px 24px;
-    padding-left: 6px;
-    border-left-width: 1px;
-    border-color: var(--gs-border);
-}
-.gs-root .gs-bal-subhead { margin: 6px 0 2px 10px; font-size: 11px; color: var(--gs-text-2); -unity-font-style: bold; }
-.gs-bal-edit {
-    margin: 0 10px 8px 34px;
-    padding: 8px 12px;
-    border-radius: 8px;
-    background-color: var(--gs-surface-2);
-}
-.gs-bal-edit-line { flex-direction: row; align-items: center; min-height: 28px; }
-.gs-root .gs-bal-edit-name { width: 96px; color: var(--gs-text-2); }
-.gs-bal-edit-input { flex-grow: 1; margin: 0; }
-.gs-bal-edit-input .unity-base-field__label { display: none; }
-
-/* 검증 알림(사이드바 아래): 오류·경고가 있으면 눌러서 목록을 본다 */
-.gs-notice--link { cursor: link; }
-.gs-notice--link:hover { opacity: 0.85; }

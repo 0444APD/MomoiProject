@@ -30,7 +30,7 @@
 | 주기를 멈추기·앞당기기·처음부터 다시 세기 | 조각의 필드 + 틱 행동·이벤트(`rules` 한 줄이 받아 필드를 바꾼다) |
 | 항목에 칸(가격·등급·마나 비용)을 더한다 | 프로젝트 `PassiveData`(템플릿 사본)에 더한다 — 프로젝트 변경이라 묻지 않고 보고. 엔진은 `ToDefinition()`이 넘기는 칸만 보므로 규칙이 `Game.Entry<PassiveData>(id)`로 직접 읽는다. 조각마다 다른 고정 값(카드 가격)은 DB › 인스턴스 원본 + `matchVia`. 이름·설명은 텍스트 `<ID>.name`·`<ID>.desc` |
 
-**선택 요소** — `PassiveData`(DB 종류)는 GBible에 없다. AI가 단계 1에서 템플릿 `Documentation~/AI/Templates/Elements/PassiveData.cs.txt`를 `Assets/MomoiProject/Code/Rules/Elements/PassiveData.cs`로 들인다. 엔진은 규격 `IPassiveData.ToDefinition()`만 본다. 들이지 않은 프로젝트에는 탭·기본 Block이 보이지 않는다. 이 문서의 칸 설명은 템플릿 그대로일 때다.
+**선택 요소** — `PassiveData`(DB 종류)는 프로젝트가 템플릿 `PassiveData.cs.txt`에서 들인다. 들이는 법은 `Modules/Stats-Abilities.md` 3절. 이 문서의 칸 설명은 템플릿 그대로일 때다.
 
 ## 2. 패시브 효과 — 동작 규칙
 
@@ -59,7 +59,7 @@
 
 - [필수] 판 값을 바꾸는 패시브 효과는 이벤트 받기·행동 직전 이벤트로 발동시킨다. 그렇게 발동한 결과는 그 행동 안에서 돈다. 조건 충족만의 발동은 값이 바뀐 행동이 끝난 뒤의 평가에서 돈다(행동 밖). 주기는 따로 행동 하나로 돈다.
 - **컨텍스트**: `User` = 가진 쪽(놓인 것마다면 그 요소), `Picked` = 가진 쪽 하나, `Owner` = 패시브 효과 ID, `Event`, `IsIntercept`, `Power` = 효과 배율. 결과 `대상에게 효과`의 대상을 비우거나 `사용자 자신`이면 가진 쪽이다. 가진 쪽이 `run`처럼 싸우는 개체가 아니면 대상 Block(`주인공` 등)으로 고른다.
-- **효과 배율**: 발동마다(가진 쪽마다) 행동 직전 이벤트 `효과 배율`(`PowerIntent { ownerId, userId, multiplier = 1 }`)을 거쳐 `Power`에 둔다(곱하는 Block은 `Modules/Triggers-Outcomes.md` 7-4). `효과 배율`을 받는 패시브 효과 자신의 결과는 배율을 거치지 않는다(끝없이 돌지 않게). `[BindTo]` 코드가 수치를 직접 바꾸면 `c.Power`를 직접 곱한다.
+- **효과 배율**: 발동마다(가진 쪽마다) 행동 직전 이벤트 `효과 배율`(`PowerIntent { ownerId, userId, multiplier = 1 }`)을 거쳐 `Power`에 둔다(곱하는 Block은 `Modules/Stats-Abilities.md` 5-6). `효과 배율`을 받는 패시브 효과 자신의 결과는 배율을 거치지 않는다(끝없이 돌지 않게). `[BindTo]` 코드가 수치를 직접 바꾸면 `c.Power`를 직접 곱한다.
 - **가진 쪽 필드**(`holderField`): 그 필드가 가진 쪽 id일 때만 발동한다. 가진 쪽에 `id`가 있어야 한다. **`run`처럼 id가 없는 가진 쪽이면 이 칸을 채운 패시브 효과는 발동하지 않는다.** 행동 직전 이벤트 조건(`targetId 일치 hero`)으로 거르거나 가진 목록을 id가 있는 객체 안에 둔다.
 - **침묵**: 가진 쪽에 `silencesPassives` 상태 효과가 걸리면 그 가진 쪽의 패시브 효과는 발동·보정이 없고 `Game.Owned`도 0이다. 침묵한 조각은 빌려 쓰기로도 못 빌린다. 액티브 효과까지 막으려면 행동 직전 이벤트 `사용` 막기를 함께 건다.
 - **스위치 패시브 효과**: 발동·결과·보정·주기가 다 없어도 된다. 가졌는지만 `Game.Owned(id) > 0`으로 메인 룰이 읽는다(Four Fingers). 검증 오류가 아니다.
@@ -74,6 +74,7 @@
 - **같은 목록(플레이어 데이터와 필드가 같음)을 보는 `perElement` 패시브 효과끼리는 목록 순서대로 섞여서 발동한다.** DB 순서가 아니다. "+4"가 왼쪽·"×2"가 오른쪽이면 (1 + 4) × 2 = 10, 바꾸면 1 × 2 + 4 = 6. 순서가 목록 순서와 다른 게임(열 우선)은 목록을 그 순서로 담는다.
 - 행동 직전 이벤트면 `order`가 먼저고, 같은 `order` 안에서 목록 순서다.
 - 같은 조각이 둘이면 각자 발동한다.
+- 경로가 여러 목록이면(`wands[].slots`) 첫 목록 전부 → 둘째 차례다.
 - 발동 도중 앞 칸의 결과가 뺀 요소는 돌지 않는다. 도중에 새로 놓인 요소는 이번 순간에 돌지 않는다.
 - `perElement`를 끈 패시브 효과는 섞이지 않고 가진 쪽마다 한 번, 등록 순서로 돈다.
 - 조건 충족만의 발동은 섞지 않는다. 순서가 중요하면 이벤트 받기·행동 직전 이벤트로.
@@ -101,7 +102,7 @@
 
 - 줄마다 `attribute` · `kind`(플랫·퍼센트·독립 곱) · `value` · `perLevel` · `byLevel` · `target` · `receiverWhen`.
 - 그 레벨의 값: `byLevel`이 있으면 레벨 번째 값(1레벨부터, 넘치면 마지막 값, `value`·`perLevel`은 안 봄). 없으면 `value`, `perLevel`을 켜면 값 × 레벨.
-- **저장하지 않는다.** `Game.Attribute`·`Game.Modifiers`로 읽을 때마다 가진 목록을 보고 계산한다. 잃으면 저절로 빠지고 Undo와 따로 놀지 않는다. 그래서 `Game.RemoveModifiers`로 떼지지 않고 `$modifiers`에도 없다. 침묵·레벨 0인 가진 쪽은 보태지 않는다.
+- **저장하지 않는다.** `Game.Attribute`·`Game.Modifiers`로 읽을 때마다 가진 목록을 보고 계산한다. 잃으면 저절로 빠지고 Undo와 따로 놀지 않는다. 그래서 `Game.RemoveModifiers` · `session.Attributes.Remove`로 떼지지 않고 `$modifiers`에도 없다. 빼려면 가진 목록에서 ID를 뺀다. 침묵·레벨 0인 가진 쪽은 보태지 않는다.
 - 계산은 저장된 Modifier와 같다(같은 칸끼리 더하고 칸끼리 곱한다). `Game.Modifiers(대상, 스탯)`에 `source` = 패시브 효과 ID, `id` = `"passive:ID"`로 보인다.
 - **받는 쪽**: 비우면 가진 쪽(놓인 것마다면 그 요소). `modifierTarget`에 객체 경로(`hero`)를 적으면 그 객체, `party[]`면 그 모두. 줄의 `target`은 그 줄만. 받는 쪽은 `id`가 있어야 한다 — **가진 목록이 `run › relics`면 `run`에 id가 없으니 `modifierTarget`에 `hero`를 적는다.** 경로에 거르기를 쓰면 그 원본의 조각만(`buildings[template=lens]`).
 - **`receiverWhen`**(줄마다): 받는 대상 하나하나를 사용자로 조건을 본다. 참인 대상만 받는다("불 속성 동료만 공격 +2"). `modifierWhen`은 가진 쪽을, `receiverWhen`은 받는 쪽을 본다.
@@ -124,19 +125,19 @@
 - 고른 조각의 패시브 효과는 `matchField`·`matchVia`로 찾는다(여럿이면 모두). 빌려 쓰는 조각 자신, 꺼진 조각(빈 칸·침묵·레벨 0 이하), 글자 목록·딕셔너리로 가진 것은 못 빌린다. 직접 발동하지 않는 조각은 빌려도 발동하지 않는다.
 - 빌린 패시브 효과의 발동(본 발동과 `rules` 줄마다)을 **원본 조각을 가진 쪽으로** 지금 순간에 검사한다. 그래서 빌리는 쪽의 발동과 원본의 발동이 모두 그 순간에 참이어야 한다(조건 충족만으로 발동한 결과에서는 이벤트 받기 패시브 효과를 못 빌린다). 여러 순간을 따라 하려면 빌리는 쪽의 발동을 `OR`로 묶는다.
 - **가진 쪽 필드는 빌리는 쪽 기준이다.** 빌린 패시브 효과의 `holderField`는 빌리는 조각의 `id`와 비교한다. 빌린 결과 안에서 또 빌리면 처음 빌린 조각(그 차례의 조각)과 비교한다.
-- 결과의 `User` = **원본 조각**(`{level}`·원본 필드를 읽는다), `Owner` = 빌린 패시브 효과 ID, `c.IsBorrowed`가 참이다.
+- 결과의 `User` = **원본 조각**(`{level}`·원본 필드를 읽고, 자리 Block도 원본의 자리로 센다), `Owner` = 빌린 패시브 효과 ID, `c.IsBorrowed`가 참이다.
 - 효과 `필드 바꾸기`는 빌려 쓰는 중에 **원본 자신의 필드는 바꾸지 않는다**(쌓이는 값은 원본이 직접 발동할 때만). 다른 대상의 필드는 바꾼다. `[BindTo]` 코드가 원본의 쌓이는 값을 바꾸면 `if (c.IsBorrowed) …`로 직접 거른다.
 - 서로 빌리는 고리는 끊는다(빌려 쓰는 중인 같은 패시브 효과·같은 원본은 다시 안 빌린다).
 - 빌리는 것은 결과뿐이다. 원본의 `modifiers`는 빌리지 않는다.
 
 ## 3. 패시브 효과 — 에디터에서
 
-`MomoiProject → DB` → 사이드바 **DB** 그룹 **패시브 효과** 탭. 로직 종류라 항목·Block 조립은 AI가 DB 반영 스크립트로 한다(`EditorDatabase.Staging.Add(typeof(PassiveData), "thornArmor")`, 접두어 `passive`). 적용되면 `GameIds.Passive.ThornArmor`가 생긴다(다시 컴파일 뒤). 개발자는 문장 안의 값을 바꾼다.
+항목 · Block 조립은 AI가 DB 반영 스크립트로 한다(`EditorDatabase.Staging.Add(typeof(PassiveData), "thornArmor")`, 접두어 `passive`). 적용되면 `GameIds.Passive.ThornArmor`가 생긴다(다시 컴파일 뒤). 개발자는 통합 모니터 › DB에서 값을 바꾼다.
 
 | 칸 | 툴팁 | 값 |
 |---|---|---|
 | `ownerKey` · `ownerPath` | 가진 목록(플레이어 데이터) · 필드 | 기본 `run` · `relics`. 비우면 값 전체. 앞마디 `[]`면 가진 쪽 여럿 |
-| `matchField` · `matchVia` | 일치 필드 · 원본에서 읽기 | 요소의 필드 이름(`joker`, `traits`) · 원본 클래스의 필드(`passives`, 보통 비움) |
+| `matchField` · `matchVia` | 일치 필드 · 원본에서 읽기 | 요소의 필드 이름(`joker`, `traits`) · 원본 클래스의 필드(`passives`). 요소의 ID가 곧 패시브 효과 ID면 비운다 |
 | `perElement` · `levelField` | 놓인 것마다 · 레벨 필드 | 끔(기본) · 요소의 숫자 필드(`level`) |
 | `trigger` · `holderField` | 발동 · 가진 쪽 필드 | 이벤트 받기 · 조건 충족 · 행동 직전 이벤트. 보정·주기만 쓰면 비운다 |
 | `outcomes` | 결과 | 결과 종류 전부(행동 직전 이벤트 고치기·빌려 쓰기 포함). 주기도 이 칸 |
@@ -147,9 +148,9 @@
 | `stacking` | 여럿일 때 | 기본 `레벨을 더해 한 번` |
 | `icon` | 아이콘 | 규칙은 안 본다. 화면 코드가 그린다 |
 
-- 결과를 코드로 쓰려면 그 ID에 `[BindTo]`(`outcomes`가 잠긴다). 템플릿 `ToDefinition()`이 연결을 확인하므로 `BoundOutcomes` 확인을 따로 쓰지 않는다.
+- 결과를 코드로 쓰려면 그 ID에 `[BindTo]`(코드가 `outcomes`를 대신한다). 템플릿 `ToDefinition()`이 연결을 확인하므로 `BoundOutcomes` 확인을 따로 쓰지 않는다.
 - 검증 오류: "가진 목록의 플레이어 데이터를 고르세요." / "발동 더 N번째 줄에 트리거가 없습니다." / "주기(초)는 0 이상이어야 합니다(…)." / "가진 동안 스탯 보정 N번째 줄의 스탯(숫자 필드 이름)이 비어 있습니다." / "빌려 쓰기: 빌릴 조각을 고르는 대상 Block을 넣으세요(…)." 경고: "결과가 없습니다." / "발동(트리거)도 주기도 없어 결과가 돌지 않습니다. 가진 동안 스탯 보정만 쓰려면 결과를 비우세요." / "레벨별 주기(초)가 모두 0이라 …".
-- 모니터: 결과는 "결과: …"(출처 `Passive`), 주기는 행동 "패시브 효과 주기". **데이터** 탭에서 가진 목록에 ID를 넣고 빼며 시험한다. 보정은 `Game.Attribute`·`Game.Modifiers`로 확인한다.
+- 통합 모니터: 결과는 "결과: …"(출처 `Passive`), 주기는 행동 "패시브 효과 주기". 지금의 모든 값에서 가진 목록에 ID를 넣고 빼며 시험한다. 보정은 `Game.Attribute`·`Game.Modifiers`로 확인한다.
 
 ## 4. 패시브 효과 — 코드로
 
@@ -188,13 +189,13 @@ bool four  = Game.Owned(GameIds.Passive.FourFingers) > 0;       // 스위치
 | 가시 갑옷: 주인공이 받는 피해 −5 | `run › relics`, 행동 직전 이벤트 `피해` 받기 + 조건 `targetId 일치 hero`, 고치기 `amount` 더하기 -5 | "주인공이 맞을 때만"은 가진 쪽 필드가 아니라 조건으로(`run`은 id 없음). 레벨만큼이면 가진 목록을 딕셔너리(`run › perks`)로 두고 `-{level}`·`-{level:2/4/7}` |
 | 동료 특성 '중갑' −2 | `run › party[].traits`, `피해` 받기, `holderField` `targetId`, `amount` 더하기 -2 | 동료마다 따로 검사, 맞은 쪽만 발동 |
 | 처치마다 체력 + 레벨 | `run › perks`(딕셔너리), `적 처치` 받기, 결과 `[BindTo]`(아래) | 레벨업은 `가중치 표에서 고르기`(`key` `run`, `path` `perks`) — 고른 키 +1 |
-| 조커 +4 배수 · ×2 배수 | `run › jokers`, `matchField` `joker`, `perElement` 켬, 행동 직전 이벤트 `점수` 받기, `mult` 더하기 4 / 곱하기 2 | 칸 순서로 섞인다(2-3). `order`는 같게 |
+| 조커 +4 배수 · ×2 배수 | `run › jokers`, `matchField` `joker`, `perElement` 켬, 행동 직전 이벤트 `점수` 받기, `mult` 더하기 4 / 곱하기 2 | 칸 순서로 섞인다(2-3). `order`는 같게. 단계마다 이벤트를 쏘고 판 데이터의 배수를 바꾸는 길(`Modules/Grid-Placement.md` '조커 칸')도 된다 — 한 게임의 조커는 모두 한 길로 만든다 |
 | 힘의 부적 +2/3/4/6 | `run › relics`(딕셔너리), 트리거 비움, `modifiers` `attack` 플랫 `byLevel` 2·3·4·6, `modifierTarget` `hero` | 레벨 7이면 6(넘치면 마지막). 같은 양이면 `value` 2 + `perLevel` |
 | Blueprint · Brainstorm | 조커 형식, 트리거 = 따라 할 조커와 같은 순간, 결과 `빌려 쓰기` → `자리로 고르기`(`origin` 사용자, `list` `run › jokers`, `direction` `오른쪽` / `목록 맨 처음`) | `plusMult·blueprint·timesMult` = 20. 맨 왼쪽 Brainstorm은 자기라 안 빌린다 |
 | Green Joker | 조커 형식. 본 발동 `점수` → `mult` 더하기 `{user:mult}`. `rules` `손 냄` → 사용자 `필드 바꾸기` `mult` +1, `버림` → -1(`clampZero`) | Blueprint가 빌리면 점수 때 원본 배수를 한 번 더, 쌓기는 원본만 |
 | Loyalty Card | 본 발동 `손 냄` → `counter` +1. `rules` `점수` AND `사용자 필드 검사`(`counter` 이상 6) → `mult` 곱하기 4 + `counter` 값으로 바꾸기 0 | 판·웨이브마다 N번도 같은 모양(`uses` 미만 10 + 시작 때 0으로) |
-| Fury | `run › board`, `matchField` `traits`, `perElement`, `modifiers` `attack` 플랫 3, `modifierWhen` `자리 검사`(`같은 줄에 혼자`) | 옮기면 다음에 읽을 때 붙고 빠진다 |
-| 같은 아티팩트 둘 | `run › bag`, `matchField` `artifact`, `perElement`, `levelField` `level`, `byLevel` 3·6·10, `modifierTarget` `hero`, `stacking` `가진 쪽마다 값을 더함` | 2-6 표 |
+| Fury | `run › board`, `matchField` `traits`, `perElement`, `modifiers` `attack` 플랫 3, `modifierWhen` `자리 검사`(열 우선 보드면 `같은 열에 혼자`, 레인을 줄로 담았으면 `같은 줄에 혼자`) | 옮기면 다음에 읽을 때 붙고 빠진다 |
+| 같은 아티팩트 둘 | `run › bag`, `matchField` `artifact`, `perElement`(원본이 DB › 인스턴스면 `matchVia`도 — `Modules/Gimmicks.md` 1절), `levelField` `level`, `byLevel` 3·6·10, `modifierTarget` `hero`, `stacking` `가진 쪽마다 값을 더함` | 2-6 표 |
 | 동전 주머니: 5초마다 골드 +1(레벨 2면 3초) | `run › relics`(딕셔너리), 트리거 비움, `pulseByLevel` 5·3, 결과 `플레이어 데이터에 주기 · run › gold` 1 | 게임 시각 5·10·15초 …에 낸다 |
 | 원본에서 읽기(Foxee) | 인스턴스 `foxee`(`Card.passives` = `wild`, `teeth`). 패시브 효과 `run › board`, `matchField` `card`, `matchVia` `passives`, `perElement` | 놓을 때 `new Unit { id = Game.NewId("unit"), card = "foxee" }`만. 원본을 고치면 놓인 조각도 따른다 |
 
@@ -213,7 +214,7 @@ static void Bloodlust(EnemyKilled e, TriggerContext c)
 ### 6-1. 에디터에서
 
 - `[Database]`의 이름으로 탭이 생긴다(예: **진행** 그룹 **퀘스트**).
-- 로직 종류라(구조 잠금) 항목 추가·삭제·ID 바꾸기와 Block 조립은 AI가 DB 반영 스크립트로 한다(`EditorDatabase.Staging.Add(typeof(QuestData), "quest.slimes")`). 개발자는 문장 안의 값을 바꾼다. 개발자가 항목을 늘리고 줄이는 종류(레벨 배치)만 `[Database(…, DeveloperAuthored = true)]`.
+- 항목 추가·삭제·ID 바꾸기와 Block 조립은 AI가 DB 반영 스크립트로 한다(`EditorDatabase.Staging.Add(typeof(QuestData), "quest.slimes")`). 개발자는 통합 모니터 › DB에서 값을 바꾼다.
 - DB ID는 모든 종류에서 하나뿐이다(퀘스트 ID가 도전과제 ID와 겹칠 수 없다).
 - Trigger·결과 칸은 기본 기능과 같은 편집기·검증으로 그려진다. 목록에는 잠금에 있는 종류만 나온다.
 
@@ -240,7 +241,7 @@ public class QuestData : GameData
 }
 ```
 
-- `[Database]`: 첫 값 = 탭 이름, `Group`(비우면 `데이터`. 기본 종류는 `요소`·`DB`·`개발`), `Order`, `IdPrefix`, 그 밖 `DeveloperAuthored`·`Single`·`HideWhenEmpty`·`Hidden`·`Page`(`Modules/DB-Editor.md`).
+- `[Database]`: 첫 값 = 부르는 이름, 그 밖 `Group` · `Order` · `IdPrefix` · `Single` · `Hidden`(`Modules/DB-Editor.md` 7절).
 - `GameData`가 `Id`와 `ValidateData`를 준다. 표시 이름 필드는 두지 않는다(ID가 이름, 글은 텍스트 표).
 - `Trigger` 칸에는 `[SerializeReference]`가 꼭 있어야 한다(추상 형식). `[TriggerSlot]`은 등록해서 감시하는 기능이면 `Event`·`Condition`만 허락한다(`Use`는 `Game.Use`의 사용 조건에서만 참이라 감시로는 발동하지 않는다).
 - `[TriggerSlot]`·`[OutcomeSlot]`의 종류·`Fixed`, 규칙 여러 줄(`List<TriggerRule>`)은 `Modules/Triggers-Outcomes.md` 6-5. `Record`를 허락하면 로그 칸이 비었을 때 아무것도 기록하지 않고 경고만 남으니 `ValidateData`로 검사한다.
@@ -266,6 +267,7 @@ public class QuestData : GameData
 - **`[BindTo]`는 직접 확인한다**: `IEnumerable<Outcome> outcomes = BoundOutcomes.Has(id) ? BoundOutcomes.Create(id) : quest.outcomes;`. 스스로 확인하는 것은 기본 기능과 템플릿 선택 요소(`ToDefinition`·`ToUsable`)뿐이다. 빠뜨리면 에디터에는 잠겨 보이는데 숨은 예전 결과가 돈다.
 - **완료는 기능이 플레이어 데이터에 저장한다**(메타 구역이면 프로필). 시작할 때 이미 완료한 것은 등록하지 않는다. 저장하지 않으면 `repeat: false`는 세션 안에서만 한 번이라 다음 실행에서 또 발동한다.
 - `using (session.Data.Permanent()) { … }` 안의 변경은 Undo 이력에 들어가지 않는다("완료와 보상은 Undo로 취소되지 않는다", 도전과제 방식). `repeat: false` 감시는 발동하면 끝나므로 완료를 Undo로 되돌리게 두면 다시 완료할 길이 없다.
+- 멀티에서는 완료 · 횟수를 메타 구역이 아니라 '플레이어마다' + '방이 끝나도 서버에 남김' 값에 둔다(메타 구역은 서버 전체가 함께 쓴다 — `Modules/Multiplayer.md` 4절). 감시는 `repeat: true`로 걸고 사람마다 이미 완료했는지 본다(`repeat: false`면 한 사람이 완료할 때 끝난다).
 - 행동이 실패하거나 미리보기면 `Permanent()` 안의 변경도 취소되고 반복 아닌 감시도 되살아난다.
 
 ## 7. 예제 — 퀘스트 · 반복 미션 · 단계 퀘스트
@@ -335,7 +337,7 @@ session.Triggers.Register(id, mission.trigger, repeat: true, fire: moment =>
 ```
 
 - 화면의 "오늘 남은 횟수"도 같은 비교다(`log.day != Game.Day(4)`면 오늘 0번. 행동 밖의 `Game.Day`는 지금 시각).
-- `Permanent()` 없이 실행하면 횟수·보상이 이벤트를 쏜 행동의 Undo 단위가 된다.
+- 이 모양은 이벤트 받기 트리거에만 쓴다(이벤트를 쏜 행동 안에서 돌아 횟수·보상이 그 행동의 Undo 단위가 된다). 조건 충족 트리거는 행동 밖에서 발동하므로 `fire`에서 `Game.Do(행동)`으로 바꾼다.
 
 ### 7-3. 단계 퀘스트 · Unity 없이
 

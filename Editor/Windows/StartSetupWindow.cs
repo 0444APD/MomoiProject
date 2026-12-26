@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace GBible.EditorTools
 {
-    // 시작 설정 창: 새 프로젝트에서 처음 한 번 저절로 열린다(나중에는 메뉴로). 고르는 것은 Product Name·언어뿐이고,
+    // 시작 설정 창: 새 프로젝트에서 처음 한 번 저절로 열린다(닫았으면 상단의 MomoiProject 버튼이 다시 연다). 고르는 것은 Product Name·언어뿐이고,
     // 코드 구조(Assets/MomoiProject/Code/Rules·Client·Editor·Tests + asmdef)·시작 파일·DB 에셋은 '적용'이 자동으로 만든다.
     // 쓸 기능과 Undo 방식은 여기서 고르지 않는다 — AI가 단계 0(흡수)의 기획 질문으로 정해 단계 1에서 넣는다(개발자 2026-10-17).
     public sealed class StartSetupWindow : EditorWindow
@@ -14,7 +14,7 @@ namespace GBible.EditorTools
         StartSetup.Choices _choices;
         VisualElement _root;
 
-        [MenuItem(StartSetup.MenuPath, priority = 900)]
+        [EditorTask("시작 설정 창")]
         public static void Open()
         {
             var window = GsWindows.Get<StartSetupWindow>();
@@ -96,7 +96,7 @@ namespace GBible.EditorTools
             Build();
             Section("적용함", null);
             Paragraph(done.Count == 0 ? "바꿀 것이 없었습니다." : string.Join("\n", done));
-            Paragraph("다음: 기획서·콘텐츠 목록 같은 자료를 Docs/Source에 넣고, 이 프로젝트 폴더에서 Claude Code를 열어 \"/think-momoi Docs/Source의 자료로 새 프로젝트를 시작해 줘\"라고 말한다. AI가 기획 명세서(Docs/PlanningSpec.md)를 채우고 질문한 뒤 시스템을 만든다. 순서는 GBible 패키지의 운영 가이드 Documentation~/Guide/01-Start.md.");
+            Paragraph("다음: 기획서·콘텐츠 목록 같은 자료를 Docs/Source에 넣고, 이 프로젝트 폴더에서 Claude Code를 열어 \"Docs/Source의 자료로 새 프로젝트를 시작해 줘\"라고 말한다. AI가 기획 명세서(Docs/PlanningSpec.md)를 채우고 질문한 뒤 시스템을 만든다.");
         }
 
         void Section(string title, string caption)

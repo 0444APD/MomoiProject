@@ -80,7 +80,6 @@ namespace GBible
 
     // 패시브 효과의 '가진 동안 스탯 보정' 한 줄.
     [Serializable]
-    [DataRow]   // 줄 추가 · 삭제는 개발자(값), 줄 안의 받는 쪽 조건 붙이기는 AI(구조)
     public sealed class PassiveModifier
     {
         [FieldLabel("스탯(숫자 필드 이름)")] public string attribute = "";

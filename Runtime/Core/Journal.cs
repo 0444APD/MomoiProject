@@ -30,9 +30,9 @@ namespace GBible
         public string Message;
         public object Old;
         public object New;
-        // 이 기록의 내용 객체(이벤트·행동, 바뀐 클래스 값의 사본). 모니터가 탐색기로 연다.
+        // 이 기록의 내용 객체(이벤트·행동, 바뀐 클래스 값의 사본). 통합 모니터의 기록에서 펼쳐 본다.
         public object Payload;
-        // 코드 형태의 메시지(모니터에서 Alt를 누르면 보인다). 없으면 Message만.
+        // 코드 형태의 메시지. 없으면 Message만.
         public string Code;
     }
 

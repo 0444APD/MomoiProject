@@ -12,7 +12,9 @@ namespace GBible.EditorTools
     //     UI/         화면 UXML·USS·Panel Settings·테마
     //     Generated/  생성 코드(형식이 asmdef 밖일 때의 GameIds)
     //     Scenes/     AI가 만드는 씬(테스트 씬 Test.unity)
-    //   Assets/Dev/           개발자가 노는 곳 — 바로 아래 폴더 = DB 'Dev' 탭. 게임 씬(Dev/Scenes)·에셋 가져오기·넣을 에셋 자리도 여기.
+    //   Assets/Dev/           밖에서 가져온 리소스와 게임 씬 — Art · Audio · Fonts · Models …. 정리는 AI가 한다(AI/Work/Guideline.md 3절).
+    //                         개발자가 직접 여는 것은 레벨을 배치하는 씬(Dev/Scenes)뿐이다.
+    //   Inbox/                밖에서 가져온 파일을 담는 폴더. Assets 밖이라 Unity가 읽지 않는다 — 쓸 곳을 들으면 AI가 Assets/Dev로 옮긴다.
     // 폴더·파일 이름은 영어(AI/Modules/Naming.md 3절).
 #if UNITY_6000_7_OR_NEWER
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -29,6 +31,7 @@ namespace GBible.EditorTools
         // 게임 씬(개발자가 레벨을 배치한다). Unity 기본 Assets/Scenes는 시작 설정·에디터를 열 때 여기로 옮긴다.
         public const string DevScenes = Dev + "/Scenes";
         public const string Dev = "Assets/Dev";
+        public const string Inbox = "Inbox";
 
         // 예전 자리(2026-10-06 전): 에디터를 열 때 새 자리로 옮긴다(EditorDatabase.Upkeep). 시스템이 만든 것만 — 표시 파일이 있을 때.
         // 데이터·생성 코드는 폴더 이름(MomoiProjectData·MomoiProjectGenerated)이 시스템만 쓰는 이름이라 폴더 자체가 표시다.
@@ -80,7 +83,7 @@ namespace GBible.EditorTools
                 if (string.IsNullOrEmpty(error))
                 {
                     Debug.Log($"[MomoiProject] 씬 폴더를 옮겼습니다: {legacy} → {DevScenes}");
-                    done?.Add($"{legacy} → {DevScenes}(게임 씬은 개발자 폴더에)");
+                    done?.Add($"{legacy} → {DevScenes}(게임 씬 폴더)");
                 }
                 else Debug.LogWarning($"[MomoiProject] {legacy}를 {DevScenes}(으)로 옮기지 못했습니다: {error}");
             }

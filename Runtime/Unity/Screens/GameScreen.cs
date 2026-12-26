@@ -14,7 +14,7 @@ namespace GBible
     //       protected override void OnOpen()
     //       {
     //           OnClick("end-turn", () => new EndTurn());                         // 버튼 → 행동(연출·선택 대기 중에는 무시, 플레이어용 실패는 알림)
-    //           OnClick("menu", () => GameScreens.Open(GameScreens.Pause));       // 버튼 → 화면 일
+    //           OnClick("menu", () => GameScreens.Open(GameIds.Screen.Pause));    // 버튼 → 화면 일
     //           _hand = List<string>("hand", cardItem, () => Game.Data().Run.battle.hand, (e, id) => e.Q<Label>("name").text = …);
     //       }
     //       protected override void Draw() => Q<Label>("floor").text = …;      // binding-path로 안 되는 것만
@@ -29,7 +29,7 @@ namespace GBible
         // GameScreens.Open(id, argument)로 넘긴 값.
         public object Argument { get; internal set; }
         public bool IsOpen { get; internal set; }
-        // DB › 화면 항목(기본 화면이면 null).
+        // DB › 화면 항목.
         public ScreenData Data { get; internal set; }
 
         protected GameApi Game => GBibleRuntime.Game;

@@ -13,7 +13,7 @@ namespace GBible.Data
         [InspectorName("알림(입력을 막지 않음)")] Toast,
     }
 
-    // 화면 뒤에 까는 것(AI/Modules/UI-Design.md — 뒷배경 3가지). 아래 입력을 막는 화면은 셋 모두 아래를 누를 수 없게 덮는다.
+    // 화면 뒤에 까는 것(AI/Modules/UI-Code.md 6절 — 뒷배경 3가지). 아래 입력을 막는 화면은 셋 모두 아래를 누를 수 없게 덮는다.
     public enum ScreenBackdrop
     {
         [InspectorName("일반 배경(뒤 장면이 그대로)")] Plain,
@@ -25,7 +25,6 @@ namespace GBible.Data
     // 코드는 [BindTo(GameIds.Screen.X)] class X : GameScreen. 값을 보이기만 하는 칸은 코드 없이 UXML의 binding-path로(ScreenBinding).
     // 여는 법: GameScreens.Open(GameIds.Screen.X) · 열 씬 · 게임이 켜지면 열기.
     [Database("화면", Group = "DB", Order = 48, IdPrefix = "screen")]
-    [CreateAssetMenu(menuName = "MomoiProject/화면", fileName = "NewScreen")]
     public sealed class ScreenData : GameData
     {
         [FieldLabel("UXML"), Tooltip("이 화면의 UXML(Assets/MomoiProject/UI/Screens/…)")] public VisualTreeAsset layout;

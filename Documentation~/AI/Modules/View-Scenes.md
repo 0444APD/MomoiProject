@@ -10,7 +10,7 @@ HUD · 메뉴 · 팝업(UI Toolkit 화면)은 `Modules/UI-Screens.md`, 그 디�
 - [필수] 완료 콜백 연출은 끝나는 길마다 `done()`을 부른다. 안 부르면 대기열이 제한 시간(기본 30초)까지 멈춘다.
 - 연출 안의 시간은 `GameView.DeltaTime` · `GameView.Wait(초)`로 잰다. `WaitForSeconds` · `Time.deltaTime`은 속도 · 건너뛰기를 따르지 않는다.
 - 구독 · `GameView.Redraw` · `ViewList`는 정리한다(화면 코드는 `Own(…)`, MonoBehaviour는 `OnDisable`/`OnDestroy`에서 `Dispose`). 등록은 씬보다 오래 살아 사라진 오브젝트를 계속 부른다.
-- HUD · 글 · 메뉴 · 떠오르는 숫자는 UI Toolkit, 씬에 놓이는 캐릭터 · 카드 · 상자는 월드 오브젝트(2D는 SpriteRenderer, 3D는 모델 프리팹 — 한 씬에 섞어도 된다)다(`Modules/UI-Design.md` 3-8). 다시 그리기 · 연출 대기열 · `Busy`는 두 쪽이 함께 쓴다. GBible의 기법 · 틀이 무엇(화면 UI · 2D · 3D)에 닿는지는 9절.
+- HUD · 글 · 메뉴 · 떠오르는 숫자는 UI Toolkit, 씬에 놓이는 캐릭터 · 카드 · 상자는 월드 오브젝트(2D는 SpriteRenderer, 3D는 모델 프리팹 — 한 씬에 섞어도 된다)다(`Modules/UI-Hud.md` 2절). 다시 그리기 · 연출 대기열 · `Busy`는 두 쪽이 함께 쓴다. GBible의 기법 · 틀이 무엇(화면 UI · 2D · 3D)에 닿는지는 9절.
 
 ## 2. 흐름과 시간
 
@@ -164,14 +164,14 @@ void OnDestroy() => _enemies?.Dispose();
 
 ### 4-4. 컴포넌트 '데이터 연결'(`DataBinding`) — 코드 없이 필드 하나
 
-씬에 놓인 오브젝트가 값 하나를 따를 때: Add Component → MomoiProject → 데이터 연결. HUD의 글 · 게이지는 이것이 아니라 화면의 `binding-path`다.
+씬에 놓인 오브젝트가 값 하나를 따를 때 붙인다. 붙이는 것도 AI가 한다: 프리팹 · 씬을 만드는 에디터 코드에서 `AddComponent<DataBinding>()` → 칸 채우기 → 받을 쪽은 `UnityEventTools.AddPersistentListener(binding.onBool, target.SetActive)`(씬에 놓는 법 `Modules/Testing-Assets.md` 7-4). HUD의 글 · 게이지는 이것이 아니라 화면의 `binding-path`다.
 
 | 칸 | 값 |
 |---|---|
 | `key` · `path` | 플레이어 데이터 ID · 필드 경로(비우면 값 전체). 예: `run` · `battle.energy` |
 | `format` | 글자 틀(기본 `"{value}"`). 텍스트 키를 적으면 그 키의 번역된 틀. 값 이름은 `value` 하나 |
 | `waitForPresentation` | 연출이 끝난 뒤 바꾼다(기본 켬) |
-| `onText`(`string`) · `onNumber`(`float`) · `onBool`(`bool`) | UnityEvent. 인스펙터 `+`로 **Dynamic** 속성(`GameObject.SetActive` 등)을 고른다(Static을 고르면 인스펙터에 적은 값이 들어간다) |
+| `onText`(`string`) · `onNumber`(`float`) · `onBool`(`bool`) | UnityEvent. 값을 그대로 넘기는 연결은 `AddPersistentListener`다(`AddBoolPersistentListener`처럼 형식이 붙은 것은 적어 둔 값만 넘긴다) |
 
 - `onNumber`: 참거짓은 1/0, 숫자 글자는 그 숫자, 못 바꾸면 0. `onBool`: 참거짓이면 그대로, 아니면 숫자가 0이 아니거나 글자가 비지 않으면 참.
 - 값이 목록이면 `{value}`는 개수다. 경로 중간이 비면(전투 밖의 `battle.energy`) 값이 없다. 켜고 끄기는 `OnEnable`에서 정해진다. 코드로 붙이면 `OnEnable` 전에 칸을 채운다.
@@ -180,15 +180,15 @@ void OnDestroy() => _enemies?.Dispose();
 
 판 데이터의 씬 필드를 화면이 따라 연다.
 
-켜기: DB › 시작 파일 › Bootstrap › **씬 흐름(선택)**. 칸은 `플레이어 데이터`(씬 이름이 든 키 — `(쓰지 않음)`이면 끔) · `필드(씬 이름이 든 글자)`(`scene` · `map.scene`, 비우면 값 전체) · `빈 값일 때 씬`(새 판 · 판 끝으로 비었을 때 열 씬, 보통 타이틀. Build Settings 목록에서 고르고 `(그대로)`면 열지 않음). 고친 값은 바로 저장된다. 코드로는 `GameScenes.Follow(GameIds.PlayerData.Run.Id, "scene", emptyScene: "Title")`. Bootstrap에 정해 두면 런타임이 `Started` 직전에 `Follow`를 부른다.
+켜기: Bootstrap 칸의 **씬 흐름**(`Modules/Setup.md` 5절). 칸은 `플레이어 데이터`(씬 이름이 든 키 — `(쓰지 않음)`이면 끔) · `필드(씬 이름이 든 글자)`(`scene` · `map.scene`, 비우면 값 전체) · `빈 값일 때 씬`(새 판 · 판 끝으로 비었을 때 열 씬, 보통 타이틀, 비우면 열지 않음). AI가 반영 스크립트의 `EditorSetSceneFlow(키, 필드, 빈 값일 때 씬)`로 넣는다. 코드로는 `GameScenes.Follow(GameIds.PlayerData.Run.Id, "scene", emptyScene: "Title")`. Bootstrap에 정해 두면 런타임이 `Started` 직전에 `Follow`를 부른다.
 
 - 행동이 그 필드를 바꾸면(`run.scene = "Battle"`) 키가 바뀐 프레임 끝에 마지막 값 하나를 읽어(씬 이름 `Battle` 또는 경로 `Assets/…/Battle.unity`) 지금 씬과 다르면 연다. 이어 하기는 그 판의 씬을, 새 판 · 판 끝(빈 값)은 '빈 값일 때 씬'을 열고, Undo로 값이 돌아가면 씬도 돌아간다. 화면이 씬을 직접 열면 씬 흐름이 다음에 판 값의 씬으로 되돌린다.
-- Build Settings 목록에 없는 씬이면 열지 않고 타임라인에 경고를 남긴다.
+- Build Settings 목록에 없는 씬이면 열지 않고 기록에 경고를 남긴다.
 - **연출이 끝난 뒤에 연다**(처음 열기도 기다린다). 여는 동안은 대기열의 한 칸이라 `Busy`다(입력이 막힌다). `ClearPresentation()`도 여는 중인 씬은 멈추지 않는다. 다 열면 `GameScenes.Loaded(씬 이름)` — 열지 못하면 쏘지 않고 경고를 남긴다.
 - 전환 연출 `GameScenes.Transition = load => Fade(load)`: 씬 열기를 그 코루틴으로 감싼다(안에서 `yield return load`). `load`를 돌리지 않고 끝나면(연출 안 예외 · `yield return load` 빠뜨림) 경고 후 전환 없이 연다.
 - `Transition` · `Loaded`는 매 플레이 시작 때 비워진다 → `Bootstrap.Started`에서 플레이마다 넣는다.
 - 테스트 씬(`TestScene`, `Modules/Testing-Assets.md`)을 플레이하는 동안은 `GameScenes.Hold`가 참이라 씬을 바꾸지 않는다 — 씬 전환은 게임 씬에서 확인한다. 슬롯을 바꾸면 런타임이 다시 따라간다.
-- 전투가 끝난 뒤 Undo로 전투 씬에 돌아가지 않게 하려면 DB › Bootstrap의 'Undo 끊는 이벤트'를 `전투 승리`로 둔다(`Modules/Setup.md`).
+- 전투가 끝난 뒤 Undo로 전투 씬에 돌아가지 않게 하려면 Bootstrap 칸의 'Undo 끊는 이벤트'를 `전투 승리`로 둔다(`Modules/Setup.md`).
 
 | 멤버 | 뜻 |
 |---|---|
@@ -205,9 +205,9 @@ void OnDestroy() => _enemies?.Dispose();
 - `Game.World(이름)`: **판 값이 프로필 값보다 앞선다.** 둘 다 없으면 `null`. `Game.WorldFlag(이름)`: 값이 있고 `"false"` · `"0"`이 아니면 참.
 - `SetWorld(이름, true)`는 `"true"`를 넣는다. `SetWorld(이름, false)`(또는 값 `null`)는 그 구역의 값을 지운다 — 단 판 값을 끌 때 같은 이름의 프로필 값이 있으면 지우는 대신 `"false"`를 둔다(이번 판에서는 꺼지고, 새 판이면 프로필 값이 다시 보인다). `ClearWorld(이름)`은 두 구역 모두 지운다.
 - 이름이 비면 `ArgumentException`. 이름은 **"씬 이름.오브젝트 이름"**(`Map.chest3`)으로 짓는다 — 씬마다 같은 오브젝트 이름이 있어도 겹치지 않는다.
-- `session.World`(`WorldStateSystem`): `Get` · `Set` · `Clear`(= `Game.World` · `SetWorld` · `ClearWorld`), `static IsTrue(value)`(`WorldFlag`의 판정), `SessionKey` `"$world"` · `MetaKey` `"$world.meta"`(다시 그리기 키). 모니터 › 데이터 탭의 "월드 상태" · "영구 월드 상태" › `values`에서 본다.
+- `session.World`(`WorldStateSystem`): `Get` · `Set` · `Clear`(= `Game.World` · `SetWorld` · `ClearWorld`), `static IsTrue(value)`(`WorldFlag`의 판정), `SessionKey` `"$world"` · `MetaKey` `"$world.meta"`(다시 그리기 키). 통합 모니터 › 지금의 모든 값의 "월드 상태" · "영구 월드 상태" › `values`에서 본다.
 
-컴포넌트 **'월드 상태 연결'**(`WorldStateBinding`, Add Component → MomoiProject → 월드 상태 연결):
+컴포넌트 **'월드 상태 연결'**(`WorldStateBinding`, 붙이는 법은 4-4):
 
 | 칸 | 값 |
 |---|---|
@@ -282,7 +282,7 @@ public static class WorldPopup
 ```
 
 - `Pointer`는 Input System 패키지다(Active Input Handling이 새 Input System만이면 `UnityEngine.Input`은 예외를 낸다). Client asmdef의 `references`에 `"Unity.InputSystem"`을 더한다.
-- `cd-pop` · `cd-curtain` 같은 겹침 층(`GameScreens.Overlay`) 요소의 클래스는 테마 USS에 둔다 — 화면 트리 밖이라 화면 항목의 USS가 닿지 않는다(`Modules/UI-Screens.md` 9절).
+- `cd-pop` · `cd-curtain` 같은 겹침 층(`GameScreens.Overlay`) 요소의 클래스는 테마 USS에 둔다(`Modules/UI-Code.md` 2절).
 
 ### 7-1. 피해 숫자(턴제) — `SubscribeAfterAction` → `Present`
 
@@ -334,7 +334,7 @@ public class BattleInput : MonoBehaviour
 - 입력은 버튼이든 월드든 `OnClick` · `GameScreens.Do`로 보낸다. `Game.Do`를 직접 부르면 `Busy` 검사와 실패 알림이 빠진다.
 - Undo 버튼은 행동이 아닌 화면 일이라 `Busy`여도 돈다 → `if (!GameView.Busy)`로 막거나 `GameView.ClearPresentation()` 뒤에 Undo한다(되돌린 데이터와 남은 연출이 섞이지 않게).
 - 연출 넘기기: 화면 UXML 맨 끝에 화면 전체를 덮는 빈 칸(`name="skip"`)을 두고 `OnOpen`에서 `PointerDownEvent` → `GameView.SkipPresentation()`, `Tick`에서 `_skip.pickingMode = GameView.IsPresenting ? PickingMode.Position : PickingMode.Ignore`(연출 중에만 누름을 받는다).
-- 판을 여는 일(이어 하기 · 새 판)은 입력 코드가 아니라 DB › Bootstrap '시작할 때 이어 하기' 또는 타이틀 화면이 한다(`Modules/UI-Screens.md` 10-3).
+- 판을 여는 일(이어 하기 · 새 판)은 입력 코드가 아니라 Bootstrap 칸 '시작할 때 이어 하기' 또는 타이틀 화면이 한다(`Modules/UI-Screens.md` 10-3).
 
 ### 7-3. 씬 흐름 — 맵 · 전투 · 타이틀
 
@@ -503,9 +503,9 @@ public class LoadLevel : GameAction
 
 | 대상 | GBible의 기법 · 틀 | 섞어 쓸 때 |
 |---|---|---|
-| 화면 UI(UI Toolkit) | UI 키트 전부(`Templates/UI/` — 패널 · 선 · 게이지 · 아이콘 · 연출 · 인접색 · 빛 번짐 · 그림자 두른 글 · 그라데이션 판) · 기본 화면 · 대화 화면 틀(`Templates/Dialogue/`) · 화면 움직임(`ScreenMotion`) · 겹침 층(`GameScreens.Overlay`) · 떠오르는 숫자(`WorldPopup`) | 월드 자리에 붙는 칸만 카메라를 쓴다 — `RuntimePanelUtils.CameraTransformWorldToPanel`은 정사영 · 원근 카메라 모두 맞다(`Modules/UI-Design.md` 3-8) |
+| 화면 UI(UI Toolkit) | UI 키트 전부(`Templates/UI/` — 패널 · 선 · 그라데이션 · 블러 · 빛 번짐 · 글 · 버튼 · 메뉴 · 슬라이더 · 베기) · 대화 화면 틀(`Templates/Dialogue/`) · 화면 움직임(`ScreenMotion`) · 겹침 층(`GameScreens.Overlay`) · 떠오르는 숫자(`WorldPopup`) | 월드 자리에 붙는 칸만 카메라를 쓴다 — `RuntimePanelUtils.CameraTransformWorldToPanel`은 정사영 · 원근 카메라 모두 맞다(`Modules/UI-Hud.md` 2절) |
 | 월드 오브젝트(2D · 3D 모두) | 다시 그리기(`GameView.Redraw` · `ViewList` · `Find` · 데이터 연결) · 연출 대기열(`Present` · `Play`) · 월드 상태 · 씬 흐름 · 월드 누르기(`WorldPointer.Pick` — 2D · 3D 충돌체 중 가까운 것) · 레벨 읽기(7-6) | 2D 스프라이트와 3D 모델이 같은 데이터 id 규칙(`DataTag`)을 쓴다 |
-| 2D 스프라이트 | 대화 무대(`StoryStage` — 원근 카메라 앞에 스프라이트를 깊이로 늘어놓는다) · 무대 초점 흐림 셰이더(`GBibleStageBlur`) · 임시 그림(`AssetRequests.Sprite`) · 스파인(`Modules/Testing-Assets.md` 8절) | 대화 무대는 자기 카메라로 씬 위를 덮으므로 씬이 3D여도 그대로 쓴다 |
+| 2D 스프라이트 | 대화 무대(`StoryStage` — 원근 카메라 앞에 스프라이트를 깊이로 늘어놓는다) · 무대 초점 흐림 셰이더(`GBibleStageBlur`) · 임시 그림 · 모델 · 효과(`Modules/Testing-Assets.md` 7-3) · 스파인(`Modules/Testing-Assets.md` 8절) | 대화 무대는 자기 카메라로 씬 위를 덮으므로 씬이 3D여도 그대로 쓴다 |
 | 3D 지형 · 3D 모델 | 3D 필드 키트(`Templates/Field3D/` — 타일 지도에서 세우는 로우폴리 지형 · 붓 자국 · 물 · 전장의 안개 · 원형 투과, 기법은 `Modules/Field-3D.md`). 3D 모델 셰이더(툰 등)의 틀은 없다 | 3D 배경 위에 2D 스프라이트를 세우는 필드는 같은 키트(스프라이트 눕히기 · 2D 요소의 그림자). 그 밖의 3D 모델은 위의 월드 오브젝트 · 화면 UI 기법을 그대로 쓴다 |
 | 카메라 화면 전체 | 무대 화면 보정 자리(`StageLook.NewGrade` — 프로젝트가 건다) | URP 포스트 처리(볼륨 · 블룸)는 월드 카메라에만 닿고 화면 UI에는 닿지 않는다 — 화면 UI의 빛은 `KitGlow` |
 | 데이터(그림 없음) | 선택 요소 틀(`Templates/Elements/` — 능력 · 패시브 · 상태) · 명세서 · 결정 기록 양식 | — |

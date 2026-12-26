@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using GBible.Data;
+using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 
@@ -14,6 +15,16 @@ namespace GBible.EditorTools
         public GameData Asset;
         public ValidationSeverity Severity;
         public string Message;
+    }
+
+    // 프로젝트가 정한 밸런싱의 기준 하나(AI/Work/Balance.md 3절). 항목 전체를 받아 벗어난 항목과 까닭을 돌려주는 정적 함수에 붙인다:
+    //   [BalanceCheck("몹이 버티는 시간")] static IEnumerable<(GameData item, string why)> MobTime(IReadOnlyList<GameData> all)
+    // DB 경고로 보이고(통합 모니터 › DB · DbStatus.txt) 빌드는 막지 않는다.
+    [AttributeUsage(AttributeTargets.Method)]
+    public sealed class BalanceCheckAttribute : Attribute
+    {
+        public string Name { get; }
+        public BalanceCheckAttribute(string name) => Name = name;
     }
 
     // 저장·빌드 시점 검증. 오류가 있으면 빌드를 막는다.
@@ -46,13 +57,34 @@ namespace GBible.EditorTools
                 Issues.Add(new ValidationIssue { Asset = Current, Severity = severity, Message = message });
         }
 
-        // DB 창이 보는 모습(저장 안 된 변경 포함).
-        public static List<ValidationIssue> ValidateAll() => Validate(EditorDatabase.Instance.All);
+        // 저장 안 된 변경까지 본 모습.
+        public static List<ValidationIssue> ValidateAll() => WithBalance(EditorDatabase.Instance.All);
 
         // 적용된(저장한) 데이터만 — 빌드 검사. 저장 안 된 변경은 빌드에 들어가지 않으므로 그것으로 막거나 통과시키지 않는다(필드 규칙도 적용된 것만).
         public static List<ValidationIssue> ValidateCommitted()
         {
-            using (EditorDatabase.CommittedRules()) return Validate(EditorDatabase.Instance.Committed);
+            using (EditorDatabase.CommittedRules()) return WithBalance(EditorDatabase.Instance.Committed);
+        }
+
+        static List<ValidationIssue> WithBalance(IReadOnlyList<GameData> all)
+        {
+            var issues = Validate(all);
+            foreach (var method in TypeCache.GetMethodsWithAttribute<BalanceCheckAttribute>()) CheckBalance(method, all, issues);
+            return issues;
+        }
+
+        internal static void CheckBalance(MethodInfo method, IReadOnlyList<GameData> all, List<ValidationIssue> issues)
+        {
+            var name = method.GetCustomAttribute<BalanceCheckAttribute>()?.Name ?? method.Name;
+            void Warn(GameData item, string message) => issues.Add(new ValidationIssue { Asset = item, Severity = ValidationSeverity.Warning, Message = message });
+            try
+            {
+                foreach (var (item, why) in (IEnumerable<(GameData, string)>)method.Invoke(null, new object[] { all.Where(d => d != null).ToList() })) Warn(item, $"{name}: {why}");
+            }
+            catch (Exception e)
+            {
+                Warn(null, $"밸런싱 기준 '{name}'을 검사하지 못했습니다: {(e.InnerException ?? e).Message}");
+            }
         }
 
         public static List<ValidationIssue> Validate(IReadOnlyList<GameData> all)
@@ -381,10 +413,8 @@ namespace GBible.EditorTools
         //   · Block 안의 칸 — 고르지 않으면 안 되는 칸은 그 Block의 검증이 오류로 알린다(상태 효과 검사는 종류만 골라도 된다)
         //   · 다른 칸의 [ShowIf] 스위치 — 비어 있으면 '끔'(무게를 밸런싱 값에서)
         //   · 필수(필드 규칙) — 필수 검사가 오류로 알린다
-        //   · 상위 그룹 — 비어 있으면 맨 위
         static bool WarnWhenEmpty(GameData data, UnityEditor.SerializedProperty property, FieldInfo field)
         {
-            if (data is INestedData && property.propertyPath == "parent") return false;
             if (field == null || EditorDatabase.IsRequired(field)) return false;
             if (field.GetCustomAttribute<DataRefAttribute>()?.Optional == true) return false;
             if (InsideBlock(property) || UI.ShowIfRules.IsSwitch(field)) return false;
@@ -428,7 +458,7 @@ namespace GBible.EditorTools
                 if (string.IsNullOrEmpty(rule.spriteFrame) || string.IsNullOrEmpty(rule.previewSize)) continue;
                 if (!frames.TryGetValue(rule.spriteFrame, out var frame) || frame.Find(rule.previewSize) != null) continue;
                 context.Current = rule;
-                context.Warning($"미리보기 크기 '{rule.previewSize}'이(가) 틀 '{rule.spriteFrame}'에 없습니다(원본이 대신 보인다). DB › 클래스 › 클래스 상세에서 다시 고르세요.");
+                context.Warning($"미리보기 크기 '{rule.previewSize}'이(가) 틀 '{rule.spriteFrame}'에 없습니다(원본이 대신 보인다). 다시 골라야 합니다.");
             }
             var registry = UnityEditor.AssetDatabase.LoadAssetAtPath<SpriteSpecDatabase>(SpriteSpecEditor.RegistryPath);
             if (registry == null) return;
@@ -496,16 +526,16 @@ namespace GBible.EditorTools
             // (빌드 중에 저장하면 에셋·GameIds가 빌드 도중에 바뀌므로 여기서 저장하지는 않는다).
             if (EditorDatabase.Staging.HasChanges)
             {
-                var message = $"DB에 저장 안 된 변경 {EditorDatabase.Staging.Changes().Count}건이 있습니다. 빌드에는 저장(Ctrl+S)한 데이터만 들어갑니다.";
+                var message = $"DB에 저장 안 된 변경 {EditorDatabase.Staging.Changes().Count}건이 있습니다. 빌드에는 저장한 데이터만 들어갑니다.";
                 if (!UnityEngine.Application.isBatchMode &&
-                    !UnityEditor.EditorUtility.DisplayDialog("DB에 저장 안 된 변경", message + "\n\n넣으려면 빌드를 취소하고 DB 창에서 저장(Ctrl+S)한 뒤 다시 빌드하세요.", "그대로 빌드", "빌드 취소"))
-                    throw new BuildFailedException("[MomoiProject] DB에 저장 안 된 변경이 있어 빌드를 취소했습니다. DB 창에서 저장(Ctrl+S)한 뒤 다시 빌드하세요.");
+                    !UnityEditor.EditorUtility.DisplayDialog("DB에 저장 안 된 변경", message + "\n\n넣으려면 빌드를 취소하고, 저장해 달라고 한 뒤 다시 빌드하세요.", "그대로 빌드", "빌드 취소"))
+                    throw new BuildFailedException("[MomoiProject] DB에 저장 안 된 변경이 있어 빌드를 취소했습니다. 저장해 달라고 한 뒤 다시 빌드하세요.");
                 UnityEngine.Debug.LogWarning("[MomoiProject] " + message);
             }
             var errors = DataValidator.ValidateCommitted().Where(i => i.Severity == ValidationSeverity.Error).ToList();
             if (errors.Count == 0) return;
             var lines = errors.Take(20).Select(e => $"- {(e.Asset != null ? e.Asset.DisplayName : "?")}: {e.Message}");
-            throw new BuildFailedException($"[MomoiProject] 데이터 검증 오류 {errors.Count}건으로 빌드를 중단합니다. DB 창에서 확인하세요.\n" + string.Join("\n", lines));
+            throw new BuildFailedException($"[MomoiProject] 데이터 검증 오류 {errors.Count}건으로 빌드를 중단합니다. 통합 모니터의 'DB 오류'에서 하나씩 볼 수 있습니다.\n" + string.Join("\n", lines));
         }
     }
 }

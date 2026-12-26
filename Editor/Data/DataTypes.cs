@@ -16,16 +16,10 @@ namespace GBible.EditorTools
         public string Group;
         public int Order;
         public string IdPrefix;
-        // 사이드바에 따로 나오지 않는다(Page가 같은 다른 종류의 탭에서 함께 다룬다).
+        // 통합 모니터의 DB 칸에 따로 나오지 않는다.
         public bool Hidden;
-        // 시트·카드 대신 쓰는 전용 화면 키(없으면 시트·카드).
-        public string Page;
-        // 개발자가 에디터에서 만드는 종류([Database(DeveloperAuthored = true)]) — 추가·삭제·ID 바꾸기가 열린다(EditorPolicy).
-        public bool DeveloperAuthored;
         // 하나만 두는 설정 종류([Database(Single = true)]) — 없으면 에디터가 기본값으로 만든다(EditorDatabase.Upkeep).
         public bool Single;
-        // 항목이 없으면 탭을 숨긴다([Database(HideWhenEmpty = true)], 'DB' 그룹의 로직 종류는 늘).
-        public bool HideWhenEmpty;
     }
 
     // 데이터베이스 등록 판별: GameData를 상속한 구체 클래스만(명시적 참여).
@@ -71,10 +65,7 @@ namespace GBible.EditorTools
                 Order = attr?.Order ?? 100,
                 IdPrefix = !string.IsNullOrEmpty(attr?.IdPrefix) ? attr.IdPrefix : DefaultPrefix(type),
                 Hidden = attr?.Hidden ?? false,
-                Page = attr?.Page,
-                DeveloperAuthored = attr?.DeveloperAuthored ?? false,
                 Single = attr?.Single ?? false,
-                HideWhenEmpty = (attr?.HideWhenEmpty ?? false) || ((attr?.Group ?? "데이터") == "DB" && !(attr?.DeveloperAuthored ?? false)),
             };
         }
 

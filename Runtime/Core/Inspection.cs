@@ -3,43 +3,7 @@ using System.Collections.Generic;
 
 namespace GBible
 {
-    // 관찰 계약: 모든 시스템은 현재 값 전체를 트리로 내보낼 수 있어야 한다.
-    // 변경 기록은 Journal이, 테스트 조작은 DebugCommands가 담당한다.
-    public interface IInspectable
-    {
-        string InspectName { get; }
-        void Inspect(InspectNode root);
-    }
-
-    public sealed class InspectNode
-    {
-        public string Label;
-        public string Value;
-        // 플레이어 데이터 저장소 키. 있으면 모니터에서 값을 직접 바꿀 수 있다.
-        public string PlayerDataKey;
-        // 클래스·컬렉션 값의 저장소 키(모니터가 탐색기로 연다).
-        public string DataKey;
-        // 작고 옅게 붙는 보조 정보(구역, 분류 등).
-        public string Tag;
-        public string Note;
-        public readonly List<InspectNode> Children = new List<InspectNode>();
-
-        public InspectNode(string label, string value = null, string stateKey = null)
-        {
-            Label = label;
-            Value = value;
-            PlayerDataKey = stateKey;
-        }
-
-        public InspectNode Add(string label, string value = null, string stateKey = null)
-        {
-            var child = new InspectNode(label, value, stateKey);
-            Children.Add(child);
-            return child;
-        }
-    }
-
-    // 테스트·디버그용 조작. 모니터 창에 버튼으로 나타난다.
+    // 테스트·디버그용 조작. 통합 모니터의 명령에 나타난다.
     public sealed class DebugCommand
     {
         public string Group;

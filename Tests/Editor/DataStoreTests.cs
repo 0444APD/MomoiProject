@@ -182,7 +182,7 @@ namespace GBible.Tests
             var entry = _session.Journal.Entries.Last(e => e.Kind == JournalKind.Data);
             StringAssert.Contains($"items #{id} › level", entry.Message, "기본은 사람이 읽는 경로");
             StringAssert.Contains("1 → 4", entry.Message);
-            StringAssert.Contains($"items[#{id}].level", entry.Code, "코드 형태(Alt)는 실제 경로");
+            StringAssert.Contains($"items[#{id}].level", entry.Code, "코드 형태는 실제 경로");
         }
 
         [Test]
@@ -661,16 +661,6 @@ namespace GBible.Tests
             Assert.AreEqual(0, _inventory.items.Count);
         }
 
-        [Test]
-        public void 데이터_탭에는_요약으로_보이고_글자로_고칠_수_없다()
-        {
-            Do(inv => inv.items.Add(Sword()));
-            var root = new InspectNode("플레이어 데이터");
-            _session.Data.Inspect(root);
-            var node = root.Children.SelectMany(g => g.Children).Single(n => n.Label == "인벤토리");
-            Assert.IsNull(node.PlayerDataKey);
-            Assert.AreEqual("TestInventory", node.Value);
-        }
         [Test]
         public void 집합_큐_스택_연결리스트_nullable_날짜도_담고_되돌리고_저장한다()
         {

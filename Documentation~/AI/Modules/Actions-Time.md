@@ -1,22 +1,22 @@
 # 행동·Undo·난수·시간
 
-플레이어 입력 하나를 **행동**으로 만들어 실행하고(`Game.Do`), 되돌리고(Undo·스냅샷), 결정론 난수·게임 시계·현실 시각·고정 틱·미리보기를 쓰는 법이다. 실시간 예산(8절), **장르별 추천값 표(9절)**, DB 목록의 CSV(10절)도 여기 있다. 플레이어 데이터·`Game.Find`는 `Modules/Data.md`.
+플레이어 입력 하나를 **행동**으로 만들어 실행하고(`Game.Do`), 되돌리고(Undo·스냅샷), 결정론 난수·게임 시계·현실 시각·고정 틱·미리보기를 쓰는 법이다. 실시간 예산(8절), **장르별 추천값 표(9절)**, 표 파일로 한꺼번에 고치기(10절)도 여기 있다. 플레이어 데이터·`Game.Find`는 `Modules/Data.md`.
 
 ## 1. 핵심 규칙
 
-공통 규칙(행동 안에서만 바꾸기 · 행동 안에서 기다리지 않기 · static 상태 금지 · 규칙 난수와 연출 난수 · 게임 시계와 현실 시각 · 숫자는 에디터에 · 규칙 등록 자리)은 `Modules/Core.md` 1절에 있다. 여기는 이 문서에만 해당하는 것이다.
+공통 규칙(행동 안에서만 바꾸기 · 행동 안에서 기다리지 않기 · static 상태 금지 · 규칙 난수와 연출 난수 · 게임 시계와 현실 시각 · 숫자는 에디터에 · 규칙 등록 자리)은 `Modules/Core.md` 1절과 `Modules/Core-Rules.md` 1 · 4절에 있다. 여기는 이 문서에만 해당하는 것이다.
 
 - [필수] 되돌리기를 얼마나 허락할지는 기획이 정한다(명세서에 없으면 묻는다).
 - [필수] 실시간 물리·이동은 화면 코드가 한다. 규칙에 필요한 결과(맞았다·쓰러졌다·주웠다)만 행동으로 보낸다 = 판정 보고 행동(8절). 피해 양·배율은 규칙이 정하고 화면은 판정(누구를 맞혔나·등 뒤였나)만 보낸다 — 멀티에서 화면이 값을 속일 수 없고, 행동 직전 이벤트·유물·상태 효과가 피해 규칙 함수에 그대로 붙는다.
 - [필수] `session.Ticked`는 행동 밖이다. 값을 바꾸려면 받는 쪽에서 `session.Do(행동)`을 부른다(6절).
-- Undo 방식·보관 수·스냅샷·고정 틱·판 저장·시드는 DB › 시작 파일 › **Bootstrap**의 칸이다. AI가 DB 반영 스크립트의 `EditorSet…` 함수로 9절 추천값을 넣는다(`Modules/Setup.md`). 같은 값을 코드(`Configuring`)로 정하지 않는다 — 조건에 따라 바꿀 때만(3-4).
+- Undo 방식·보관 수·스냅샷·고정 틱·판 저장·시드는 **Bootstrap 칸**(`GameDatabase` 에셋)이다. AI가 DB 반영 스크립트의 `EditorSet…` 함수로 9절 추천값을 넣는다(`Modules/Setup.md`). 같은 값을 코드(`Configuring`)로 정하지 않는다 — 조건에 따라 바꿀 때만(3-4).
 
 ## 2. 행동
 
 ### 2-1. 만들기
 
 ```csharp
-[Serializable, BlockInfo("이동")]                 // [Serializable]: 저장·전송·리플레이 / BlockInfo: 모니터·타임라인 이름
+[Serializable, BlockInfo("이동")]                 // [Serializable]: 저장·전송·리플레이 / BlockInfo: 통합 모니터에 보이는 이름
 public class MoveUnit : GameAction               // GameAction 하나만 상속. 등록 없이 바로 실행된다
 {
     public Unit unit;                            // 참조 필드(대상) — 2-2
@@ -33,14 +33,14 @@ public class MoveUnit : GameAction               // GameAction 하나만 상속.
 - 행동은 메서드 호출이 아니라 **데이터**다(기록·리플레이·서버 전송). 물려받은 `Game`은 `Run`이 실행되는 동안에만 있고 끝나면 `null`.
 - 자리: 규칙 어셈블리 `Assets/MomoiProject/Code/Rules/Actions/<주제>Actions.cs`. 이름은 동사구(`PlayCard`·`EndTurn`), 표시 이름은 `[BlockInfo]`의 한글.
 - `Do`할 때마다 `new`로 만든다(같은 객체를 다시 `Do`하면 처음 `utc`가 남아 `Game.Now`가 옛 시각이다 — 실패한 것 포함).
-- `Describe()`: 모니터 행동 탭 문장. 기본은 "`[BlockInfo]` 이름 (참조 필드의 id들)". 글자 필드를 보이려면 덮어쓴다. 참조 필드를 다시 찾기 **전**에도 불리므로 참조 필드에서는 id만 읽는다.
+- `Describe()`: 통합 모니터의 기록 문장. 기본은 "`[BlockInfo]` 이름 (참조 필드의 id들)". 글자 필드를 보이려면 덮어쓴다. 참조 필드를 다시 찾기 **전**에도 불리므로 참조 필드에서는 id만 읽는다.
 
 | 공통 멤버 | 뜻 |
 |---|---|
 | `actorId` (`int`) | 행동한 플레이어 번호. 0이면 바깥 행동의 `Do`가 `session.LocalPlayer`(싱글 0)로 채운다. 멀티 서버는 보낸 사람 번호로 덮는다 |
 | `tick` (`long`) | 실행할 때 `session.Clock.Tick` |
 | `utc` (`long`) | 현실 시각(UTC 밀리초). 바깥 행동이 시작할 때 한 번 적고 안쪽 행동은 같은 값. 이미 값이 있으면(멀티로 받음·다시 돌림) 그대로. 규칙은 `Game.Now`로 읽는다 |
-| `Visibility` | `Public`·`Private`·`Developer`. 지금은 모니터 표시만 — 멀티 전송을 거르지 않는다(숨길 데이터는 `Modules/Multiplayer.md`) |
+| `Visibility` | `Public`·`Private`·`Developer`. 지금은 통합 모니터 표시만 — 멀티 전송을 거르지 않는다(숨길 데이터는 `Modules/Multiplayer.md`) |
 
 ### 2-2. 대상은 객체로: 참조 필드
 
@@ -73,13 +73,9 @@ public class MoveUnit : GameAction               // GameAction 하나만 상속.
 
 ### 2-4. 실패 — 예외가 나면 전부 취소
 
-| 무엇 | 던지는 것 | 부른 쪽에서 |
-|---|---|---|
-| 플레이어에게 보일 실패(모자람·조건 안 맞음) | `throw Game.Fail("fail.키", "기본 문장 {값}", ("값", x))` → `GameFailure`(텍스트 표에 키가 있으면 번역) | 화면 버튼 `OnClick`·`GameScreens.Do`가 잡아 알림 |
-| 프로그래머 실수(없는 ID·잘못된 상태) | `throw new InvalidOperationException("…")` | 잡지 않는다(콘솔 오류) |
+플레이어에게 보일 실패와 프로그래머 실수를 가르는 법, 던지고 잡는 법은 `Modules/Progress-Balance.md` 6절.
 
-- 비용은 직접 검사하지 않는다 — `Game.Pay`가 모자라면 `GameFailure`. `GameFailure`는 `InvalidOperationException`을 물려받는다 — 플레이어용만 잡으려면 `catch (GameFailure)`.
-- 행동 안 예외(참조 못 찾음, 행동 안에서 쏜 이벤트의 `Subscribe`·트리거 결과가 던짐 포함): 바꾼 데이터·난수를 모두 되돌리고, 상태 `Failed`, Undo 이력에 안 넣고, `Do`를 부른 쪽으로 **다시 던진다**. 실패 이유는 모니터 행동 탭 실패 줄에 마우스를 올려 본다.
+- 행동 안 예외(참조 못 찾음, 행동 안에서 쏜 이벤트의 `Subscribe`·트리거 결과가 던짐 포함): 바꾼 데이터·난수를 모두 되돌리고, 상태 `Failed`, Undo 이력에 안 넣고, `Do`를 부른 쪽으로 **다시 던진다**. 실패 이유는 통합 모니터의 기록 실패 줄에 마우스를 올려 본다.
 
 **행동 안의 저장점** — 한 부분만 실패 처리할 때:
 
@@ -113,7 +109,7 @@ session.Actions.Committing += () => Rules.RefreshFog(session.Game);   // Bootstr
 
 ### 3-1. 되돌리는 것과 아닌 것
 
-`session.Undo()`(없으면 `false`) · `UndoCount`. 행동 실행 중에는 예외. 모니터 **Undo** 버튼·명령 '세션 › Undo'도 같다(방식 `None`이면 꺼짐).
+`session.Undo()`(없으면 `false`) · `UndoCount`. 행동 실행 중에는 예외. 통합 모니터의 **되돌리기** 단추·명령 '세션 › Undo'도 같다(방식 `None`이면 꺼짐).
 
 - 행동 단위: 마지막 행동의 Transaction을 거꾸로 적용한다. 빠졌던·갈아 끼운 객체는 **원래 인스턴스**로 돌아온다. 되돌린 내용도 기록되고 `Synced`로 나간다. 상태 `Undone`.
 - **난수도 되돌아간다** — 다시 하면 같은 결과(되돌려 좋은 결과 뽑기 방지).
@@ -132,7 +128,7 @@ int undone = Game.Session.UndoTo(turnStart);   // 그 뒤를 뒤에서부터 하
 - **지점은 이 세션 안에서만.** 판 저장에 Undo 이력이 없다 → `GBibleRuntime.RunLoaded`에서 다시 받는다.
 - 되감기 횟수는 되돌린 **뒤에** 행동으로 세고, 지점을 '횟수를 쓴 뒤'로 옮긴다(안 옮기면 다음 되감기가 횟수를 되살린다). 앞 지점으로 간 뒤에는 뒤 지점을 다시 받는다.
 - 스냅샷 방식의 지점은 오래된 것이 밀리면 어긋난다 — 주로 행동 단위에서. 전투 처음으로 가려면 끊는 이벤트를 비우고 `HistoryLimit`을 한 전투 행동 수보다 크게.
-- 멀티는 플레이어 Undo가 없다 — 되감기 기믹은 `Game.MarkRewind`·`Rewind`(`Modules/Multiplayer.md`).
+- 유물 · 카드의 효과로 되감는 것은 이것으로 하지 않는다(행동 안이라 예외) — `Game.MarkRewind`·`Rewind`(`Modules/Multiplayer.md` 6절, 싱글도 같다). 멀티에는 플레이어가 누르는 Undo가 없다.
 
 ### 3-3. 되돌리지 않을 변경: `Permanent()`
 
@@ -147,7 +143,7 @@ using (Game.Session.Data.Permanent()) Game.Session.Data.Set("codex.bossSeen", tr
 
 ### 3-4. 방식과 Bootstrap 칸
 
-DB › 시작 파일 › Bootstrap. AI가 단계 1에서 명세서 1절(시간 · 되돌리기)과 9절대로 넣는다.
+Bootstrap 칸(`Modules/Setup.md` 5절). AI가 단계 1에서 명세서 1절(시간 · 되돌리기)과 9절대로 넣는다.
 
 | Bootstrap 칸 | `SessionOptions` | 기본 | 뜻 |
 |---|---|---|---|
@@ -159,7 +155,7 @@ DB › 시작 파일 › Bootstrap. AI가 단계 1에서 명세서 1절(시간 �
 | 고정 틱 › 초당 틱 수 | `TickRate` | 0 | 6절 |
 | 고급 › 기록 보관 줄 수 · Modify 누락 검사 | `JournalCapacity` · `DetectUntrackedChanges` | — | 누락 검사는 개발 빌드만 |
 
-- 조건에 따라 바꿀 때만(데모는 Undo 끔) `Bootstrap.cs`의 `Configure`(`GBibleRuntime.Configuring`). 코드가 이기고 타임라인에 "코드(Configuring)가 DB › Bootstrap의 세션 옵션을 바꿨습니다: …". 테스트·서버는 `new GameSession(new SessionOptions { … })`.
+- 조건에 따라 바꿀 때만(데모는 Undo 끔) `Bootstrap.cs`의 `Configure`(`GBibleRuntime.Configuring`). 코드가 이기고 기록에 "코드(Configuring)가 Bootstrap 칸의 세션 옵션을 바꿨습니다: …". 테스트·서버는 `new GameSession(new SessionOptions { … })`.
 - **턴 안에서만 되돌리기**: 끊는 이벤트 = 턴 끝(`TurnEnded`). 안 비우면 적의 공격(`EndTurn` 안)을 맞은 뒤 턴 끝을 되돌려 피할 수 있다. 유닛 행동 끝 이벤트면 유닛 하나만, 아군 턴 끝이면 아군 턴 전체.
 - 이벤트가 아닌 때 비우기: 행동 밖에서 `GBibleRuntime.Session.ClearUndo()`(이력·스냅샷 모두).
 
@@ -193,6 +189,16 @@ DB › 시작 파일 › Bootstrap. AI가 단계 1에서 명세서 1절(시간 �
 
 `session.Random`: `Get` · `MasterSeed` · `Reseed(seed)`(모든 흐름 처음으로) · `static SeedOf(text)` · `ExportStates`·`ImportStates`(시스템용). 가중치 표 `Game.Roll`은 표마다 흐름(`table:<표 ID>`)을 저절로 쓴다 — 드롭·보상 표는 DB › 가중치 표로(`Modules/Progress-Balance.md`).
 
+섞기는 GBible에 없다. 규칙 함수로 한 번 만들어 쓴다(`OrderBy(Guid…)` · `UnityEngine.Random`은 같은 시드에서 같은 판이 나오지 않는다).
+
+```csharp
+public static void Shuffle<T>(GameApi game, List<T> list, string stream)   // 행동 안에서
+{
+    var random = game.Random(stream);
+    for (int i = list.Count - 1; i > 0; i--) { int j = random.Range(0, i + 1); (list[i], list[j]) = (list[j], list[i]); }
+}
+```
+
 ### 4-2. 고칠 수 있는 확률: `Game.Chance`
 
 ```csharp
@@ -206,7 +212,7 @@ bool lucky = Game.Chance(0.1, user: hero);
 
 ### 4-3. 시드
 
-- 기본은 지금 시각(플레이마다 다름). 버그 재현은 Bootstrap **개발 빌드에서 시드 고정** + **시드**(에디터는 개발 빌드, 출시 빌드는 늘 지금 시각). 모니터 머리에 "시드 … · 틱 … · …초". 출시까지 고정이면 `Configure`에서 `options.Seed = …`.
+- 기본은 지금 시각(플레이마다 다름). 버그 재현은 Bootstrap **개발 빌드에서 시드 고정** + **시드**(에디터는 개발 빌드, 출시 빌드는 늘 지금 시각). 통합 모니터 › 지금의 '세션'에 난수 시드. 출시까지 고정이면 `Configure`에서 `options.Seed = …`.
 - **시드로 새 판**(행동 밖에서): `GBibleRuntime.NewRun(session, RandomStreams.SeedOf("ABCD1234"))`(run.json도 지운다) · 세션만 `session.NewRun(seed)` · 시드 없이 `NewRun(session)`이면 난수가 이어 흐른다. 시드를 주면 판 값을 처음으로 + `Random.Reseed`. `SeedOf`는 앞뒤 빈칸을 떼고 대문자로 맞춘다.
 - 같은 시드여도 새 판 행동(`StartRun`)이 난수를 뽑는 **차례가 같아야** 같은 판이다. 덱·맵은 `NewRun` 바로 뒤 새 판 행동에서. Bootstrap '새 판 행동'이 있으면 `GBibleRuntime.StartNewRun(session, 시드)` 한 줄.
 - 보일 시드 글자는 판 데이터(`run.seedText`)에 적는다(글자를 새로 만드는 것은 규칙 난수가 아니므로 `UnityEngine.Random`). 일일 도전 = `"DAILY-" + session.Game.Day()`(같은 순간에 바뀌게 `TimeZone`). 판 저장에 마스터 시드·흐름 상태가 들어간다. `NewRun`은 행동 안 금지(`Modules/Save-Settings.md`).
@@ -244,7 +250,7 @@ Unity 쪽 조절(`Time.timeScale`).
 | `StepFrame(n = 1)` · `IsStepping` | 일시정지 중에만 n프레임(개발용) |
 | `Changed` | 상태가 바뀔 때. 플레이마다 받기 목록이 초기화되므로 다시 등록 |
 
-- 모니터 일시정지는 "개발 도구" 이유라 게임 코드와 각자 풀어야 한다(툴팁에 이유). 모니터 머리·명령 **시간**: 일시정지 · 1프레임 · 0.25×~4×.
+- 통합 모니터 일시정지는 "개발 도구" 이유라 게임 코드와 각자 풀어야 한다(툴팁에 이유). 통합 모니터의 위 줄 · 명령 **시간**: 일시정지 · 1프레임 · 0.25×~4×.
 - `Time.timeScale` 조절이라 `deltaTime`을 쓰는 것(물리·애니메이터·파티클·`WaitForSeconds`·트윈 기본)과 게임 시계·스냅샷이 함께 멈춘다. 메뉴·일시정지 화면만 안 멈추는 쪽(`unscaledDeltaTime`·애니메이터 Unscaled Time·`WaitForSecondsRealtime`)으로 만든다.
 
 ### 5-3. 현실 시각: `Game.Now` · `Game.Day` · `Game.Week`
@@ -394,10 +400,10 @@ public class Strike : GameAction
 
 ## 9. 장르별 추천값
 
-단계 1에서 이 절로 Bootstrap 값을 정한다. 처음은 행동 단위·고정 틱 0이고, AI가 장르 줄대로 `EditorSet…` 함수로 넣는다. 게임 코드는 장르와 상관없이 같다.
+단계 1에서 이 절로 Bootstrap 값을 정한다. [필수] 되돌리기와 이어 하기(Undo 방식 · 판 저장)는 명세서 1절의 답을 따른다. 표는 그 질문에 붙일 추천이지 답이 아니다. 처음은 행동 단위·고정 틱 0이고, AI가 장르 줄대로 `EditorSet…` 함수로 넣는다. 게임 코드는 장르와 상관없이 같다.
 
-- 표는 권장 출발점이다(다르게 고르면 이유를 보고한다). 명세서 0절 장르·한 판 길이로 가장 가까운 줄을 고른다(한 판이 1시간 이상이면 판 저장은 행동마다).
-- 개발자에게 안 보이는 구현 값(고정 틱 수 · 판 저장 간격 · 스냅샷 간격 · Run In Background)은 묻지 않고 9-2 값으로 정해 진행하며 추천 승인 목록에 한 줄씩 올린다(`Start/Flow.md`).
+- 표는 권장 출발점이다(다르게 고르면 이유를 보고한다). 명세서 0절 장르·한 판 길이로 가장 가까운 줄을 고른다(한 판이 1시간 이상이면 끌 때에만 저장하는 것은 추천하지 않는다).
+- 개발자에게 보이지 않는 구현 값(고정 틱 수 · 판 저장 간격 · 스냅샷 간격 · Run In Background)은 묻지 않고 9-2의 값으로 넣는다.
 - [필수] 멀티(명세서 0절 '있음')면 이 표보다 멀티 규칙이 앞선다: 플레이어가 누르는 Undo가 없고(되감기 기믹은 `Game.MarkRewind`·`Rewind`), 클라이언트는 판을 저장하지 않는다(`Modules/Multiplayer.md`).
 
 ### 9-1. 장르 표
@@ -410,7 +416,7 @@ public class Strike : GameAction
 | 턴제 전술 | 행동 단위 | 행동마다 | 전장 = `Session`, 캠페인 진행 = `Meta` | `damage`·`ai`·`spawn` | 격자(`Grid`)·상태 효과(턴 지속)·패시브 효과(특성)·연출 대기열·되감기(`UndoTo`) |
 | 실시간 액션 | 스냅샷 또는 쓰지 않음 | N초마다 또는 이벤트를 받을 때(방 클리어) | 이번 판 = `Session`(위치·속도는 넣지 않는다) | `loot`·`spawn` | 고정 틱 + `Ticked`·판정 보고 행동·상태 효과(주기·시간 지속)·패시브 효과(축복)·`GameView.Play` |
 | 대량 실시간(서바이버라이크) | 쓰지 않음 | 끌 때 또는 N초마다 | `Session`에 규칙 값(레벨·무기·처치 수)과 상태 효과·기믹이 걸리는 적의 가벼운 목록 — 순수 탄막·보석은 화면 쪽 오브젝트 풀(8절) | `levelUp`·`loot` | 판정 보고 행동(틱마다 묶음)·선택 대기(레벨업 셋 중 하나, 고르는 동안 시간 멈춤)·코드 풀 `Game.Roll(풀…)`·패시브 효과 |
-| 거점 + 판(익스트랙션 · 로그라이트 마을) | 판의 시간 방식대로(실시간이면 쓰지 않음, 턴제면 행동 단위) | 판의 시간 방식대로(실시간 N초마다 · 턴제 행동마다) + **프로필도 행동마다 저장 켬** · 판 끝 이벤트 = 탈출 · 실패 | 창고 · 마을 · 해금 = `Meta`, 들고 들어간 것 · 이번 판 = `Session` — 판 시작 · 탈출 · 실패 행동이 그 사이로 같은 객체를 옮긴다(9-3) | `loot`·`affix`·`spawn` | 아이템 객체 목록(하나하나 다르면 인벤토리 선택 기능 대신 — `Modules/Core.md`)·장비 · 접사 = 패시브 효과(`Modules/Gimmicks.md`)·씬 흐름 |
+| 거점 + 판(익스트랙션 · 로그라이트 마을) | 판의 시간 방식대로(실시간이면 쓰지 않음, 턴제면 행동 단위) | 판의 시간 방식대로(실시간 N초마다 · 턴제 행동마다) + **프로필도 행동마다 저장 켬** · 판 끝 이벤트 = 탈출 · 실패 | 창고 · 마을 · 해금 = `Meta`, 들고 들어간 것 · 이번 판 = `Session` — 판 시작 · 탈출 · 실패 행동이 그 사이로 같은 객체를 옮긴다(9-3) | `loot`·`affix`·`spawn` | 아이템 객체 목록(하나하나 다르면 인벤토리 선택 기능 대신 — `Modules/Core-View.md` 2절)·장비 · 접사 = 패시브 효과(`Modules/Gimmicks-List.md` 9절)·씬 흐름 |
 | 오토배틀러 · 자동 전투 | 쓰지 않음 | 이벤트를 받을 때(준비 시작 · 전투 끝) | 보드 · 상점 · 체력 = `Session`, 전투 마당(전투 유닛 = 보드의 사본, 위치 = 칸 데이터) = 판 데이터의 전투 칸, 해금 = `Meta` | `shop`·`battle` | 고정 틱 10 + 전투 틱 행동 하나(`[SystemAction]`, 6절)·`Placement`(보드)·`Grid`(전투 마당)·상태 효과(초 지속)·패시브 효과(시너지)·`GameView.Play` |
 | 수집형(메타 성장) | 쓰지 않음(개발 빌드만 행동 단위도) | 전투가 판이면 행동마다, 로비는 프로필도 행동마다 저장 | 캐릭터·재화 = `Meta`, 진행 중 전투 = `Session`. 세이브 칸마다 남는 것과 칸을 넘어 함께인 것이 섞이면 저장 세 겹(9-3) | `table:<뽑기 표>`(표마다 자동) | 현실 시각(`Game.Now`·`Day` — 스태미나·일일 초기화)·가중치 표(천장 = 줄 무게를 밸런싱 값에서)·밸런싱 값 곡선·패시브 효과 |
 | 방치형 | 쓰지 않음 | N초마다(프로필도 행동마다는 끔 — 9-2) | 환생 한 주기 = `Session`(건물·화폐), 영구 배율·누적 = `Meta` | `golden` | 현실 시각(오프라인 정산 — 11-1)·`BigNumber`·밸런싱 값 곡선 + `BalanceSum`·`BalanceCount`·`GameView.Play`(클릭 숫자) |
@@ -424,9 +430,9 @@ public class Strike : GameAction
 |---|---|---|
 | 고정 틱(`TickRate`) | 턴제 0 · 실시간 30 | 실시간 액션 30(20이어도 1초 = 20틱으로 같다) · 대량 실시간 30 · 오토배틀러 10 · **방치형 0**(꺼 둔 시간 정산이 핵심 — `Game.Now`로 잰다, '실시간 = 30'보다 앞선다) · 섞이면 실시간 쪽 |
 | Undo 방식 · 보관 수 | 행동 단위 · 200 | 실시간 액션 스냅샷 0.5초 × 20 = 최근 10초(되감기가 기믹 아니면 안 씀) · 섞임: 턴제 쪽만 쓰면 행동 단위, 아니면 안 씀 · 되돌리기 '마음대로' = 행동 단위 200, '이번 턴만' = 끊는 이벤트 턴 끝, '없음' = 안 씀 |
-| 판 저장 | 턴제 '행동마다' | 실시간 'N초마다'(기본 30초) 또는 '이벤트를 받을 때'(체크포인트 `CheckpointReached`·방 클리어) · 방치형 N초마다 30초 · 오토배틀러 이벤트(준비 시작·전투 끝) · 생활 시뮬 하루 넘김 · 비주얼 노벨·서바이버 '끌 때'. 타이틀이 없으면 '시작할 때 이어 하기' |
-| 프로필도 행동마다 저장 | 끔 | **켬**: 수집형(뽑기 — 껐다 켜서 다시 못 뽑게) · 거점 + 판 · 로비 게임(프로필을 바꾼 행동에서만 쓴다). **끔**: 매초 행동이 프로필을 바꾸는 방치형(정산이 판 데이터만 바꾸면 켜도 된다). 끄면 끌 때·판 끝 이벤트·판 저장 때 함께 저장 |
-| Run In Background | Unity 기본 | 실시간·방치형·멀티는 켬 — Player Settings라 같은 반영 스크립트에서 `PlayerSettings.runInBackground = true;`. 끄면 창이 뒤에 있을 때 멈춘다(방치형은 다음 정산에서 꺼 둔 시간으로 센다) |
+| 판 저장 | 턴제 '행동마다' | 실시간 'N초마다'(기본 30초) 또는 '이벤트를 받을 때'(체크포인트 `CheckpointReached`·방 클리어) · 방치형 N초마다 30초 · 오토배틀러 이벤트(준비 시작·전투 끝) · 생활 시뮬 하루 넘김 · 비주얼 노벨 이벤트(`StoryNodeEntered`) · 서바이버 '끌 때' 또는 N초마다. 타이틀이 없으면 '시작할 때 이어 하기' |
+| 프로필도 행동마다 저장 | 끔 | **켬**: 수집형 · 거점 + 판 · 로비 게임. **끔**: 매초 행동이 프로필을 바꾸는 방치형(정산이 판 데이터만 바꾸면 켜도 된다). 가르는 기준은 `Modules/Save-Settings.md` 3절 |
+| Run In Background | Unity 기본 | 실시간·방치형·멀티는 켬(`PlayerSettings.runInBackground = true;`). 끄면 창이 뒤에 있을 때 멈춘다(방치형은 다음 정산에서 꺼 둔 시간으로 센다) |
 | 시드 | 개발 빌드에서 고정 켬 | 출시는 늘 지금 시각(4-3) |
 
 ### 9-3. 장르마다 더 볼 것
@@ -437,21 +443,23 @@ public class Strike : GameAction
 - **턴제 전술**: 진영 차례에서 "유닛 턴 끝 N회" 지속은 유닛마다 `UnitTurnEnded { unit }`을 쏘아야 센다.
 - **실시간 액션**: 쿨다운은 상태 효과(5-1)를 `Game.HasStatus`로 보고 `Game.ApplyStatus`로 건다. 독·화상은 상태 효과 + **주기(초)**, "2초 뒤 그 자리 폭발"은 `Game.ScheduleAfter(2, new Explode { x, y, radius })`.
 - **대량 실시간(서바이버)**: 레벨업 셋 중 하나는 `Game.Ask`(후보 `Game.Roll(풀, 3, unique: true, stream: "levelUp")`) + 화면 설정 '고르는 동안 게임 시간 멈춤', 다시 뽑기는 `Game.CancelChoice` 뒤 새 `Game.Ask`(표 선택이면 `Game.RerollChoice`)(`Modules/Statuses-Choices.md`). 패시브 효과는 `run.passives`, 레벨 = `Game.Owned`.
-- **거점 + 판**: 판 시작 행동이 들고 들어갈 것을 프로필 → 판, 탈출 행동이 판 → 프로필로 옮기고, 실패 행동이 잃을 것을 판 목록에서 지운다 — 같은 객체를 id 그대로 한 행동 안에서 옮긴다(`Modules/Data.md` 2-7). 탈출·실패가 끝나면 판 저장을 지우고 프로필을 바로 저장한다. 무작위 접사 아이템은 객체 목록 + 패시브 효과. 들고 들어가는 것 · 가져오는 것 · 잃는 것(모두·일부·보험) · 판 중간에 끄면(이어 하기 / 실패)은 기획 질문이다.
+- **거점 + 판**: 옮기는 법과 물을 것은 `Start/SpecGuide.md` 1절의 '1 거점과 판' 줄. 탈출·실패가 끝나면 판 저장을 지우고 프로필을 바로 저장한다. 무작위 접사 아이템은 객체 목록 + 패시브 효과.
 - **오토배틀러**: 준비 = 플레이어 행동, 전투 = 고정 틱 10 + `CombatStep`(6절). **전투 유닛 = 보드의 사본**(전투 시작 행동이 `Game.NewId` + 보드 유닛 id + 원본 ID + 전투 값으로 새로 만든다 — 보드 유닛을 그대로 넣으면 피해가 보드에 남는다). 끝나면 전투 칸을 비운다. 보드 → 마당은 `Modules/Grid-Placement.md`. 비동기 대전(고스트)은 실시간 멀티가 아니다.
-- **수집형**: 판 밖 뽑기는 결과를 바로 저장한다(프로필도 행동마다). 스태미나는 `stamina`·`staminaAt`(현실 시각) + 쓰기 전 정산(`Game.Now`로 지난 만큼 더하고 시각을 옮긴다), 일일 초기화는 `Game.Day(4)`(5-3). **천장**은 최고 등급 줄 '무게를 밸런싱 값에서'(단계 = `profile.pity`) — 10연차는 한 장씩 뽑으며 횟수를 올린다. 공개 확률 `session.Tables.Chances(표)`(`Modules/Progress-Balance.md`). **저장 세 겹**: 세이브 칸마다 남는 것(박스·재화)과 칸을 넘어 함께인 것(도감·해금)이 섞이면 '세이브 슬롯이 프로필을 함께 씀' + 칸마다 남는 것 = 판(`run` = 세이브 칸 전체, 스태미나 시각 포함) + 던전 한 번 = `run.battle`(끝나면 그 칸만 비움). 이때 판 끝 이벤트는 없고 `NewRun`은 새 게임에서만 부른다(`Modules/Save-Settings.md`). 경쟁(매칭큐)이면 재화·컬렉션은 계정 값.
+- **수집형**: 판 밖 뽑기는 결과를 바로 저장한다(프로필도 행동마다). 스태미나는 `stamina`·`staminaAt`(현실 시각) + 쓰기 전 정산(`Game.Now`로 지난 만큼 더하고 시각을 옮긴다), 일일 초기화는 `Game.Day(4)`(5-3). **천장**은 최고 등급 줄 '무게를 밸런싱 값에서'(단계 = `profile.pity`) — 10연차는 한 장씩 뽑으며 횟수를 올린다. 공개 확률 `session.Tables.Chances(표)`(`Modules/Progress-Balance.md`). **저장 세 겹**: 세이브 칸마다 남는 것(박스·재화)과 칸을 넘어 함께인 것(도감·해금)이 섞이면 `Modules/Save-Settings.md` 9절의 '저장 세 겹'. 경쟁(매칭큐)이면 재화·컬렉션은 계정 값.
 - **방치형**: 마지막 정산 현실 시각은 **판 데이터**에 둔다(정산해 더하는 건물·화폐와 같은 파일, 환생 때 함께 처음으로). 정산은 11-1. 곡선·`BalanceSum`·`BalanceCount`·`BigNumber`는 `Modules/Progress-Balance.md`. 환생: 한 주기 = 판, 천상칩·누적 생산 = 프로필, 판 끝 이벤트 + `GBibleRuntime.NewRun`.
 - **생활 시뮬**: 달력(`run.day`·`run.minute`)은 판 데이터, "시간 흐름" 행동이 올리고 "하루 넘김" 행동이 `DayStarted { day, season, weather }`를 쏜다(작물·날씨·일정이 받는다). 밭 `Dictionary<string, Crop>`(키 `Grid.Key(x, y)`), 스프링클러 `Grid.Area(칸, 1, GridMetric.Chebyshev)`. 낚시 같은 미니게임은 화면, 결과만 판정 보고.
 - **RPG·어드벤처**: 월드 상태(`Game.SetWorld("forest.chest3", "opened", permanent: true)`), 씬 흐름(`run.scene`), `Game.Ask`, 세이브 슬롯(`UseSlot`·`SlotInfoOf`) — `Modules/View-Scenes.md` · `Modules/Save-Settings.md`.
 
-부가 기능(명세서 6절에서 표시하면 붙인다 — 기믹이 아니다): 대화 → 다이얼로그 · 겹치는 가방 → 인벤토리(`Inventory`) · 게임 안 달력 → 판 데이터 날짜·시각 + 하루 넘김 이벤트 · 현실 시간 → `Game.Now`·`Day` · 시드 입력·일일 도전 → `NewRun(session, RandomStreams.SeedOf(글자))` · 칸 맵 → `Grid`·`Cell` · 아주 큰 수 → `BigNumber` · 되감기 → `HistoryMark`·`UndoTo` · 판 밖 일(로비·뽑기·일일 임무) → 프로필 + 프로필도 행동마다 저장 · 세이브 슬롯 → `UseSlot`·`SlotInfoOf` · 키 바꾸기 → 입력(`GameInput`) · Steam(기본 켬). 선택 기능(다이얼로그·인벤토리·입력·Steam)을 켜는 법은 `Modules/Setup.md`.
+부가 기능(명세서 6절)을 무엇으로 만드나는 `Start/SpecGuide.md` 2절.
 
-## 10. CSV — DB 목록을 시트에서 한꺼번에 고치기
+## 10. 표 파일(CSV) — 많은 값을 한꺼번에 고치기
 
-`MomoiProject → DB`에서 탭을 고르고(밸런싱 값·가중치 표·인스턴스·액티브 효과·로그·상태 효과·설정·프로젝트 DB 종류 — 키워드·클래스·이벤트처럼 전용 화면 탭엔 없다) 목록 맨 위 폴더 줄의 **CSV** 버튼 → **CSV로 내보내기…** · **CSV 가져오기…**(인스턴스 탭은 클래스마다 **Card 내보내기…**·**Card 가져오기…**). 가져온 것은 **적용 전**(작업본) — Ctrl+S로 적용, 사이드바 **되돌리기**로 버림. 가져온 뒤 검증이 다시 돈다.
+개발자가 시트로 고치고 싶어 하면 AI가 파일로 내보내 주고, 받은 파일을 다시 넣는다. `Logs/MomoiProject/Editor.request`에 적는다(`Modules/Testing-Assets.md` 2-7).
 
-- 결과 창 예: "3개 고침, 1개 새로 만듦(적용 전 — Ctrl+S로 적용)." · "모르는 칸(건너뜀): hp" · "goblin.maxHp: 정수가 아닙니다('스무')". 문제 줄은 20줄까지. "고침" = 값이 실제로 바뀐 항목 수.
-- **잠긴 종류(인스턴스 포함)는 없는 ID를 건너뛴다**("없는 id n개는 건너뜀 — 새 항목은 AI가 만든다."). 구조 편집을 열었으면 새 인스턴스로 만든다. 개발자 종류는 새 항목으로 만든다. CSV에 없는 항목은 지우지 않는다. 팀이 같이 고치면 마지막 가져오기가 남는다 — 가져오기 전에 DB 변경을 먼저 저장해 둔다.
+- `표 내보내기 <종류> <파일>` — 종류는 부르는 이름이나 형식 이름(`밸런싱 값` · `MobData`), 인스턴스는 값의 클래스 이름(`Card`). 파일은 개발자가 찾기 쉬운 곳(바탕화면 등)에 두고 대화에 붙인다.
+- `표 가져오기 <종류> <파일>` — 읽은 값은 바로 에셋에 들어간다. 가져온 뒤 검증이 다시 돈다. '적용 전' 변경이 남아 있으면 가져오지 않는다.
+- 결과 예: "3개 고침, 1개 새로 만듦" · "모르는 칸(건너뜀): hp" · "goblin.maxHp: 정수가 아닙니다('스무')". 문제 줄은 20줄까지. "고침" = 값이 실제로 바뀐 항목 수.
+- 없는 ID의 줄은 새 항목이 된다. 표에 없는 항목은 지우지 않는다. 오타로 새 항목이 생기지 않았는지 "새로 만듦"의 수를 본다. 팀이 같이 고치면 마지막 가져오기가 남는다.
 - `id` 칸이 없으면 "첫 줄에 'id' 칸이 없습니다.", 줄이 둘보다 적으면 "읽을 줄이 없습니다(…)."
 
 칸 규칙:
@@ -466,10 +474,10 @@ public class Strike : GameAction
 | 정수 | `3.0`·`1,000` 받음. 형식에 안 들어가는 크기(`int`의 `3000000000`)는 오류 — 필드를 `long`·`double`로(AI) |
 | 숫자 | 소수점 `.`, 천 단위 쉼표(`1,000.5`) 뺌, 점 없고 쉼표 뒤가 세 자리가 아니면 소수점(`0,5`). `1.000,5`·`0,500`은 "쉼표가 천 단위인지 소수점인지 알 수 없습니다" |
 | 참거짓 | `true`/`false`·`1`/`0`·`o`/`x`·`y`/`n`·`yes`/`no`·`참`/`거짓`. 빈칸은 거짓(목록 아닌 칸) |
-| enum | 코드 이름(대소문자 무시) 또는 DB에 보이는 이름 |
+| enum | 코드 이름(대소문자 무시) 또는 통합 모니터에 보이는 이름 |
 | 글자 | 그대로(앞뒤 공백 포함). 키워드 칸도 글자 — 그룹에 없는 값은 검증 오류 |
 
-모르는 칸은 건너뛰고, 못 읽은 칸은 그 칸만 건너뛴다(목록 아닌 숫자 칸을 비우면 "숫자가 아닙니다('')" — 0을 적는다). 도구용 API `DataCsv`(`GBible.EditorTools`): `Export(Type kind, Type valueClass = null)` · `Import(kind, valueClass, text)` · `ExportToFile` · `ImportFromFile` · `InstanceClasses()`.
+모르는 칸은 건너뛰고, 못 읽은 칸은 그 칸만 건너뛴다(목록 아닌 숫자 칸을 비우면 "숫자가 아닙니다('')" — 0을 적는다). 도구용 API `DataCsv`(`GBible.EditorTools`): `Export(Type kind, Type valueClass = null)` · `Import(kind, valueClass, text)`.
 
 ## 11. 상황별
 
@@ -515,4 +523,3 @@ public static class IdleRules
 |---|---|
 | Undo해도 값이 안 돌아옴 | 행동 밖에서 고쳤다 · `Permanent()` 안 · `HistoryLimit` 넘음 · 방식 `None` |
 | 미리보기와 실제 값이 다름 | 사이에 데이터가 바뀌었거나, 규칙이 세션 밖 값(`UnityEngine.Random`·`Time.time`)을 썼다 |
-| 테스트 `Assert.Throws<InvalidOperationException>(Preview…)` 실패 | 플레이어용 실패는 `GameFailure`다 |

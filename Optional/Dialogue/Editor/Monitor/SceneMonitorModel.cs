@@ -122,7 +122,7 @@ namespace GBible.Dialogue
         public readonly List<MonitorCell> cells = new List<MonitorCell>();
         // 흐리게(쓰러진 유닛 · 빈 칸).
         public bool dim;
-        // 줄을 누르면 DB 창에서 여는 항목 ID.
+        // 줄을 누르면 상세 창으로 여는 항목 ID.
         public string dataId = "";
         // 줄을 누르면 Project 창에서 가리키는 에셋(지도 · 장면 그래프).
         public UnityEngine.Object asset;
@@ -684,7 +684,7 @@ namespace GBible.Dialogue
                 return page;
             }
             page.status = story.ended ? $"이야기가 끝났습니다 — 엔딩 {Show(story.ending)}" : "이야기를 시작하지 않았습니다";
-            page.Act(GroupFlow, "새 판 시작", "판을 새로 시작합니다(DB › 시작 파일의 새 판 행동이 돕니다 — 보통 '이야기 시작').", () => GBibleRuntime.StartNewRun(session), GBibleRuntime.Session == session, true);
+            page.Act(GroupFlow, "새 판 시작", "판을 새로 시작합니다(시작 설정의 새 판 행동이 돕니다 — 보통 '이야기 시작').", () => GBibleRuntime.StartNewRun(session), GBibleRuntime.Session == session, true);
             AddRecord(page, session.Game);
             return page;
         }

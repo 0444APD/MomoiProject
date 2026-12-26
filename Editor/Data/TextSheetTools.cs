@@ -29,7 +29,6 @@ namespace GBible.EditorTools
     {
         public const string SettingsPath = EditorDatabase.DataRoot + "/Resources/MomoiProject/LocalizationSettings.asset";
         public const string TableFolder = EditorDatabase.DataRoot + "/Texts";
-        const string Menu = "MomoiProject/다국어/";
 
         // 설정이 없으면 원문 언어 표와 함께 만든다.
         public static LocalizationSettings EnsureSettings()
@@ -62,7 +61,6 @@ namespace GBible.EditorTools
             AssetDatabase.SaveAssetIfDirty(asset);
         }
 
-
         // 설정의 모든 언어에 표가 있게 한다(새로 추가한 언어).
         static void FillTables(LocalizationSettings settings)
         {
@@ -75,15 +73,14 @@ namespace GBible.EditorTools
             if (changed) Save(settings);
         }
 
-        [MenuItem(Menu + "시트 내보내기 (CSV)", priority = 60)]
-        static void ExportMenu()
+        [EditorTask("시트 내보내기")]
+        static string ExportTo(string path)
         {
+            if (path.Length == 0) throw new ArgumentException("내보낼 파일 경로를 붙입니다(.csv).");
             var settings = EnsureSettings();
             FillTables(settings);
-            var path = EditorUtility.SaveFilePanel("텍스트 시트 내보내기", "", "texts.csv", "csv");
-            if (string.IsNullOrEmpty(path)) return;
             File.WriteAllText(path, Export(settings), new UTF8Encoding(true));
-            Debug.Log($"[다국어] 텍스트 시트를 내보냈습니다: {path}");
+            return "내보냈습니다: " + Path.GetFullPath(path);
         }
 
         public static string Export(LocalizationSettings settings)
@@ -124,21 +121,21 @@ namespace GBible.EditorTools
                 yield return row;
         }
 
-        [MenuItem(Menu + "시트 가져오기 (CSV)", priority = 61)]
-        static void ImportMenu()
+        // 번역 언어만 가져온다. 원문 열은 에디터에서 쓰는 것이 기준이라 건너뛴다.
+        [EditorTask("시트 가져오기")]
+        static string ImportTranslations(string path) => ImportFrom(path, false);
+
+        [EditorTask("시트 원문까지 가져오기")]
+        static string ImportAll(string path) => ImportFrom(path, true);
+
+        static string ImportFrom(string path, bool includeSource)
         {
+            if (!File.Exists(path)) throw new FileNotFoundException("파일이 없습니다: " + path);
             var settings = EnsureSettings();
             FillTables(settings);
-            var path = EditorUtility.OpenFilePanel("텍스트 시트 가져오기", "", "csv");
-            if (string.IsNullOrEmpty(path)) return;
             // UTF-8만(DB CSV와 같은 검사): CP949로 저장한 시트는 한글이 U+FFFD로 깨진 채 들어가 원문 표까지 덮을 수 있다.
-            if (!DataCsv.TryReadUtf8(path, "텍스트 시트 가져오기", out var csv)) return;
-            var choice = EditorUtility.DisplayDialogComplex("텍스트 시트 가져오기",
-                "어느 열을 가져올까요?\n\n번역 언어만: 원문(" + settings.sourceLanguage + ") 열은 건너뜁니다(원문은 에디터에서 쓰는 것이 기준).\n모든 언어: 원문 열도 덮어씁니다.",
-                "번역 언어만", "취소", "모든 언어");
-            if (choice == 1) return;
-            var report = Import(settings, csv, includeSource: choice == 2);
-            Debug.Log("[다국어] " + report);
+            if (!DataCsv.TryReadUtf8(path, "텍스트 시트 가져오기", out var csv)) throw new InvalidOperationException("UTF-8이 아닙니다. UTF-8 CSV로 다시 저장합니다.");
+            return Import(settings, csv, includeSource);
         }
 
         // 시트 내용을 표에 반영하고 요약을 돌려준다. 빈 칸은 기존 값을 지우지 않는다.
@@ -170,13 +167,11 @@ namespace GBible.EditorTools
             return summary;
         }
 
-        [MenuItem(Menu + "번역 검사", priority = 62)]
-        static void CheckMenu()
+        [EditorTask("번역 검사")]
+        static string CheckAll()
         {
-            var settings = EnsureSettings();
-            var issues = Check(settings).ToList();
-            if (issues.Count == 0) Debug.Log("[다국어] 문제 없음");
-            else Debug.LogWarning("[다국어] 번역 검사 " + issues.Count + "건\n" + string.Join("\n", issues));
+            var issues = Check(EnsureSettings()).ToList();
+            return issues.Count == 0 ? "문제 없음" : issues.Count + "건\n" + string.Join("\n", issues);
         }
 
         // 원문 문법 오류, 번역 누락, 번역의 값·용어·태그 차이.
@@ -202,8 +197,6 @@ namespace GBible.EditorTools
                     yield return $"{language.code} · {pair.Key}: {issue}";
             }
         }
-
-
 
         // DB 항목마다 '<id>.name' 키가 원문 표에 있게 한다(없으면 ID를 값으로 더한다).
         public static int FillCodexNames(LocalizationSettings settings)

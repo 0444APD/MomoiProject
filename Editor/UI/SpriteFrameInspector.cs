@@ -11,7 +11,7 @@ using UnityEngine.UIElements;
 
 namespace GBible.EditorTools.UI
 {
-    // 스프라이트 틀 파일의 인스펙터: Project 창(보통 Assets/Dev 아래 아무 폴더)에서 우클릭 › Create › MomoiProject › 스프라이트 틀로 만들고 여기서 채운다.
+    // 스프라이트 틀 파일의 인스펙터: 틀은 AI가 만들고 크기는 여기서 고친다.
     //   ID · 크기 표(이름·가로·세로, 줄 더하기·빼기·빠른 크기·가로세로 바꾸기, 비율 미리보기)
     //   원본 넣기(끌어 놓기 — 하나면 맞춤 창, 여럿이면 지금 맞춤으로 모두 굽기) · 이 틀로 자른 원본(맞추기·예외 촬영 확인) · 쓰는 필드.
     // 크기를 고치면(칸을 벗어나거나 Enter) 바로 저장하고, 바뀐 크기로 구운 이미지를 다시 굽는다.
@@ -56,24 +56,7 @@ namespace GBible.EditorTools.UI
             _root.Add(Caption("원본 일러 하나를 아래 표의 크기마다 한꺼번에 잘라 둔다. 원본을 '원본 넣기'에 끌어 놓거나 이 틀을 쓰는 스프라이트 필드에 넣으면 맞춤 창이 열린다 " +
                               "(공통 맞춤 한 번 + 필요하면 크기마다 따로 잡기 = 예외 촬영)."));
 
-            // ID
-            var idRow = Row();
-            var idField = new TextField("ID") { value = frame.Id };
-            idField.style.flexGrow = 1;
-            idRow.Add(idField);
-            var rename = new Button(() => Rename(idField.value)) { text = "바꾸기" };
-            rename.tooltip = "ID를 바꾸고 이 ID를 쓰는 곳(필드 규칙·자른 기록)도 함께 고친다. 게임 코드의 GameIds 이름도 바뀐다";
-            idRow.Add(rename);
-            _root.Add(idRow);
-            var fileName = Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(frame));
-            var fromFile = IdRules.Normalize(fileName ?? "");
-            if (!string.IsNullOrEmpty(frame.Id) && fromFile.Length > 1 && fromFile != frame.Id)
-            {
-                var hint = Row();
-                hint.Add(Caption($"파일 이름({fileName})과 ID({frame.Id})가 다릅니다."));
-                hint.Add(new Button(() => Rename(fromFile)) { text = $"ID를 '{fromFile}'로" });
-                _root.Add(hint);
-            }
+            _root.Add(Caption("ID " + frame.Id));
 
             BuildSizes(frame);
             BuildSources(frame);
@@ -83,7 +66,7 @@ namespace GBible.EditorTools.UI
             var fields = string.IsNullOrEmpty(frame.Id) ? new List<string>()
                 : KeywordTools.SpriteFieldsLinkedTo(frame.Id).Select(f => $"{f.type.Name}.{f.field.Name}").ToList();
             _root.Add(Caption(fields.Count == 0
-                ? "이 틀을 쓰는 스프라이트 필드가 아직 없습니다(AI가 필드 규칙으로 연결한다 — DB › 클래스 › 클래스 상세의 '스프라이트 틀'). 연결 전에도 위 '원본 넣기'로 미리 잘라 둘 수 있다."
+                ? "이 틀을 쓰는 스프라이트 필드가 아직 없습니다(AI가 필드 규칙으로 연결한다). 연결 전에도 위 '원본 넣기'로 미리 잘라 둘 수 있다."
                 : "쓰는 필드: " + string.Join(", ", fields) + ". 게임 코드: SpriteSpecs.Get(원본, GameIds.SpriteSize." + IdRules.ToIdentifier(frame.Id) + ".크기)"));
         }
 
@@ -409,25 +392,6 @@ namespace GBible.EditorTools.UI
             var count = 0;
             foreach (var framing in SpriteSpecEditor.FramingsOf(frame.Id)) count += SpriteSpecEditor.BakeWithCurrent(framing.source, frame.Id);
             Debug.Log($"[MomoiProject] 틀 '{frame.Id}'로 자른 이미지 {count}개를 다시 구웠습니다.");
-            Rebuild();
-        }
-
-        void Rename(string newId)
-        {
-            var frame = Frame;
-            newId = (newId ?? "").Trim();
-            var oldId = frame.Id;
-            if (newId == oldId) return;
-            try
-            {
-                EditorDatabase.Instance.Rename(frame, newId);
-                SpriteSpecEditor.RenameFrame(oldId, newId);
-                AssetDatabase.SaveAssets();
-            }
-            catch (ArgumentException e)
-            {
-                EditorUtility.DisplayDialog("ID 바꾸기", e.Message.Replace("[MomoiProject] ", ""), "확인");
-            }
             Rebuild();
         }
 

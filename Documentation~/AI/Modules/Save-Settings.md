@@ -1,17 +1,17 @@
 # 저장·설정
 
 프로필·판의 저장과 불러오기, 판 저장 시점, 출시 뒤 저장 호환(저장 변환), 세이브 슬롯, 기기 설정(`GameSettings`), 키 바꾸기(`GameInput`).
-이어 하기·새 판·슬롯을 만들 때, DB › Bootstrap의 판 저장 칸을 정할 때, 데이터 구조를 바꿀 때(특히 출시 뒤) 읽는다.
+이어 하기·새 판·슬롯을 만들 때, Bootstrap의 판 저장 칸을 정할 때, 데이터 구조를 바꿀 때(특히 출시 뒤) 읽는다.
 플레이어의 저장을 잃는 실수가 나는 곳이다. 1·7·8·9절은 줄이지 말고 그대로 지킨다.
 
 ## 1. 핵심 규칙
 
-- 저장은 DB › 시작 파일 › Bootstrap의 판 저장 칸대로 저절로 된다. 저장 코드를 쓰지 않는다. AI는 칸 값을 반영 스크립트로 넣는다(`Modules/Setup.md` 5절).
+- 저장은 Bootstrap의 판 저장 칸대로 저절로 된다. 저장 코드를 쓰지 않는다. AI는 칸 값을 반영 스크립트로 넣는다(`Modules/Setup.md` 5절).
 - 판이 끝나면 버릴 값은 `Session` 구역(`run`), 남을 값은 `Meta` 구역(`profile`). 남길 값은 판 끝 행동이 프로필로 옮긴다.
 - 판은 저절로 불러오지 않는다. 게임이 `GBibleRuntime.LoadRun`을 부르거나 Bootstrap '시작할 때 이어 하기'를 켠다.
 - `SaveRun`·`NewRun`·`ExportRun`은 행동 밖(버튼·`Saving` 등)에서만 부른다.
 - 새 판은 `GBibleRuntime.NewRun`·`StartNewRun`이다. `session.NewRun()`은 파일을 지우지 않아 이어 하기에 예전 판이 남는다(테스트·서버용).
-- [필수] 출시 전에 메뉴 `MomoiProject › 개발 › 출시됨 (저장 호환 유지)`를 켠다. 꺼진 채로 출시하면 구조를 바꾼 다음 버전에서 플레이어의 저장이 초기화된다. 개발자가 누른다 — AI는 출시 준비를 맡으면 알릴 것에 넣는다.
+- [필수] 출시 전에 출시됨을 켠다(7절). 꺼진 채로 출시하면 구조를 바꾼 다음 버전에서 플레이어의 저장이 초기화된다. AI는 출시 준비를 맡으면 켤지 묻고, 개발자가 켜라고 했을 때만 켠다.
 - [필수] 출시 후 데이터 구조를 호환되지 않게 바꾸면 저장 변환을 더한다(8절). 개발 중에는 필요 없다.
 - [필수] 한 번 출시한 변환(표의 줄이든 코드든)은 고치거나 지우지 않는다(그 버전의 저장을 가진 플레이어가 있다).
 - [필수] 게임 규칙에 영향을 주는 값(난이도처럼 결과를 바꾸는 것)은 설정이 아니라 플레이어 데이터에 두고 행동으로 바꾼다. 설정은 기기 값(음량·언어·화면·키)만이다.
@@ -32,7 +32,7 @@
 - **안전한 쓰기**: 모든 저장 파일(설정 포함)은 `이름.tmp`에 끝까지 쓰고 한 번에 바꿔 넣는다. 바로 전 파일은 `이름.bak` 하나로 남는다.
 - 더 생길 수 있는 파일: `이름.broken-<시각>.json`(읽지 못한 원본, 4절) · `이름.reset-<시각>.json`(개발 중 구조가 맞지 않아 치운 파일, 7절).
 
-## 3. 판 저장 시점 — DB › 시작 파일 › Bootstrap
+## 3. 판 저장 시점 — Bootstrap 칸
 
 | 판 저장 | 저장하는 때(+ 끌 때) | 맞는 게임 |
 |---|---|---|
@@ -72,7 +72,7 @@ GBibleRuntime.SaveProfile(session);               // profile.json
 GBibleRuntime.SaveRun(session);                   // Saving → profile.json → run.json(프로필을 따로 부르지 않는다)
 bool loaded = GBibleRuntime.LoadRun(session);     // 성공하면 true, 뒤에 RunLoaded
 GBibleRuntime.NewRun(session, seed);              // 새 판(seed는 생략 가능, RandomStreams.SeedOf("ABCD1234"))
-GBibleRuntime.StartNewRun(session);               // NewRun + Bootstrap '새 판 행동'. 모니터 '새 판'이 이것
+GBibleRuntime.StartNewRun(session);               // NewRun + Bootstrap '새 판 행동'. 통합 모니터 '새 판'이 이것
 GBibleRuntime.DeleteRun();                        // run.json만(.bak·.tmp도)
 ```
 
@@ -82,7 +82,7 @@ GBibleRuntime.DeleteRun();                        // run.json만(.bak·.tmp도)
 
 - 파일이 비었거나 읽지 못하면(쓰는 도중 꺼짐·디스크 가득·JSON 깨짐·게임보다 새 버전) 원본을 `이름.broken-<시각>.json`으로 복사하고 `.bak`으로 이어 간다(Warning "판 불러오기 실패: … — 바로 전 저장(.bak)으로 이어 갑니다"). 켤 때의 프로필도 같다.
 - `.bak`도 안 되면 Error를 남기고 `LoadRun`은 `false` — 그러면 새 판으로 넘어가게 짠다.
-- `DeleteRun`·`NewRun`·`DeleteSlot`·모니터 '프로필 삭제'는 `.bak`·`.tmp`도 지운다.
+- `DeleteRun`·`NewRun`·`DeleteSlot`·통합 모니터 '프로필 삭제'는 `.bak`·`.tmp`도 지운다.
 
 **글자로**(서버·테스트·도구): `session.ExportMeta()`·`ImportMeta(json)`(메타 구역, 빈 글자는 무시) · `ExportRun()`·`ImportRun(json)`(세션 구역·시드·스트림·틱·시간. 형식이 틀리거나 게임보다 새 버전이면 `FormatException` — 판은 그대로). 아직 정의되지 않은 키의 값은 보관했다가 `Define`하는 순간 넣는다. 판을 불러오면 다음 난수 결과까지 저장한 순간과 같다.
 
@@ -102,7 +102,7 @@ GBibleRuntime.SaveRun(session);              // 3. 지금 슬롯의 run.json도 
 
 | 알림 | 오는 때 | 쓰는 곳 |
 |---|---|---|
-| `Saving` | 판을 저장하기 직전(모든 저장 시점·모니터 명령·직접 `SaveRun`) | 화면 쪽에만 있는 상태(위치 등)를 판 데이터에 담는다. 행동 밖이므로 `Game.Do`로 |
+| `Saving` | 판을 저장하기 직전(모든 저장 시점·통합 모니터 명령·직접 `SaveRun`) | 화면 쪽에만 있는 상태(위치 등)를 판 데이터에 담는다. 행동 밖이므로 `Game.Do`로 |
 | `RunLoaded` | `LoadRun` 성공 뒤(시작할 때 이어 하기·테스트 상황 불러오기·`NotifyRunLoaded` 포함) | 화면 쪽 상태를 다시 놓는다. Undo 지점(`HistoryMark`)을 다시 받는다 |
 | `Stopping` | 끄기 직전, 슬롯을 바꾸거나 지우기 직전. 저장보다 먼저 | 마지막 정산을 `Game.Do`로. 이어서 저장된다(지금 슬롯을 지울 때는 저장하지 않는다) |
 
@@ -120,7 +120,7 @@ GBibleRuntime.SaveRun(session);              // 3. 지금 슬롯의 run.json도 
 
 ## 7. 개발 중 · 출시됨
 
-메뉴 `MomoiProject › 개발 › 출시됨 (저장 호환 유지)`(체크 메뉴, 기본 체크 없음 = 개발 중, 바꿀 때 확인 창 "출시 상태"). 상태는 `GameDatabase.IsReleased`에 남아 빌드에 따라간다.
+기본은 개발 중이다. 개발자가 말하면 AI가 `Modules/Testing-Assets.md` 2-7의 `출시됨 on`(되돌릴 때 `출시됨 off`)으로 바꾼다. 상태는 `GameDatabase.IsReleased`에 남아 빌드에 따라간다.
 
 | 상태 | 켤 때 저장 파일의 구조가 지금과 다르면 | DB ID 바꾸기 |
 |---|---|---|
@@ -131,7 +131,8 @@ GBibleRuntime.SaveRun(session);              // 3. 지금 슬롯의 run.json도 
 - 파일마다 그 파일에 남은 구조 전체를 견준다 — 같은 때 저장된 `profile.json`도 함께 옮겨질 수 있다.
 - 경고: "개발 중 데이터 구조가 바뀌어 run.json을(를) 초기화했습니다: '<경로>'가 없어졌거나 이름이 바뀌었습니다. 원래 파일은 …/run.reset-<시각>.json. …"
 - 개발 중 저장을 지키며 시험하려면 필드를 더하기만 하거나 그때만 `[FormerlySerializedAs]`를 단다.
-- 개발 중에 카드·유물 같은 DB 항목 ID를 바꾸면 저장 안의 그 ID는 값(글자)이라 초기화되지도 바뀌지도 않는다. 예전 ID가 남은 판은 모니터 **새 판**, 프로필은 **프로필 삭제**로 지우고 시험한다.
+- 개발자가 하던 판이나 프로필이 초기화되는 변경이면 고치기 전에 알린다.
+- 개발 중에 카드·유물 같은 DB 항목 ID를 바꾸면 저장 안의 그 ID는 값(글자)이라 초기화되지도 바뀌지도 않는다. 예전 ID가 남은 판은 통합 모니터 **새 판**, 프로필은 **프로필 삭제**로 지우고 시험한다.
 - 출시 뒤 ID를 바꾸면 이력의 예전 ID를 다른 항목이 다시 쓸 수 없다(`Modules/DB-Editor.md` 6절).
 
 ## 8. 출시 후 구조 바꾸기 — 저장 변환
@@ -148,7 +149,7 @@ GBibleRuntime.SaveRun(session);              // 3. 지금 슬롯의 run.json도 
 | 쓰지 않게 된 키 | 초기화 | 저장 변환: 키 삭제 |
 | 저장 값 안의 DB 항목 ID(카드·유물 …) | 그대로(7절) | 저절로 — `[DataRef]` 필드와 필드 규칙으로 DB 종류에 연결한 필드만(아래) |
 
-**DB › 개발 › 저장 변환**(`SaveMigrationData`, ID 앞부분 `migration`) — 항목 하나 = 변환 한 단계. AI가 반영 스크립트로 만든다. 코드는 값을 계산해 고칠 때만 쓴다.
+**DB › 저장 변환**(`SaveMigrationData`, ID 앞부분 `migration`) — 항목 하나 = 변환 한 단계. AI가 반영 스크립트로 만든다. 코드는 값을 계산해 고칠 때만 쓴다.
 
 | 칸 | 뜻 |
 |---|---|
@@ -202,7 +203,7 @@ options.Migrations.Add(4, "체력 ×10", state =>   // v3 → v4. 트리: 클래
 - 그때 `DeleteSlot`·`CopySlot`은 프로필을 건드리지 않고 `SlotInfo.HasProfile`은 거짓이다.
 - 테스트 씬의 슬롯은 프로필도 따로 쓴다(`UseSlot(슬롯, ownProfile: true)` — 시험이 플레이어의 프로필을 건드리지 않게).
 - 반영 스크립트: 읽기 `GameDatabase.SlotsShareProfile`, 넣기 `EditorSetSlotsShareProfile(bool)`(지금 값이 기본값(끔)일 때만).
-- **저장 세 겹**(칸을 넘어 함께 · 칸마다 남음 · 한 판 — 수집형의 도감 · 박스 · 던전 한 번): 메타 구역은 모두 함께다. 칸마다 남을 것(박스·재화·스태미나)은 판 데이터(`run`)를 "세이브 칸 전체"로 두고, 던전 한 번은 `run.battle` 같은 칸으로(끝나면 그 칸만 비운다). 판 끝 이벤트를 두지 않고 `NewRun`은 새 게임에서만 부른다.
+- **저장 세 겹**(칸을 넘어 함께 · 칸마다 남음 · 한 판 — 수집형의 도감 · 박스 · 던전 한 번): 메타 구역은 모두 함께다. 칸마다 남을 것(박스·재화·스태미나)은 판 데이터(`run`)를 "세이브 칸 전체"로 두고, 던전 한 번은 `run.battle` 같은 칸으로(끝나면 그 칸만 비운다). 스태미나를 센 시각도 판 데이터에 둔다. 판 끝 이벤트를 두지 않고 `NewRun`은 새 게임에서만 부른다.
 
 | `GBibleRuntime` | 뜻 |
 |---|---|
@@ -214,11 +215,11 @@ options.Migrations.Add(4, "체력 ×10", state =>   // v3 → v4. 트리: 클래
 
 `SlotInfo`: `Name` · `HasProfile` · `HasRun` · `IsEmpty` · `SavedAt`(지역 시각, `slot.json`이 없으면 `default(DateTime)`) · `PlayTime` · `Summary`.
 
-슬롯 화면: `GameScreens.Open(GameScreens.Slots, new SlotsRequest { count = 3, picked = slot => … })`(이름을 정하려면 `names`). `picked`가 불릴 때는 `UseSlot`이 끝난 새 세션이다(12절 예).
+슬롯 화면은 프로젝트가 만든다. 지킬 것은 `Modules/Dialogue.md` 6-1(다이얼로그를 쓰지 않는 게임도 같다).
 
 ## 10. 설정 — DB › 설정 · `GameSettings`
 
-DB 사이드바 **요소** › **설정**(`SettingData`, ID 앞부분 `setting`, 상수 `GameIds.Setting.X`). 항목 하나 = 설정 화면의 칸 하나, 목록 순서 = 화면 순서(`GameSettings.All`). AI가 반영 스크립트로 만들고, 상수를 쓰는 코드는 그다음 박자에 쓴다(`Modules/Core.md` 박자).
+DB › **설정**(`SettingData`, ID 앞부분 `setting`, 상수 `GameIds.Setting.X`). 항목 하나 = 설정 화면의 칸 하나, 목록 순서 = 화면 순서(`GameSettings.All`). AI가 반영 스크립트로 만들고, 상수를 쓰는 코드는 그다음 박자에 쓴다(`Modules/DB-Editor.md` 5-2).
 
 | 칸 | 값 |
 |---|---|
@@ -258,8 +259,8 @@ DB 사이드바 **요소** › **설정**(`SettingData`, ID 앞부분 `setting`,
 | `Raw(key)` · `SetRaw(key, value)` | 원시 값(파일에는 `$` 붙은 키). 라이브러리가 `momoi.slot`·`momoi.input`을 쓰므로 프로젝트는 `mygame.*`처럼 |
 
 - 없는 ID면 `InvalidOperationException`("[MomoiProject] 없는 설정 '…'입니다(DB › 설정)."). ID는 상수로 쓴다.
-- 설정은 행동이 아니라 화면 코드에서 바로 `Set`한다. 파일이 없으면 조용히 기본값, 깨졌으면 `.bak`으로 시작하고 경고. 모니터 데이터 탭에는 없다(`settings.json`을 본다).
-- **설정 화면**은 기본 화면 `GameScreens.Open(GameScreens.Settings)`. 바꾸려면 같은 ID(`momoi.settings`)의 DB › 화면 항목을 만든다. 직접 그릴 때: 슬라이더는 끄는 동안 `Set(id, 값, save: false)`, 놓을 때(`PointerCaptureOutEvent`)·포커스를 잃을 때 `Flush()` · `Changed`를 받아 그 칸만 `SetValueWithoutNotify` · 언어가 바뀌면 칸 이름·선택지 글을 다시 만든다.
+- 설정은 행동이 아니라 화면 코드에서 바로 `Set`한다. 파일이 없으면 조용히 기본값, 깨졌으면 `.bak`으로 시작하고 경고. 통합 모니터 › 지금의 모든 값에는 없다(`settings.json`을 본다).
+- **설정 화면**은 프로젝트가 만든다: `GameSettings.All`을 `category`로 묶어 줄을 만들고, 켜기/끄기 · 선택지는 고르기, 숫자는 슬라이더(0~1이면 %로 보인다), 글은 입력 칸으로 그린다. 바꾸면 바로 `Set`. 슬라이더는 끄는 동안 `Set(id, 값, save: false)`, 놓을 때(`PointerCaptureOutEvent`)·포커스를 잃을 때 `Flush()` · `Changed`를 받아 그 칸만 `SetValueWithoutNotify` · 언어가 바뀌면 칸 이름·선택지 글을 다시 만든다.
 
 ## 11. 입력(키 바꾸기) — 선택 기능 `input`
 
@@ -267,14 +268,14 @@ DB 사이드바 **요소** › **설정**(`SettingData`, ID 앞부분 `setting`,
 2. `ProjectSettings/MomoiProject/Features.json`의 `enabled`에 `input`(명세서 6절에 켠 것만). 다시 컴파일할 때 심볼 `GBIBLE_INPUT`·asmdef 참조 `GBible.Input`이 맞춰진다(`Modules/Setup.md` 9절).
 3. 그 컴파일 뒤에 `GameInput`을 쓴다. `InputAction`·`InputActionAsset`을 직접 쓰는 asmdef(보통 `MomoiProject.Client`)에는 `Unity.InputSystem` 참조를 손으로 더한다.
 
-- DB 탭은 생기지 않는다. 패키지가 없으면 `#if GBIBLE_INPUT` 안의 코드도 깨진다.
+- 패키지가 없으면 `#if GBIBLE_INPUT` 안의 코드도 깨진다.
 - 켤 때 한 번 `GameInput.Use(InputSystem.actions)`(Project-wide Actions, 보통 `Assets/InputSystem_Actions.inputactions`) — `Bootstrap`의 `Started` 또는 `AfterSceneLoad` 부트 함수(`if (GameInput.Actions == null && InputSystem.actions != null)`). 저장된 바꾼 키(원시 값 `momoi.input`)를 덮어 씌우고 켠다.
 - 동작(`Player/EndTurn` …)은 AI가 `.inputactions`(JSON)에 더한다. `InputSystem.actions == null`이면 개발자에게 알린다.
 - 입력은 Input System 그대로 읽고(`WasPressedThisFrame()`), 규칙은 행동으로 바꾼다. 키를 바꾸는 중에는 `GameInput.IsRebinding`으로 다른 입력을 막는다.
 - `Rebind(동작, 번호, 결과, allowDuplicates = false)`: 동작을 잠시 끄고 다음 키를 기다린다. **Esc는 취소**(그 Esc는 창 닫기·일시정지로 가지 않는다). **같은 묶음(액션 맵)의 다른 바인딩**(같은 동작의 다른 키 포함)과 겹치면 되돌리고 `Conflict`에 겹친 동작을 담는다. 겹치지 않으면 저장하고 `Changed`. 결과는 `Done`·`Cancelled`·`Conflict`.
 - composite(WASD) 자체는 못 바꾼다(`InvalidOperationException`) — 안의 칸(번호 + 1 …)을 하나씩. 한 번에 하나만 기다린다(또 부르면 앞의 것은 `Cancelled`).
 - 그 밖: `Find("Player/Jump")`(없으면 `InvalidOperationException`) · `BindingText(action, index = -1)` · `CancelRebind()` · `ResetBindings(action = null)` · `event Action Changed`.
-- 키 바꾸기 화면은 기본 화면이 없어 프로젝트 화면으로 만든다(`OnOpen`에서 `Changed += Build`, `OnClose`에서 `-=`·`CancelRebind()`, `isComposite` 줄은 건너뛰고 칸마다 줄).
+- 키 바꾸기 화면도 프로젝트가 만든다(`OnOpen`에서 `Changed += Build`, `OnClose`에서 `-=`·`CancelRebind()`, `isComposite` 줄은 건너뛰고 칸마다 줄).
 
 ## 12. 상황별
 
@@ -298,22 +299,24 @@ protected override void Draw() => Q<Button>("continue").SetEnabled(GBibleRuntime
 **타이틀의 슬롯 3개**
 
 ```csharp
-[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
-static void Hook() => GBibleRuntime.SlotSummary = s => { var run = s.Game.Data().Run; return run.IsActive ? $"{run.floor}층 · 골드 {run.gold}" : "진행 중인 판 없음"; };
+// Client/Bootstrap.cs의 Hook 안에 한 줄
+GBibleRuntime.SlotSummary = s => { var run = s.Game.Data().Run; return run.IsActive ? $"{run.floor}층 · 골드 {run.gold}" : "진행 중인 판 없음"; };
 
-OnClick("start", () => GameScreens.Open(GameScreens.Slots, new SlotsRequest
+// 슬롯 칸을 눌렀을 때
+void Pick(string slot)
 {
-    count = 3,
-    picked = slot => { var s = GBibleRuntime.Session; if (!GBibleRuntime.LoadRun(s) || !s.Game.Data().Run.IsActive) GameScreens.Do(() => new StartRun()); },
-}));
+    GBibleRuntime.UseSlot(slot);                 // 세션이 새로 만들어진다 — 앞에서 들고 있던 Game을 쓰지 않는다
+    var session = GBibleRuntime.Session;
+    if (!GBibleRuntime.LoadRun(session) || !session.Game.Data().Run.IsActive) GBibleRuntime.StartNewRun(session);
+}
 ```
 
 **게임 코드가 쓰는 설정**(`battleSpeed`: 숫자 1~3, 단위 0.5, 적용 대상 없음) — `Started`에서 `Apply(GameIds.Setting.BattleSpeed)` 한 번, `GameSettings.Changed -= Apply; += Apply;`. `Apply`는 그 ID일 때 `GameView.PresentationSpeed = (float)GameSettings.Number(id)`. 연출 속도·화면 흔들림은 화면의 일이라 행동이 아니다.
 
 ## 13. 출시 전 확인(저장 쪽)
 
-- `출시됨 (저장 호환 유지)` 체크(1절) · `Logs/MomoiProject/DbStatus.txt` "검증 통과"에 '적용 전' 없음 · `Logs/Editor.log`에 "저장할 수 없는 참조입니다" 경고 없음(저장 값 안의 DB 항목 ID 필드에는 `[DataRef(종류)]`).
-- 저장 → 끄기 → 불러오기로 값·난수 결과가 이어지는지 모니터 저장 명령으로 확인한다.
+- 출시됨을 켬(`출시됨 on` — `Modules/Testing-Assets.md` 2-7) · `Logs/MomoiProject/DbStatus.txt` "검증 통과"에 '적용 전' 없음 · `Logs/Editor.log`에 "저장할 수 없는 참조입니다" 경고 없음(저장 값 안의 DB 항목 ID 필드에는 `[DataRef(종류)]`).
+- 저장 → 끄기 → 불러오기로 값·난수 결과가 이어지는지 통합 모니터 저장 명령으로 확인한다.
 - Steam Cloud 동기화 설정은 `Modules/Steam.md`(`settings.json`은 제외).
 
 ## 14. 주의할 점

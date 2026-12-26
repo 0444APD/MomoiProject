@@ -9,7 +9,6 @@ namespace GBible.Data
     // 풀은 뽑는 순간에 만든다: 미리 정한 항목 + 조건(진행·도전과제) + 플레이어 데이터 목록 줄(판에서 만들어진 것) − 뺄 목록(가진 것).
     // 줄마다 '고정 %'(전체 중 그 %) 또는 '무게'(고정 %가 남긴 몫을 무게 비율로) — "이 묶음(안쪽 표) = 전체의 5%". 상세 위 요약에 줄마다 최종 %가 보인다(Preview).
     [Database("가중치 표", Group = "DB", Order = 45, IdPrefix = "table")]
-    [CreateAssetMenu(menuName = "MomoiProject/가중치 표", fileName = "NewWeightTable")]
     public sealed class WeightTableData : GameData
     {
         [FieldLabel("항목")] public List<WeightTableEntry> entries = new List<WeightTableEntry>();
@@ -118,22 +117,22 @@ namespace GBible.Data
         [InspectorName("플레이어 데이터 목록")] List,
     }
 
-    [Serializable, DataRow]
+    [Serializable]
     public sealed class WeightTableEntry
     {
         [FieldLabel("줄 종류"), Tooltip("항목 하나: DB 항목 하나. 플레이어 데이터 목록: 판에서 만들어진 목록의 요소마다 후보(무게·개수·조건은 요소마다 같다)")]
         public WeightEntrySource source = WeightEntrySource.Item;
         [FieldLabel("항목"), DataRef(typeof(GameData)), ShowIf(nameof(source), WeightEntrySource.Item), Tooltip("DB 항목(인스턴스·다른 가중치 표 …). 다른 가중치 표면 그 표에서 다시 뽑는다")] public string item = "";
-        [PlayerDataRef, FieldPathRoot(FieldPathRootKind.PlayerDataKey), FieldLabel("플레이어 데이터"), ShowIf(nameof(source), WeightEntrySource.List)] public string listKey = "";
-        [FieldPath(EmptyLabel = "값 전체", Root = nameof(listKey)), FieldLabel("필드(목록)"), ShowIf(nameof(source), WeightEntrySource.List), Tooltip("요소가 ID 글자거나 id가 있는 객체인 목록")] public string listPath = "";
+        [PlayerDataRef, FieldLabel("플레이어 데이터"), ShowIf(nameof(source), WeightEntrySource.List)] public string listKey = "";
+        [FieldLabel("필드(목록)"), ShowIf(nameof(source), WeightEntrySource.List), Tooltip("요소가 ID 글자거나 id가 있는 객체인 목록. 비우면 값 전체")] public string listPath = "";
         [FieldLabel("방식"), Tooltip("고정 %: 전체 중 이 %(묶음이면 묶음 전체가 이 %). 무게: 고정 % 줄이 남긴 몫을 무게 줄끼리 무게 비율로 나눈다. 조건으로 줄이 빠지면 고정 %는 그대로, 빠진 몫은 무게 줄이 나눠 가진다")]
         public WeightMode mode = WeightMode.Weight;
         [FieldLabel("무게"), ShowIf(nameof(mode), WeightMode.Weight)] public double weight = 1;
         [FieldLabel("%(전체 중)"), ShowIf(nameof(mode), WeightMode.Percent), Tooltip("전체 중 이 줄이 나올 %. 목록 줄이면 요소들이 이 %를 나눠 가진다")] public double percent = 10;
         [FieldLabel("값을 밸런싱 값에서"), DataRef(typeof(BalanceData)), Tooltip("고르면 무게(고정 %면 %) = 이 밸런싱 값(곡선)의 단계 값. 천장·운·레벨·깊이에 따라 바뀌는 확률")] public string weightBalance = "";
-        [PlayerDataRef, FieldPathRoot(FieldPathRootKind.PlayerDataKey), FieldLabel("단계(플레이어 데이터)"), ShowIf(nameof(weightBalance)), Tooltip("곡선의 단계로 쓸 숫자. 비우면 기준값")] public string weightStepKey = "";
+        [PlayerDataRef, FieldLabel("단계(플레이어 데이터)"), ShowIf(nameof(weightBalance)), Tooltip("곡선의 단계로 쓸 숫자. 비우면 기준값")] public string weightStepKey = "";
         // 뿌리 = 바로 위 '단계(플레이어 데이터)'(Root를 정하지 않으면 줄에서 처음 만나는 뿌리 칸인 '플레이어 데이터'(listKey)를 본다).
-        [FieldPath(EmptyLabel = "값 전체", Root = nameof(weightStepKey)), FieldLabel("단계 필드"), ShowIf(nameof(weightBalance))] public string weightStepPath = "";
+        [FieldLabel("단계 필드"), ShowIf(nameof(weightBalance)), Tooltip("비우면 값 전체")] public string weightStepPath = "";
         [FieldLabel("최소 개수")] public int minCount = 1;
         [FieldLabel("최대 개수")] public int maxCount = 1;
         [FieldLabel("조건(맞을 때만 후보)"), SerializeReference] public Condition condition;
@@ -155,8 +154,8 @@ namespace GBible
         [DataRef(typeof(WeightTableData)), FieldLabel("가중치 표")] public string table = "";
         [FieldLabel("횟수")] public int count = 1;
         [FieldLabel("서로 다른 것만")] public bool unique;
-        [PlayerDataRef, FieldPathRoot(FieldPathRootKind.PlayerDataKey), FieldLabel("넣을 플레이어 데이터")] public string key = "";
-        [FieldPath(EmptyLabel = "값 전체"), FieldLabel("필드(목록)")] public string path = "";
+        [PlayerDataRef, FieldLabel("넣을 플레이어 데이터")] public string key = "";
+        [FieldLabel("필드(목록, 비우면 값 전체)")] public string path = "";
 
         public override OutcomeKinds Kind => OutcomeKinds.PlayerData;
 
@@ -191,8 +190,8 @@ namespace GBible
         [FieldLabel("서로 다른 것만")] public bool unique = true;
         [FieldLabel("최소 개수"), Tooltip("0이면 고르지 않고 넘길 수 있습니다(건너뛰기)")] public int min = 1;
         [FieldLabel("최대 개수")] public int max = 1;
-        [PlayerDataRef, FieldPathRoot(FieldPathRootKind.PlayerDataKey), FieldLabel("고른 것을 넣을 플레이어 데이터"), Tooltip("비우면 넣지 않습니다(고른 뒤 결과만)")] public string key = "";
-        [FieldPath(EmptyLabel = "값 전체"), FieldLabel("필드(목록)")] public string path = "";
+        [PlayerDataRef, FieldLabel("고른 것을 넣을 플레이어 데이터"), Tooltip("비우면 넣지 않습니다(고른 뒤 결과만)")] public string key = "";
+        [FieldLabel("필드(목록, 비우면 값 전체)")] public string path = "";
         [SerializeReference, FieldLabel("고른 뒤 결과")] public List<Outcome> then = new List<Outcome>();
 
         public override OutcomeKinds Kind => OutcomeKinds.PlayerData;

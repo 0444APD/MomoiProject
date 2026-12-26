@@ -91,19 +91,6 @@ namespace GBible.Tests
         }
 
         [Test]
-        public void 결과의_반영할_값은_같은_규칙의_트리거_이벤트에서_고른다()
-        {
-            var log = Make<StatData>("stat1");
-            log.triggers.Add(new TriggerRule { when = Kill(), then = { new RecordOutcome() } });
-            var so = new SerializedObject(log);
-            var field = so.FindProperty("triggers.Array.data[0].then.Array.data[0].field");
-            Assert.IsNotNull(field);
-            Assert.AreEqual(typeof(TestKill), FieldPathContext.RootType(field, out _));
-            Assert.AreEqual(OutcomeKinds.Record, TriggerSlots.OutcomeSlotOf(so.FindProperty("triggers.Array.data[0].then")).Allowed);
-            Assert.AreEqual(TriggerKinds.Event, TriggerSlots.TriggerSlotOf(so.FindProperty("triggers.Array.data[0].when")).Allowed);
-        }
-
-        [Test]
         public void 같은_칸_찾기가_DB_종류와_기능_목록_안쪽까지_본다()
         {
             var achievement = Make<AchievementData>("achievement1");

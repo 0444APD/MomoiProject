@@ -4,9 +4,9 @@ GBible을 이어서 개발하는 사람(또는 AI 협업자)이 처음 여는 �
 
 ## 1. 이름과 정체
 
-- 프로젝트 이름은 **Momoi Project**. Unity 프로젝트와 이 저장소의 시스템 전체를 가리킨다. **코드 안의 이름(네임스페이스 · 어셈블리 · 클래스)은 `GBible`**, **깃 · 폴더 · 화면(메뉴 · 창 · 콘솔)에 보이는 이름은 `MomoiProject`**. 옛 이름은 코드 `GameSystems`, 화면 `Game Systems`(옛 이름을 잇는 코드는 `LibraryDev.md` 6-2절).
+- 프로젝트 이름은 **Momoi Project**. Unity 프로젝트와 이 저장소의 시스템 전체를 가리킨다. **코드 안의 이름(네임스페이스 · 어셈블리 · 클래스)은 `GBible`**, **깃 · 폴더 · 화면(버튼 · 창 · 콘솔)에 보이는 이름은 `MomoiProject`**. 옛 이름은 코드 `GameSystems`, 화면 `Game Systems`(옛 이름을 잇는 코드는 `LibraryDev.md` 6-2절).
 - 패키지 `com.momoi.gbible`(표시 이름 GBible). 게임 프로젝트의 `Packages/com.momoi.gbible`에 embedded 패키지로 들어간다(서브모듈 또는 clone — 설치 방식은 `AI/Maintain/GBibleUpdate.md` 1절). Unity 6000.6.3f1, PC 전용.
-- **정체**: 로직 · DB 항목 · 화면 · 테스트 도구는 AI(Claude Code)가 문서를 보고 코드로 만들고, GBible은 개발자가 그것을 에디터에서 읽고(모니터링) · 밸런싱 값을 바꾸고 · 테스트하는 도구다. 개발자가 직접 하는 것은 밸런싱 값 · 스토리 지도와 장면 그래프 · 레벨 배치 · 에셋 가져오기.
+- **정체**: 로직 · DB 항목 · 화면 · 테스트 도구는 AI(Claude Code)가 문서를 보고 코드로 만들고, GBible은 개발자가 그것을 에디터에서 읽고(모니터링) · 밸런싱 값을 바꾸고 · 테스트하는 도구다. 개발자가 직접 하는 것은 밸런싱 값 · 스토리 지도와 장면 그래프 · 씬의 레벨 배치 · 리소스 주기(파일을 주고 쓸 곳을 말한다). DB 항목은 레벨까지 모두 요청으로 만든다.
 - **기믹의 범위**: 게임 기믹은 대략 발라트로 · 와일드프로스트 · 매지크래프트 · 세피리아 안에서 논다고 본다. 기믹 · 룰 다양성의 범위일 뿐 장르 · UI · 싱글/멀티는 자유다. 나머지(대화 · 달력 · 현실 시간 · 칸 맵 · 큰 수 …)는 다이얼로그처럼 탈부착되는 부가 기능.
 - 대화에서 쓰는 이름: **미도리** = 지금 방식(위 정체, 2026-10-05 전환), **모모이** = 그 전의 작성 전용 방식(태그 `momoi-final` = c0923a0, 백업 `D:\Unity\Projects\Momoi` — 지운 코드 · 도움말 · 샘플이 거기 남아 있다).
 
@@ -20,35 +20,39 @@ GBible을 이어서 개발하는 사람(또는 AI 협업자)이 처음 여는 �
 | GBible 업데이트 흐름 · 배포 · 메뉴얼을 고치라는 지시 | `Documentation~/AI/Maintain/GBibleUpdate.md`(배포 5절, 문서 고치기 6절) |
 | 3D 배경 위의 2D 스프라이트 필드(기법 문서 + 복사해 쓰는 셰이더 · 메시 틀) | `Documentation~/AI/Modules/Field-3D.md` · `Documentation~/AI/Templates/Field3D/` |
 | 버전별 변경 · '다음 배포' | `CHANGELOG.md` |
-| 사람용 가이드(개발자가 읽는 장 + 예시 코드) | `Documentation~/Guide/` |
 | Unity에서 사람이 직접 봐야 하는 확인 목록 | `Documentation~/PendingChecks.md` |
-| 개요 · 메뉴 | `README.md` |
+| 설치 · 개요 | `Documentation~/AI/Modules/Setup.md` · `Documentation~/AI/Index.md` |
 | 자세한 지난 경위 | git log · `CHANGELOG.md`(이 문서에는 요약만) |
 
 ## 3. 지금 상태
 
-- **버전 0.11.0**(2026-12-18). 원격 `https://github.com/0444APD/MomoiProject`, 작업 브랜치 `rebuild`, 배포 브랜치 `master`(브랜치 · 푸시 규칙은 `LibraryDev.md` 2절).
-- **갖춘 것(요약)**: 엔진 독립 코어(행동 처리기 · 플레이어 데이터 저장소 · Undo · 판 저장 · 시드 난수 · 게임 시계 · Journal) · DB(원형 정의, 항목당 에셋, Ctrl+S 일괄 쓰기, 구조 잠금 `EditorPolicy`, AI의 DB 반영 스크립트 `[DbSeed]`) · 조건 · 결과 Block과 패시브 효과 · 상태 효과 · 보정 · 가중치 표 · 밸런싱 값 · 다국어(ICU 문장 틀 · 조사) · 화면(`GameView` 연출 대기열 · `GameScreens` · 데이터 연결) · 씬 흐름 · 세이브 슬롯 · 설정 · 오디오 · 테스트 씬과 테스트 상황 · 모니터 · AI 요청 파일(`RunTests.request` · `Play.request`) · 멀티(매칭큐 · 사설 호스트 · 시험 모드, 가짜 구현까지) · 선택 모듈(다이얼로그 · 인벤토리 · 입력 · Steam) · UI 키트(`Documentation~/AI/Templates/UI/`) · 기본 글꼴 Pretendard. 각각의 규칙은 `AI/Modules/`.
-- **AI 문서 구조**(2026-12 리뉴얼): `Documentation~/AI/` 아래 `Index.md`(상시) · `Start/`(진행 흐름 · 흡수 · 시스템 · 화면 · 명세서) · `Maintain/`(요청 · 변경 · GBible 업데이트 · 라이브러리 개발) · `Modules/`(기능별) · `Templates/`(CLAUDE 칸 · 스킬 · 결정 기록 · 명세서 · 요소 · UI). 옛 문서(ProjectFlow · 관례 · NamingGuide · Manual · BuildGuide · Architecture · Review · ManualMap · DryRuns 등)의 내용은 여기로 옮겼다.
-- **마지막 검증 기록**: 게임 프로젝트 아스트라에(macOS, Unity 6000.6.12f1)에서 GBible 테스트 · 다이얼로그 테스트 모두 통과(2026-12-13 — 요청 파일 `RunTests.request` `all`). 검증 절차는 `LibraryDev.md` 4절(Windows PowerShell — macOS에서는 아직 쓸 수 없다).
+- **버전 0.12.0**(2026-12-21). 원격 `https://github.com/0444APD/MomoiProject`, 작업 브랜치 `rebuild`, 배포 브랜치 `master`(브랜치 · 푸시 규칙은 `LibraryDev.md` 2절).
+- **갖춘 것(요약)**: 엔진 독립 코어(행동 처리기 · 플레이어 데이터 저장소 · Undo · 판 저장 · 시드 난수 · 게임 시계 · Journal) · DB(원형 정의, 항목당 에셋, AI의 DB 반영 스크립트 `[DbSeed]`, 저절로 도는 검증) · 조건 · 결과 Block과 패시브 효과 · 상태 효과 · 보정 · 가중치 표 · 밸런싱 값 · 다국어(ICU 문장 틀 · 조사) · 화면(`GameView` 연출 대기열 · `GameScreens` · 데이터 연결) · 씬 흐름 · 세이브 슬롯 · 설정 · 오디오 · 테스트 씬과 테스트 상황 · 통합 모니터 · AI 요청 파일(`RunTests.request` · `Play.request`) · 멀티(매칭큐 · 사설 호스트 · 시험 모드, 가짜 구현까지) · 선택 모듈(다이얼로그 · 인벤토리 · 입력 · Steam) · UI 키트(`Documentation~/AI/Templates/UI/`) · 기본 글꼴 Pretendard. 각각의 규칙은 `AI/Modules/`.
+- **AI 문서 구조**(2026-12 리뉴얼): `Documentation~/AI/` 아래 `Index.md`(상시) · `Start/`(세션마다 읽는 공통 규칙 `Common.md` · 단계 지도 · 흡수 · 시스템 · 화면 · 명세서 칸) · `Work/`(말로 시키는 일의 지침 한 장 · 밸런싱) · `Maintain/`(요청 · 변경 · GBible 업데이트 · 라이브러리 개발) · `Modules/`(기능별) · `Templates/`(CLAUDE 칸 · 결정 기록 · 명세서 · 요소 · UI). 늘 읽는 것은 `Index.md`와 `Start/Common.md` 둘이고, 코드를 만들면 `Modules/Core.md`, 화면을 만들면 `Modules/UI-Design.md`를 더 읽는다. 나머지는 하는 일의 문서와 절만 읽게 나눠 두었다(나누는 규칙은 `Maintain/GBibleUpdate.md` 6-2). 사람이 읽는 안내서 · 스킬 · README는 없다.
+- **마지막 검증 기록**: 0.12.0을 게임 프로젝트(macOS, Unity 6000.7.0f1)에서 확인했다 — 컴파일 검사와 `GBible.Tests.Editor` · 그 게임의 규칙 테스트 통과(2026-12-27, 요청 파일 `RunTests.request`). 다이얼로그 · 인벤토리 테스트는 0.11.0 앞(2026-12-13, 아스트라에)이 마지막이다. 윈도우 · 서버 조건 컴파일 · 플레이어 조건 컴파일은 0.12.0에서 확인하지 않았다. 절차는 `LibraryDev.md` 4절.
 - **실험실** `D:\Unity\Projects\UITemplateLab`: 이 저장소의 git 클론을 Packages에 둔 Unity 프로젝트(원격 = GitHub, 다이얼로그 기능 켜 둠). 고치면 이 저장소에 커밋하고 실험실에서 받는다. 실험실 전용 코드(`Lab/FontForge.cs` · `KitGlyph` · `Client/Lab/SlotProfileCheck` · 시드 `LabSlotShareSeeds` — 지금은 끔)는 GBible에 옮기지 않았다.
 
 ## 4. 앞으로의 안건
 
-1. **UI 템플릿 다지기**(옛 안건 11): 키트는 실험실 승인본으로 바꿨고(`Kit.uss` · `Code/` · `Samples/` · `Textures/`), 게이지(`KitGauge` · 타격 `Hit`)는 확정(2026-10-16 — 늘임 그라데이션은 넣지 않음). 게임 화면의 디자인 전제(권장 다섯 가지 — 크기 · 위치 · 세부 모양은 지침으로 두지 않는다) · 문법 · 키트 쓰는 법은 `AI/Modules/UI-Design.md`.
+0. **에디터 창 걷어내기** — 개발자는 말로 요청하거나 질문 블럭에 답하고, 창에는 그 프로젝트에 필요한 것만 남긴다. 통합 모니터(`Editor/Hub/`, `AI/Modules/Hub.md` · `Hub-Board.md`)로 대화 · 질문 · 지금 · DB(보기와 값 고치기) · 기록 · 명령을 옮기고, 옛 모니터 창 · 게임 안 테스트 패널 · 상단 메뉴를 없앴다(입구는 도구 줄의 MomoiProject 버튼 하나, 나머지는 `[EditorTask]`로 AI가 부른다. 빌드를 점검할 때 쓰는 점검 패널은 `Documentation~/Checks/CheckPanel.cs`).
+   - 에셋 관리 창과 오디오 창은 없앴다. 리소스는 대화나 `Inbox/`로 받아 AI가 정리하고(`AI/Modules/Testing-Assets.md` 7절), 소리의 흐름은 통합 모니터 › 지금 › 소리에 있다.
+   - DB 창과 그것만 쓰던 코드(목록 · 상세 · 조건식 편집 · 배치 편집 · 구조 잠금)도 없앴다. 값은 통합 모니터의 'DB' 칸에서 고치고, 검증 오류는 `DB 오류 n`으로 보며(`Editor/Hub/HubChecks.cs`), 나머지는 AI가 말을 듣고 한다(`AI/Modules/DB-Editor.md` · `Testing-Assets.md` 2-7).
+   - 남은 것: 새 프로젝트가 처음부터 좌우 배치로 열리게. 윈도우에서 대화 칸 확인(훅 `hub-say.sh` · `hub-ask.sh`가 Git Bash에서 도는지 · 모드 `hub-link` · `앱에서 열기`). 항목의 `folder`를 없앨지(보여 주는 곳이 없다 — 만들어진 프로젝트의 데이터와 만드는 코드가 써서 두었다).
+   - 다이얼로그의 씬 모니터 같은 제작 도구는 지우지 않는다.
+1. **UI 템플릿 다지기**(옛 안건 11): 0.12.0에서 견본과 장식 도구를 없애고 키트를 개념 + 속성표로 바꿨다(`UI-Kit.md`와 `UI-Kit-*.md`). 개발자가 속성을 고르고 미리보기로 정한다. 속성으로 되지 않는 요청이 나오면 완성품을 더하지 않고 속성을 넓힌다.
    - 남은 것: 샘플 리소스(배경 · 캐릭터 일러스트 — 개발자가 구한다), 정보 아이콘(개발자가 요청하면 AI가 Astrae Oratio 풍으로).
-   - HUD · 거점 · 이벤트 견본은 만들지 않는다(디자인 규칙 + 키트 부품 조합으로 프로젝트에서 짠다).
-2. **연출 기능을 바로 쓸 수 있게**(옛 안건 12): 핵심은 UI 애니메이션 — UI 쪽 빛 · 펑은 키트로 옮겼다(`KitFx` · `KitSheen` · `KitGlow`, 견본 `Samples/Effects.uxml`).
+   - 견본 화면은 다시 만들지 않는다(그대로 베껴져 화면들이 같은 짜임이 된다). 기준이 모자라면 대전제 · 기준(`UI-Design.md` 1절)을 고친다 — 대전제는 개발자가 정한 것만 넣는다.
+2. **연출 기능**(옛 안건 12): 0.12.0에서 묶음 연출(획득 · 공개 · 강화 · 숫자 펑 · 훑는 빛)을 없애고 베기(`KitSlash`)와 빛 번짐(`KitGlow` — 숨 쉬기 포함)만 남겼다(`UI-Kit-Gauge.md` 3절 · `UI-Kit-Shape.md` 4절).
    - 남은 것: 셰이더(UI · 인게임) · 스파인(캐릭터 연출 · 모션) · 파티클(스킬 이펙트) · 포스트 프로세싱(색감 · 빛)은 알아 두기만 — 쓸 때 곧바로 쓸 수 있게 준비하는 것이 목표. 패키지 들이기는 내려받기라 먼저 묻는다.
    - GBible은 URP를 전제한다(0.10.0). URP 포스트(블룸)는 월드 카메라에만 닿고 UI Toolkit 화면에는 닿지 않는다 — UI의 빛은 필터로(`KitGlow`). 검 실루엣 `KitGlyph`는 실험실에만.
-   - 프로젝트에서 만든 시각 효과 가운데 모양을 뺀 기법은 틀로 넣을지 묻는다(`AI/Modules/UI-Design.md` 2-1). 아스트라에에서 물어 둔 것: 얼굴 초상 · 카드 안쪽 그늘 · 툰 셰이더 · 발밑 그림자 · 화면 색 · 꺾인 곳 선 · 인물 스프라이트 · 배경 빛 · 무대 → UI 칸.
+   - 프로젝트에서 만든 시각 효과 가운데 모양을 뺀 기법은 틀로 넣을지 묻는다(`AI/Modules/UI-Kit.md` 4절). 아스트라에에서 물어 둔 것: 얼굴 초상 · 카드 안쪽 그늘 · 툰 셰이더 · 발밑 그림자 · 화면 색 · 꺾인 곳 선 · 인물 스프라이트 · 배경 빛 · 무대 → UI 칸.
 3. **멀티 실제 서비스 어댑터**(옛 안건 5 — 계정이 생긴 뒤): FlexMatch(`INetMatchmaker`) · PostgreSQL/Redis(`INetPlayerStore`) · AWS 배포 · Steam 퍼블리셔 키(`SteamWebAuthenticator`) · 부분 유료화(팔 상품이 생기면 — 결제 확인 자리 + `ISteamMicroTxnSandbox`로 시험). 붙일 때 Steamworks · FlexMatch 최신 공식 문서로 다시 확인한다.
    - 정한 인프라: 매칭 = FlexMatch 단독, 저장 = RDS(PostgreSQL) + Redis, 인증 = Steam 티켓 → Steam Web API → 세션 토큰, 퍼블리셔 키는 서버에만. 출시 때 NAT는 두지 않는다(서버 9대쯤 또는 보안 감사 때 바꾼다 — 코드 변경 없음).
 4. **다이얼로그 시트 규격 확정** — 맨 마지막(개발자). 정하면 `StorySheetRows`(다이얼로그 시스템의 `ITextSheetSource`)만 바꾼다.
 
 **닫은 안건**(다시 꺼내지 않는다 — 이유는 `LibraryDev.md` 7-6절):
 
-- 공용 UI 바인딩 바탕(화면 시스템이 맡고 나머지 UI는 프로젝트에서) · 인벤토리 UI · 슬롯 · 2D/3D 공용 유틸 · 카메라 · 조종(프로젝트에서 — `AI/Modules/Core.md`의 화면 쪽 도구).
+- 공용 UI 바인딩 바탕(화면 시스템이 맡고 나머지 UI는 프로젝트에서) · 인벤토리 UI · 슬롯 · 2D/3D 공용 유틸 · 카메라 · 조종(프로젝트에서 — `AI/Modules/Core-View.md` 2절).
 - 오디오 확장 · UPM 패키지화(하지 않음).
 - Modifiers(보정) — 끝남.
 - 도움말 · 시작하기 — 지움(2026-10-06, 필요하면 태그 `momoi-final`에서 되살린다).
@@ -62,7 +66,6 @@ GBible을 이어서 개발하는 사람(또는 AI 협업자)이 처음 여는 �
 
 - 다이얼로그: 새 프로젝트에서 틀(대화 화면 · 캐릭터 종류)을 들인 모습과 진행 · 목소리 · 번역 시트 · 두 클라이언트 멀티. 모듈 자체(지도 · 장면 · 무대 · 씬 모니터)는 Astrae에서 쓰며 보았다.
 - 오디오 실제 소리 · 페이드 체감.
-- 상세 창에서 인스턴스의 기능 목록('+ 기능') 편집 · `내 코드 범위` 드롭다운 체감 · 창 탭 막대.
 - PlayMode 샘플 테스트 3개는 샘플 데이터가 없어 건너뛴다(기록 당시 — 다시 확인).
 
 ### 5-2. 개발자 결정이 필요한 것
@@ -72,12 +75,12 @@ GBible을 이어서 개발하는 사람(또는 AI 협업자)이 처음 여는 �
 - 방 정원 · 자리 정책: 지금 정원은 접속 중인 사람만 세어 돌아온 사람이 정원을 넘길 수 있고, 가짜 인증에서는 이름마다 자리가 쌓인다. 모두 나간 준비된 매치는 `EndMatch` 없이는 닫히지 않고 서버를 켤 때마다 다시 열린다. 추천: 잡아 둔 자리도 정원에 세고, 모두 나간 지 N초면 무승부로 닫는다.
 - Steam 512KB를 넘는 메시지 나누어 보내기: 지금은 보내기 실패를 오류로 알리기만 한다(직접 접속은 32MB까지). 나누기는 Steam이 있어야 시험할 수 있다.
 - Q12 친구 방 참가자의 남는 진행 — 답을 기다렸다(기록 당시 — 다시 확인).
-- 다이얼로그(Astrae에서 옮김)의 가안 이름: DB 그룹 "다이얼로그 시스템"의 탭 "이야기 설정" · "대화 배경", Create 메뉴 `MomoiProject › 다이얼로그 시스템 › 스토리 지도 · 장면 그래프 · 연출 묶음`, 화면 글 키 `momoi.dialogue.*`(자동 · 건너뛰기 · 메뉴 · 로그 · 잠김 · 비용), 콘솔 머리 `[다이얼로그]`. 노드 · 칸 이름은 Astrae의 것 그대로다.
+- 다이얼로그(Astrae에서 옮김)의 가안 이름: DB 종류 "이야기 설정" · "대화 배경"(그룹 "다이얼로그 시스템"), Create 메뉴 `MomoiProject › 다이얼로그 시스템 › 스토리 지도 · 장면 그래프 · 연출 묶음`, 화면 글 키 `momoi.dialogue.*`(자동 · 건너뛰기 · 메뉴 · 로그 · 잠김 · 비용), 콘솔 머리 `[다이얼로그]`. 노드 · 칸 이름은 Astrae의 것 그대로다.
 - 임시 이름 한꺼번에 확인: 확인용 패널 · 샘플, 저장점, 데이터 연결 · 월드 상태 연결, ViewList, 입력(키 바꾸기), 쓸 수 없을 때 글, 가진 쪽, DB 칸 '방이 끝나도 서버에 남김'(가안) 등. 개발자 지시로 "지금 계획이 다 끝난 뒤 한꺼번에" 묻는다 — 그 사이 새로 생긴 가안 이름은 메모리 `naming-and-terms`에 모아 왔다. 확인했는지는 기록이 없다 — 다시 확인한다.
 
 ### 5-3. 따로 할 일
 
-- 테스트 씬이 실제 세이브 슬롯에 저장하는 옛 문제.
+- 테스트 씬은 만든 때의 게임 씬 사본이라 그 뒤의 배치를 따라가지 않는다(`TestSceneSetup.Ensure`는 이미 있으면 건너뛴다). 지금은 지우고 다시 만드는 것으로 푼다(`AI/Modules/Testing-Assets.md` 3-1).
 
 ### 5-4. 보류
 
@@ -90,7 +93,7 @@ GBible을 이어서 개발하는 사람(또는 AI 협업자)이 처음 여는 �
   - 행동 안 예측(dry-run 행동 직전 이벤트) · `Game.Find` id 색인(성능) · 가중치 표 줄 조건의 '이 줄의 항목'.
   - 연출이 끝나면 다음 행동을 보내는 자동 진행 부품(가안 `GameView.Autoplay` — 다이얼로그의 자동 진행과는 다르다).
   - Steam 리더보드.
-  - 작은 것: 예시 게임(`Tools/GuideExample`)의 `BuyCard`가 화면에서 가격을 받는 것(규칙이 가격을 읽게 — 가이드 상점 장과 함께) · DB 필드 고르기 창에서 `[키]` 경로 고르기 · `Grid.Path` 대각선의 모서리 지나기 막기 · 고르기 창을 같은 ID(`momoi.choice`)의 DB 항목으로 바꿀 때 뒤로로 닫기 기본값 · `BigNumber.Parse`의 한국어 단위(출력 형식 "ko"는 있다).
+  - 작은 것: 예시 게임(`Tools/GuideExample`)의 `BuyCard`가 화면에서 가격을 받는 것(규칙이 가격을 읽게) · `Grid.Path` 대각선의 모서리 지나기 막기 · `BigNumber.Parse`의 한국어 단위(출력 형식 "ko"는 있다).
   - 이미 들어간 것은 목록에서 뺐다: 텍스트 틀 숫자 · 시간 서식 · 슬롯을 넘는 저장(프로필 하나 + 판 N칸) · 멀티 '가중치 표에서 고르기'의 답할 플레이어 · Steam 친구 초대 · 다이얼로그의 대사 진행을 행동으로 · 대사 단위 되감기 · 읽은 대사 기록(스토리 지도 · 장면 그래프로 바뀌며).
 - 하지 않기로 한 것(이벤트 알림 컴포넌트 · 방장 이어받기 등)은 `LibraryDev.md` 7-6절. 연습 모드(샌드박스)는 테스트 씬 · 테스트 상황으로 풀렸다. 아이템 샘플의 자원을 플레이어 데이터로 두는 일은 반영됐다(샘플 `player.gold`).
 

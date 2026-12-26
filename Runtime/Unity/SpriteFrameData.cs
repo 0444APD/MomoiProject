@@ -5,11 +5,10 @@ using UnityEngine;
 namespace GBible.Data
 {
     // 스프라이트 틀: 한 용도(캐릭터 일러·배경·카드 그림 …)의 원본 하나를 잘라 둘 크기 목록. 파일 하나 = 틀 하나.
-    // 개발자가 Project 창(Assets/Dev 아래 아무 폴더)에서 우클릭 › Create › MomoiProject › 스프라이트 틀로 만들고 인스펙터(SpriteFrameInspector)의 표에 크기를 적는다.
+    // 다른 DB 항목처럼 AI가 만들고, 개발자는 인스펙터(SpriteFrameInspector)의 표에서 크기를 고친다.
     // 원본 일러를 틀에 넣으면(틀 인스펙터에 끌어 놓기 · 틀을 쓰는 스프라이트 필드에 넣기) 맞춤 창이 열리고, 표의 모든 크기로 한꺼번에 잘라 구운 이미지를 만든다.
     // 크기마다 따로 잡기(예외 촬영)도 맞춤 창에서 한다. 게임 코드: image.sprite = SpriteSpecs.Get(item.portrait, GameIds.SpriteSize.Character.Icon);
-    [Database("스프라이트 틀", Group = "이미지", Order = 0, IdPrefix = "spriteFrame", Hidden = true, DeveloperAuthored = true)]
-    [CreateAssetMenu(menuName = "MomoiProject/스프라이트 틀", fileName = "NewSpriteFrame")]
+    [Database("스프라이트 틀", Group = "이미지", Order = 0, IdPrefix = "spriteFrame", Hidden = true)]
     public sealed class SpriteFrameData : GameData
     {
         public const int MinSize = 8;

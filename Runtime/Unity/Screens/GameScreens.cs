@@ -12,11 +12,10 @@ namespace GBible
     //   GameScreens.Open(GameIds.Screen.Shop);             // 열기(이미 열려 있으면 그대로)
     //   GameScreens.Close(GameIds.Screen.Shop);
     //   GameScreens.Back();                                // 맨 위의 닫을 수 있는 화면 닫기(Esc가 부른다)
-    //   GameScreens.Toast("save.done");                    // 알림(텍스트 키 또는 글)
-    //   GameScreens.Confirm("slot.deleteAsk", () => …);    // 예/아니오
+    //   GameScreens.Toast("save.done");                    // 알림(텍스트 키 또는 글) — 그리는 것은 프로젝트(GameScreens.Notice)
     //   GameScreens.Do(() => new EndTurn());               // 화면 입력 → 행동(연출·선택 대기 중이면 무시, 플레이어용 실패는 알림)
-    // 기본 화면(코드로 만든 범용 화면, 모양은 테마 USS로): 고르기 창(선택 대기가 생기면 저절로) · 확인 · 설정(DB › 설정에서) · 슬롯 · 일시정지.
-    //   같은 ID로 DB › 화면 항목을 만들면 기본 화면 대신 그 화면이 열린다.
+    // GBible이 만들어 둔 화면은 없다 — 설정 · 확인 · 고르기 · 일시정지 · 알림도 프로젝트가 만든다(AI/Modules/UI-Screens.md 8절).
+    //   고르기 화면 · 일시정지 화면은 DB › 화면 설정에 넣어 두면 때가 되면 저절로 열린다.
     // 모든 화면은 한 UIDocument(DB › 화면 설정의 Panel Settings) 안의 층(바탕 → 창 → 팝업 → 알림)에 뜬다. 같은 층에서는 나중에 연 것이 위.
     // 화면은 플레이어 데이터를 읽기만 하고, 값을 바꾸는 입력은 모두 행동으로 보낸다.
 #if UNITY_6000_7_OR_NEWER
@@ -24,18 +23,11 @@ namespace GBible
 #endif
     public static class GameScreens
     {
-        // 기본 화면 ID.
-        public const string Choice = "momoi.choice";
-        public const string Confirmation = "momoi.confirm";
-        public const string Settings = "momoi.settings";
-        public const string Slots = "momoi.slots";
-        public const string Pause = "momoi.pause";
-
         public static event Action<GameScreen> Opened;
         public static event Action<GameScreen> Closed;
 
-        // 일시정지 메뉴의 '타이틀로'가 할 일(비우면 그 버튼이 없다).
-        public static Action QuitToTitle;
+        // 알림 한 줄을 그리는 일(글 · 초). 시작 코드(Bootstrap.Started)에서 한 번 정한다. 비어 있으면 콘솔에만 남는다.
+        public static Action<string, float> Notice;
 
         sealed class Entry
         {
@@ -55,11 +47,9 @@ namespace GBible
         static readonly List<Entry> OpenEntries = new List<Entry>();
         // OnClose를 도는 중인 화면 코드(그 안에서 같은 화면을 다시 열 수 있다 — 확인 창의 '아니오'가 확인 창을 다시 띄움).
         static readonly List<GameScreen> Closing = new List<GameScreen>();
-        static readonly List<(VisualElement element, float until)> Toasts = new List<(VisualElement, float)>();
         static ScreenSettingsData _settings;
         static UIDocument _document;
         static VisualElement[] _layers;
-        static VisualElement _toasts;
         static bool _initialized;
         static int _backFrame = -1;
 
@@ -69,17 +59,14 @@ namespace GBible
             SceneManager.sceneLoaded -= OnSceneLoaded;
             Opened = null;
             Closed = null;
-            QuitToTitle = null;
-            Reroll = null;
+            Notice = null;
             Data.Clear();
             Controllers.Clear();
             OpenEntries.Clear();
             Closing.Clear();
-            Toasts.Clear();
             _settings = null;
             _document = null;
             _layers = null;
-            _toasts = null;
             _initialized = false;
             _backFrame = -1;
             _backHolds = 0;
@@ -99,8 +86,6 @@ namespace GBible
                 _settings = database.All<ScreenSettingsData>().FirstOrDefault();
             }
             foreach (var id in Data.Keys) Controllers[id] = MakeController(id);
-            foreach (var id in BuiltInIds)
-                if (!Controllers.ContainsKey(id)) Controllers[id] = BuiltIn(id);
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
             foreach (var screen in Data.Values.Where(s => s.openOnStart)) Open(screen.Id);
@@ -114,29 +99,26 @@ namespace GBible
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("화면 ID가 비었습니다.", nameof(id));
             var open = EntryOf(id);
             if (open != null) return open.Screen;
-            Data.TryGetValue(id, out var data);
-            var spec = data == null ? BuiltInSpec(id) : null;
-            if (data == null && spec == null) throw new InvalidOperationException($"[MomoiProject] 없는 화면 '{id}'입니다(DB › 화면).");
-            if (!Controllers.TryGetValue(id, out var screen) || screen == null) Controllers[id] = screen = data != null ? MakeController(id) : BuiltIn(id);
+            if (!Data.TryGetValue(id, out var data)) throw new InvalidOperationException($"[MomoiProject] 없는 화면 '{id}'입니다(DB › 화면).");
+            if (!Controllers.TryGetValue(id, out var screen) || screen == null) Controllers[id] = screen = MakeController(id);
             if (!EnsureRoot()) return null;
 
-            var tree = data?.layout != null ? (VisualElement)data.layout.Instantiate() : new VisualElement();
+            var tree = data.layout != null ? (VisualElement)data.layout.Instantiate() : new VisualElement();
             tree.AddToClassList("momoi-screen");
             tree.pickingMode = PickingMode.Ignore;
             Fill(tree);
-            if (data != null)
-                foreach (var sheet in data.styles)
-                    if (sheet != null) tree.styleSheets.Add(sheet);
+            foreach (var sheet in data.styles)
+                if (sheet != null) tree.styleSheets.Add(sheet);
 
-            var layer = data?.layer ?? spec.Value.layer;
-            var block = layer == ScreenLayer.Popup || (layer == ScreenLayer.Window && (data?.blockInput ?? spec.Value.block));
+            var layer = data.layer;
+            var block = layer == ScreenLayer.Popup || (layer == ScreenLayer.Window && data.blockInput);
             var host = new VisualElement { name = id, pickingMode = PickingMode.Ignore };
             host.AddToClassList("momoi-screen-host");
             Fill(host);
-            var backdropKind = data?.backdrop ?? spec.Value.backdrop;
+            var backdropKind = data.backdrop;
             if (block || backdropKind != ScreenBackdrop.Plain)
             {
-                // 뒷배경(UI-Design): 일반 = 투명(장면이 그대로) · 블러 = 흐림 + 아주 옅게 어둡게(알림만) · UI 배경 = 화면 전체 단색. 입력을 막는 화면이면 아래를 누르지 못하게 덮는다.
+                // 뒷배경(UI-Code 6절): 일반 = 투명(장면이 그대로) · 블러 = 흐림 + 어둡게 · UI 배경 = 화면 전체 단색. 입력을 막는 화면이면 아래를 누르지 못하게 덮는다.
                 var backdrop = new VisualElement();
                 backdrop.AddToClassList("momoi-backdrop");
                 backdrop.AddToClassList(backdropKind == ScreenBackdrop.Blur ? "momoi-backdrop--blur" : backdropKind == ScreenBackdrop.Ui ? "momoi-backdrop--ui" : "momoi-backdrop--plain");
@@ -146,13 +128,13 @@ namespace GBible
             }
             host.Add(tree);
             _layers[(int)layer].Add(host);
-            ScreenMotion.Enter(host);   // 짧게 나타나기(UI-Design)
+            ScreenMotion.Enter(host);   // 짧게 나타나기(UI-Code 7절)
 
             var entry = new Entry
             {
                 Screen = screen, Layer = layer, Host = host,
-                CloseOnBack = data?.closeOnBack ?? spec.Value.closeOnBack,
-                PauseTime = data?.pauseTime ?? spec.Value.pause,
+                CloseOnBack = data.closeOnBack,
+                PauseTime = data.pauseTime,
             };
             screen.Id = id;
             screen.Root = tree;
@@ -227,8 +209,11 @@ namespace GBible
             }
         }
 
-        // 맨 위의 창·팝업을 닫는다(Esc·뒤로). 그 화면이 '뒤로로 닫기'가 꺼져 있으면 아무것도 하지 않는다(고르기 창 등).
-        // 닫을 화면이 없으면 DB › 화면 설정 'Esc로 일시정지 메뉴'일 때 일시정지 메뉴를 연다. 무엇이든 했으면 참.
+        // DB › 화면 설정의 '일시정지 화면' ID(정하지 않았으면 빈 글). 메뉴 버튼이 이것을 연다.
+        public static string PauseScreen => Has(_settings?.pauseScreen) ? _settings.pauseScreen : "";
+
+        // 맨 위의 창·팝업을 닫는다(Esc·뒤로). 그 화면이 '뒤로로 닫기'가 꺼져 있으면 아무것도 하지 않는다(고르기 화면 등).
+        // 닫을 화면이 없으면 DB › 화면 설정의 '일시정지 화면'을 연다(넣어 두었을 때). 무엇이든 했으면 참.
         public static bool Back()
         {
             if (BackHeld) return false;
@@ -241,45 +226,27 @@ namespace GBible
                 if (top.CloseOnBack) CloseEntry(top);
                 return true;
             }
-            if (_settings != null && _settings.pauseMenu && GBibleRuntime.Game != null)
+            if (GBibleRuntime.Game != null && PauseScreen.Length > 0)
             {
-                Open(Pause);
+                Open(PauseScreen);
                 return true;
             }
             return false;
         }
 
-        // ── 알림 · 확인 · 입력 ──────────────────────────────────
+        // ── 알림 · 입력 ──────────────────────────────────
 
-        // 알림 한 줄(텍스트 키면 번역). 입력을 막지 않고 seconds 뒤에 사라진다.
+        // 알림 한 줄(텍스트 키면 번역)을 보낸다. 그리는 것은 프로젝트(Notice) — GBible이 스스로 보내는 알림(플레이어용 실패 · 멀티 접속)도 이 길로 온다.
         public static void Toast(string text, float seconds = 2.5f)
         {
             if (string.IsNullOrEmpty(text)) return;
-            if (!EnsureRoot())
-            {
-                Debug.Log("[MomoiProject] " + text);
-                return;
-            }
-            var label = new Label(ScreenUi.Text(text)) { pickingMode = PickingMode.Ignore };
-            label.AddToClassList("momoi-toast");
-            _toasts.Add(label);
-            Toasts.Add((label, Time.unscaledTime + Mathf.Max(0.1f, seconds)));
-            while (Toasts.Count > 4)
-            {
-                Toasts[0].element.RemoveFromHierarchy();
-                Toasts.RemoveAt(0);
-            }
-        }
-
-        // 예/아니오 팝업. 뒤로(Esc)는 아니오.
-        public static void Confirm(string message, Action yes, Action no = null, string yesText = null, string noText = null)
-        {
-            Close(Confirmation);
-            Open(Confirmation, new ConfirmRequest { message = message, yes = yes, no = no, yesText = yesText, noText = noText });
+            var shown = Texts.Has(text) ? Texts.Get(text) : text;
+            if (Notice == null) Debug.Log("[MomoiProject] 알림: " + shown);
+            else Notice(shown, Mathf.Max(0.1f, seconds));
         }
 
         // 화면 입력 → 행동. 연출·선택 대기 중(GameView.Busy)이면 하지 않고, 플레이어용 실패는 알림('실패를 알림으로'가 꺼져 있으면 경고 로그).
-        // whileChoosing: 선택을 기다리는 동안에도 보낸다(다시 뽑기처럼 고르기 창 안의 버튼). 연출 중에는 그래도 막는다.
+        // whileChoosing: 선택을 기다리는 동안에도 보낸다(다시 뽑기처럼 고르기 화면 안의 버튼). 연출 중에는 그래도 막는다.
         // 프로그래머 실수(InvalidOperationException 등)는 그대로 던진다. 행동을 했으면 참.
         public static bool Do(Func<GameAction> make, bool whileChoosing = false)
         {
@@ -306,12 +273,6 @@ namespace GBible
             else Debug.LogWarning("[MomoiProject] " + message);
         }
 
-        // 기본 고르기 창의 '다시 뽑기' 버튼: 프로젝트가 정하고 그 선택에 행동을 돌려주면 버튼이 보인다.
-        //   표로 만든 선택('가중치 표에서 고르기'): 행동이 비용·남은 횟수를 내고 Game.RerollChoice(choice.id)를 부른다. null을 돌려주면 버튼을 숨긴다(다시 뽑을 수 없음).
-        //   GameScreens.Reroll = choice => !string.IsNullOrEmpty(choice.table) && Game.Data().Run.rerolls > 0 ? new RerollReward { choice = choice.id } : null;
-        //   표로 만들지 않은 선택(코드 풀 — Game.Ask)도 행동을 돌려주면 버튼이 보인다: 그 행동이 Game.CancelChoice 뒤 새 후보로 다시 Game.Ask.
-        public static Func<PendingChoice, GameAction> Reroll;
-
         // 화면 맨 위의 겹침 층(입력을 막지 않음): 피해 숫자처럼 화면 위에 잠깐 띄우는 연출 요소를 여기에 둔다.
         public static VisualElement Overlay => EnsureRoot() ? _layers[(int)ScreenLayer.Toast] : null;
 
@@ -325,17 +286,17 @@ namespace GBible
 #endif
         }
 
-        // 매 프레임 끝(GBibleHost): 알림 지우기, 고르기 창 열고 닫기, Esc.
+        // 매 프레임 끝(GBibleHost): 언어가 바뀌면 다시 그리기, 화면의 Tick, 고르기 화면 열고 닫기, Esc.
         internal static void Pump()
         {
             if (!_initialized) return;
-            // 언어가 바뀌면 기본 화면(코드로 만든 화면)의 고정 글(제목·버튼)도 다시 만든다 — 그 글은 열 때(OnOpen) 만든다.
             var language = Texts.Catalog?.Language;
             if (!string.Equals(language, _language, StringComparison.Ordinal))
             {
                 var changed = _language != null;
                 _language = language;
-                if (changed) Relocalize();
+                if (changed)
+                    foreach (var entry in OpenEntries.ToList()) DrawEntry(entry);
             }
             if (OpenEntries.Count > 0)
             {
@@ -346,25 +307,20 @@ namespace GBible
                     catch (Exception e) { Debug.LogException(e); }
                 }
             }
-            for (int i = Toasts.Count - 1; i >= 0; i--)
-                if (Time.unscaledTime >= Toasts[i].until)
-                {
-                    Toasts[i].element.RemoveFromHierarchy();
-                    Toasts.RemoveAt(i);
-                }
             var game = GBibleRuntime.Game;
-            if (game != null && (_settings == null || _settings.choiceWindow))
+            if (game != null && Has(_settings?.choiceScreen))
             {
+                var choice = _settings.choiceScreen;
                 var waiting = game.IsWaiting;
-                var open = IsOpen(Choice);
+                var open = IsOpen(choice);
                 if (waiting && !open)
                 {
                     // 이 프레임의 그리기는 이미 지났으니 바로 그린다(빈 창이 한 프레임 보이지 않게).
-                    Open(Choice);
-                    var entry = EntryOf(Choice);
+                    Open(choice);
+                    var entry = EntryOf(choice);
                     if (entry != null) DrawEntry(entry);
                 }
-                else if (!waiting && open) Close(Choice);
+                else if (!waiting && open) Close(choice);
             }
 #if ENABLE_LEGACY_INPUT_MANAGER
             if (Input.GetKeyDown(KeyCode.Escape)) Back();
@@ -375,6 +331,22 @@ namespace GBible
         }
 
         // ── 안쪽 ────────────────────────────────────────────────
+
+        static bool Has(string id) => !string.IsNullOrEmpty(id) && Data.ContainsKey(id);
+
+        // 테스트: DB에 없는 화면 하나를 넣고 뺀다.
+        internal static void Add(string id, ScreenData data, GameScreen screen)
+        {
+            Data[id] = data;
+            Controllers[id] = screen;
+        }
+
+        internal static void Remove(string id)
+        {
+            Close(id);
+            Data.Remove(id);
+            Controllers.Remove(id);
+        }
 
         static Entry EntryOf(string id) => id == null ? null : OpenEntries.FirstOrDefault(e => e.Screen.Id == id);
 
@@ -408,7 +380,7 @@ namespace GBible
                 catch (Exception e) { Debug.LogException(e); }
             }
             foreach (var (button, handler) in clicks) button.clicked -= handler;
-            ScreenMotion.Leave(entry.Host);   // 짧게 사라진 뒤 떼어 낸다(UI-Design)
+            ScreenMotion.Leave(entry.Host);   // 짧게 사라진 뒤 떼어 낸다(UI-Code 7절)
             // 다시 열렸으면 열림 표시·시간 멈춤은 새 열림의 것이다(같은 이유 글자로 멈췄으니 여기서 풀면 새 화면이 열린 채 시간이 흐른다).
             if (!reopened)
             {
@@ -428,21 +400,6 @@ namespace GBible
         }
 
         static string _language;
-
-        static void Relocalize()
-        {
-            foreach (var entry in OpenEntries.ToList())
-            {
-                if (!entry.Screen.IsOpen) continue;
-                if (entry.Screen.Data == null)
-                {
-                    entry.Screen.Root.Clear();
-                    try { entry.Screen.OnOpen(); }
-                    catch (Exception e) { Debug.LogException(e); }
-                }
-                DrawEntry(entry);
-            }
-        }
 
         static void DrawEntry(Entry entry)
         {
@@ -539,9 +496,6 @@ namespace GBible
                 root.Add(layer);
                 _layers[i] = layer;
             }
-            _toasts = new VisualElement { name = "momoi-toasts", pickingMode = PickingMode.Ignore };
-            _toasts.AddToClassList("momoi-toasts");
-            _layers[(int)ScreenLayer.Toast].Add(_toasts);
             root.RegisterCallback<NavigationCancelEvent>(_ => Back(), TrickleDown.TrickleDown);
             return true;
         }
@@ -596,41 +550,12 @@ namespace GBible
             var type = BoundOutcomes.ClassFor(id, typeof(GameScreen));
             foreach (var other in BoundOutcomes.For(id).Where(c => c.Method == null && !c.IsOutcome && !typeof(GameScreen).IsAssignableFrom(c.Type)))
                 Debug.LogWarning($"[MomoiProject] [BindTo(\"{id}\")] '{other.Type.FullName}': 화면에 잇는 클래스는 GameScreen을 상속해야 합니다.");
-            if (type == null) return BuiltIn(id) ?? new PlainScreen();
+            if (type == null) return new PlainScreen();
             try { return (GameScreen)Activator.CreateInstance(type); }
             catch (Exception e)
             {
                 Debug.LogException(e);
                 return new PlainScreen();
-            }
-        }
-
-        static readonly string[] BuiltInIds = { Choice, Confirmation, Settings, Slots, Pause };
-
-        static GameScreen BuiltIn(string id)
-        {
-            switch (id)
-            {
-                case Choice: return new ChoiceWindow();
-                case Confirmation: return new ConfirmWindow();
-                case Settings: return new SettingsWindow();
-                case Slots: return new SlotsWindow();
-                case Pause: return new PauseWindow();
-                default: return null;
-            }
-        }
-
-        // 기본 화면의 뒷배경(UI-Design): 확인 = 블러 · 고르기 · 일시정지 = 일반 · 설정 · 세이브 슬롯 = UI 배경(나눈 화면 — ScreenUi.Split).
-        static (ScreenLayer layer, bool closeOnBack, bool pause, bool block, ScreenBackdrop backdrop)? BuiltInSpec(string id)
-        {
-            switch (id)
-            {
-                case Choice: return (ScreenLayer.Popup, false, _settings != null && _settings.pauseWhileChoosing, true, ScreenBackdrop.Plain);
-                case Confirmation: return (ScreenLayer.Popup, true, false, true, ScreenBackdrop.Blur);
-                case Settings: return (ScreenLayer.Window, true, false, true, ScreenBackdrop.Ui);
-                case Slots: return (ScreenLayer.Window, true, false, true, ScreenBackdrop.Ui);
-                case Pause: return (ScreenLayer.Window, true, true, true, ScreenBackdrop.Plain);
-                default: return null;
             }
         }
     }

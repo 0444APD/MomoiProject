@@ -205,7 +205,7 @@ namespace GBible.Tests
         public void 겹친_키워드_ID는_그룹_ID_순으로_앞선_그룹의_것이다()
         {
             Keywords.Reset();
-            Assert.AreSame(Keywords.GroupOf(typeof(ScenarioZoneA)), Keywords.Find(ScenarioZoneA.Shared).Group, "DB 키워드 탭(그룹 ID 순)과 같은 하나");
+            Assert.AreSame(Keywords.GroupOf(typeof(ScenarioZoneA)), Keywords.Find(ScenarioZoneA.Shared).Group, "그룹 ID 순으로 앞선 하나");
             Assert.AreEqual(1, Keywords.GroupOf(typeof(ScenarioZoneZ)).Keywords.Count, "그룹 목록에는 둘 다 있다");
         }
     }

@@ -11,16 +11,16 @@
 - 플레이어에게 보일 글은 코드 · UXML에 적지 않고 텍스트 키로 쓴다. DB 항목 이름은 `<ID>.name`이다(값에 ID를 넣으면 그 이름으로 바뀐다).
 - [필수] AI가 원문 키 · 출시 언어를 더할 때는 DB 반영 스크립트에서 **없는 키 · 없는 언어만** 더한다. 이미 있는 것은 덮지 않는다(개발자가 고친 글 · 대체 언어 · 이름 — 2절).
 - 값 이름은 원문과 번역이 같아야 한다(`{item}`을 번역에서 `{아이템}`으로 바꾸지 않는다).
-- 플레이어가 언어를 고르는 곳은 DB › 설정의 적용 대상 `언어` 칸이다(기본 설정 화면이 그린다). `GameLanguage.Set`을 직접 부르지 않는다(4절).
+- 플레이어가 언어를 고르는 곳은 DB › 설정의 적용 대상 `언어` 칸이다(프로젝트의 설정 화면이 그린다). `GameLanguage.Set`을 직접 부르지 않는다(4절).
 - 원문은 에디터(원문 표 · 다이얼로그 그래프)가 기준이다. 시트로 원문을 고칠 때만 가져오기에서 '모든 언어'를 고른다.
 
 ## 2. 설정과 텍스트 표
 
 - 설정은 시작 설정이 만든다: `Assets/MomoiProject/Data/Resources/MomoiProject/LocalizationSettings.asset`과 원문 표 `Assets/MomoiProject/Data/Texts/Texts_ko.asset`(코드 `TextSheetTools.EnsureSettings()`). 설정 이름 · 위치(`Resources/MomoiProject/LocalizationSettings`)를 바꾸면 런타임이 못 찾아 원문 언어만으로 돈다.
 - 설정 칸: **termStyles**(용어 모양, 3-3) · **sourceLanguage**(기본 `ko`) · **languages** — 언어마다 **code**(BCP-47: `ko` · `en` · `ja` · `zh-Hans` · `zh-Hant` · `pt-BR` …) · **nativeName**(언어 선택에 보일 그 언어의 이름: 한국어 · English · 日本語) · **fallbacks**(이 언어에 없는 문장을 찾을 언어들, 쉼표로. 비우면 원문 언어로) · **table**.
-- 언어를 더하고 표를 비워 두면 시트 내보내기 · 가져오기 때 `Texts_<code>.asset`이 저절로 만들어져 연결된다. 표(`TextTable`)는 **language**와 **entries**(key · text). 직접 만들려면 `Create → MomoiProject → 다국어 → 텍스트 표`(설정은 `… → 다국어 설정`).
+- 언어를 더하고 표를 비워 두면 시트 내보내기 · 가져오기 때 `Texts_<code>.asset`이 저절로 만들어져 연결된다. 표(`TextTable`)는 **language**와 **entries**(key · text). 먼저 만들어 두려면 반영 스크립트에서 `ScriptableObject.CreateInstance<TextTable>()` · `AssetDatabase.CreateAsset`.
 - 표는 그 언어를 처음 쓸 때 읽는다.
-- DB 이름 키 채우기(메뉴 없음 — AI가 반영 스크립트에서 `TextSheetTools.FillCodexNames(TextSheetTools.EnsureSettings())`): DB 항목마다 `<ID>.name` 키를 원문 표에 더한다(값은 ID). 그다음 원문 표에서 실제 이름으로 고친다.
+- DB 이름 키 채우기(AI가 반영 스크립트에서 `TextSheetTools.FillCodexNames(TextSheetTools.EnsureSettings())`): DB 항목마다 `<ID>.name` 키를 원문 표에 더한다(값은 ID). 그다음 원문 표에서 실제 이름으로 고친다.
 - 텍스트 표 · 다국어 설정은 DB 항목이 아니라 '적용 전'을 거치지 않고 바로 저장된다.
 
 ```csharp
@@ -72,7 +72,7 @@ Texts.NameOf("potion");                                                    // <i
 
 | 멤버 | 뜻 |
 |---|---|
-| `Get(키)` · `Get(키, (이름, 값), …)` · `Get(키, 객체)` · `Get(키, IReadOnlyDictionary<string, object>)` | 글. 값이 `object`가 아닌 딕셔너리(`Dictionary<string, int>`)도 읽는다. 익명 객체(`new { … }`)는 게임이 도는 동안 쓰지 않는다(`Modules/Core.md` 1절) |
+| `Get(키)` · `Get(키, (이름, 값), …)` · `Get(키, 객체)` · `Get(키, IReadOnlyDictionary<string, object>)` | 글. 값이 `object`가 아닌 딕셔너리(`Dictionary<string, int>`)도 읽는다. 익명 객체(`new { … }`)는 게임이 도는 동안 쓰지 않는다(`Modules/Core-Rules.md` 1절) |
 | `NameOf(id)` · `Has(키)` | DB ID의 이름 · 키가 대체 순서 어디에든 있나 |
 | `Language` | 현재 언어 코드. Unity 게임에서는 `GameLanguage.Set`(4절) |
 
@@ -147,7 +147,7 @@ Texts.NameOf("potion");                                                    // <i
 
 - **UI Toolkit 화면**: UXML `binding-path="@텍스트키"`(번역 글) · `"run:gold@hud.gold"`(값 + 틀 — 값은 `{value}`로 들어간다). 값 둘 이상(체력/최대)은 코드에서 `Texts.Get`(`Modules/UI-Screens.md` 4절).
 - **데이터 · 언어를 함께 따르는 직접 그리는 글**: `GameView.Redraw(draw, 키…)`(`Modules/View-Scenes.md` 4-1). 값 없이 언어만 따르는 글에는 `Redraw`를 쓰지 않는다(키 없이 걸면 아무 값이 바뀔 때도 다시 그린다).
-- **씬 오브젝트의 글자**(TextMeshPro 등 `text` 속성이 있는 것): 컴포넌트 **다국어 텍스트**(`LocalizedText`, Add Component → MomoiProject → 다국어 텍스트). UI Toolkit 화면에는 쓰지 않는다. 언어가 바뀔 때마다 다시 넣고 편집 모드에서도 동작한다.
+- **씬 오브젝트의 글자**(TextMeshPro 등 `text` 속성이 있는 것): 컴포넌트 **다국어 텍스트**(`LocalizedText`, AI가 프리팹 · 씬을 만드는 코드에서 붙인다). UI Toolkit 화면에는 쓰지 않는다. 언어가 바뀔 때마다 다시 넣고 편집 모드에서도 동작한다.
 
 | 칸 · 멤버 | 뜻 |
 |---|---|
@@ -161,7 +161,9 @@ Texts.NameOf("potion");                                                    // <i
 
 ## 6. 시트(CSV)와 번역 검사
 
-**내보내기** — `MomoiProject → 다국어 → 시트 내보내기 (CSV)`(기본 이름 `texts.csv`, UTF-8 BOM 포함).
+개발자가 말하면 AI가 `Modules/Testing-Assets.md` 2-7의 길로 한다. 파일은 개발자가 말한 자리에 두고, 말하지 않았으면 프로젝트 폴더의 `Docs/`에 둔다.
+
+**내보내기** — `시트 내보내기 <경로>`(이름 `texts.csv`, UTF-8 BOM 포함).
 
 ```
 #gbible-text,1
@@ -173,14 +175,14 @@ line.3f9a0c1b2d,shopIntro,상인,어서 오세요!,,반가운 말투
 - 첫 줄 `#gbible-text,1`은 형식 · 버전 표시. 머리줄 위에서 첫 칸이 `#`인 줄, 머리줄 아래에서 `key` 칸이 `#`으로 시작하는 줄은 설명이라 건너뛴다.
 - 머리줄: `key`, 문맥 열(다이얼로그를 켰으면 `dialogue`(장면) · `speaker`), 언어 열(원문 언어가 첫 언어 열), `note`. 행은 원문 표 순서, 그 뒤에 모듈이 더하는 행(다이얼로그: 장면마다 흐름 순서대로 대사 · 다른 화자 이름 · 선택의 물음 · 고를 것, 대사의 '메모'가 `note`).
 
-**가져오기** — `MomoiProject → 다국어 → 시트 가져오기 (CSV)` → "어느 열을 가져올까요?" 창에서 **번역 언어만**(원문 열은 건너뜀) / **취소** / **모든 언어**(원문 열도 덮어씀). 콘솔에 "[다국어] 가져옴: en 120개, ja 98개"와 경고가 찍힌다.
+**가져오기** — `시트 가져오기 <경로>`는 번역 언어만(원문 열은 건너뜀), `시트 원문까지 가져오기 <경로>`는 원문 열도 덮어쓴다. 원문까지는 개발자가 시트에서 원문을 고쳤다고 했을 때만 쓴다. 결과에 "가져옴: en 120개, ja 98개"와 경고가 적힌다.
 - 파일은 UTF-8이어야 한다. 아니면(엑셀 기본 CSV = CP949) 아무것도 바꾸지 않고 멈춘다(Excel은 'CSV UTF-8'로 저장).
 - 열은 머리줄 **이름**으로 찾는다(대소문자 · 앞뒤 공백 무시). 열 순서를 바꾸거나 메모 열을 더해도 된다. 앞으로 옮긴 열의 칸이 `#`으로 시작해도 그 줄을 읽는다.
 - **빈 칸은 기존 값을 지우지 않는다**(번역 없음).
-- 문맥 열은 읽기 전용이라 무시한다. 다이얼로그 대사의 원문은 그래프가 기준이라 '모든 언어'로도 원문 표에 넣지 않는다. 원문 표에 이미 있는 이름(`<ID>.name`)은 원문 열로 덮어쓴다(원문 표에 없어 ID를 넣어 내보낸 이름 줄은 넣지 않는다).
+- 문맥 열은 읽기 전용이라 무시한다. 다이얼로그 대사의 원문은 그래프가 기준이라 원문까지 가져와도 원문 표에 넣지 않는다. 원문 표에 이미 있는 이름(`<ID>.name`)은 원문 열로 덮어쓴다(원문 표에 없어 ID를 넣어 내보낸 이름 줄은 넣지 않는다).
 - 같은 키가 두 번 나오면 뒤의 값을 쓰고 경고한다. 시트 형식 버전이 도구보다 높으면 경고.
 
-**번역 검사** — `MomoiProject → 다국어 → 번역 검사`. 문제가 없으면 "[다국어] 문제 없음", 있으면 목록이 찍힌다: 원문 문법 오류 · 언어별 번역 없음 수 · 원문에 없는 키 · 원문과 다른 값 · 용어 · 태그.
+**번역 검사** — `번역 검사`. 결과가 "문제 없음"이거나 목록이다: 원문 문법 오류 · 언어별 번역 없음 수 · 원문에 없는 키 · 원문과 다른 값 · 용어 · 태그.
 - 복수형 · 선택의 경우마다 되풀이한 태그는 한 벌로 센다(태그마다 가장 많이 쓴 경우의 개수).
 - 용어에 넘기는 값(`[[potion, count]]`의 `count`)도 코드가 넘기는 값이다. 원문이 용어에만 쓴 값을 번역이 `{count}`로 보여도 되고, 번역의 용어가 원문에 없는 값을 쓰면 "원문에 없는 값"이다.
 

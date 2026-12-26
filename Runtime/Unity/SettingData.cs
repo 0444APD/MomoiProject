@@ -11,7 +11,6 @@ namespace GBible.Data
     //   적용 대상(언어·음량·화면)을 고르면 라이브러리가 켤 때와 바꿀 때 바로 적용한다.
     // 화면 글자: 칸 이름은 텍스트 표의 'id.name'(GameSettings.Label), 선택지는 선택지마다 적은 글(텍스트 키면 번역된 글).
     [Database("설정", Group = "요소", Order = 6, IdPrefix = "setting")]
-    [CreateAssetMenu(menuName = "MomoiProject/설정", fileName = "NewSetting")]
     public sealed class SettingData : GameData
     {
         [FieldLabel("분류"), Tooltip("설정 화면에서 묶이는 이름(소리·화면·조작·게임 …)")] public string category = "게임";

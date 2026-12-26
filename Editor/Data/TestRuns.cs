@@ -7,7 +7,7 @@ using UnityEngine;
 namespace GBible.EditorTools
 {
     // Unity Test Runner로 테스트를 돌리는 동안만 테스트 어셈블리의 형식([BindTo]·키워드·Mirror 비교 코드)도 훑게 한다.
-    //   에디터·게임은 평소 테스트 어셈블리를 뺀다(GameAssemblies.Use(true) — DB 창·검증에 테스트용 형식이 섞이지 않게).
+    //   에디터·게임은 평소 테스트 어셈블리를 뺀다(GameAssemblies.Use(true) — 통합 모니터·검증에 테스트용 형식이 섞이지 않게).
     //   실행 하나의 시작·끝에서 바꾸므로 모든 테스트 어셈블리(GBible.Tests · 모듈 테스트 · 프로젝트의 MomoiProject.Tests · PlayMode)에 함께 걸린다.
     //   그동안 게임 세션을 만들어도(GBibleRuntime이 Use(true)를 부른다) 빠지지 않게 GameAssemblies.KeepTests를 켠다.
     //   PlayMode 테스트는 플레이에 들어가며 도메인을 다시 읽으므로 '도는 중'을 SessionState에 남긴다(StartSetup이 다시 읽을 때 이 값을 본다).

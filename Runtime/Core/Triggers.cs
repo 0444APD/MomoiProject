@@ -64,8 +64,6 @@ namespace GBible
     {
         public OutcomeKinds Allowed { get; }
         public bool Fixed { get; set; }
-        // 이 항목 ID에 [BindTo]가 붙으면 코드가 이 칸을 대신하는가(기본 참). 대신하지 않는 칸(상태 효과의 걸릴 때·끝날 때)은 거짓.
-        public bool BindTo { get; set; } = true;
 
         public OutcomeSlotAttribute(OutcomeKinds allowed)
         {
@@ -188,11 +186,10 @@ namespace GBible
     }
 
     [Serializable]
-    [BlockInfo("이벤트 받기", Category = "트리거", Description = "이벤트를 받은 순간입니다. 이벤트의 값으로 거를 수 있습니다(예: 태그 boss 포함인 처치만).",
-               Sentence = "{eventType} 받기")]
+    [BlockInfo("이벤트 받기", Category = "트리거", Description = "이벤트를 받은 순간입니다. 이벤트의 값으로 거를 수 있습니다(예: 태그 boss 포함인 처치만).")]
     public sealed class EventTrigger : Trigger
     {
-        [EventTypeRef, FieldPathRoot(FieldPathRootKind.EventType), FieldLabel("이벤트")] public string eventType;
+        [EventTypeRef, FieldLabel("이벤트")] public string eventType;
 #if UNITY_2020_1_OR_NEWER
         [UnityEngine.SerializeReference]
 #endif
@@ -278,7 +275,7 @@ namespace GBible
     }
 
     [Serializable]
-    [BlockInfo("&& AND", Category = "논리", Description = "안의 트리거를 모두 만족해야 합니다(그리고).", Keyword = "AND")]
+    [BlockInfo("&& AND", Category = "논리", Description = "안의 트리거를 모두 만족해야 합니다(그리고).")]
     public sealed class AllTrigger : Trigger
     {
 #if UNITY_2020_1_OR_NEWER
@@ -306,7 +303,7 @@ namespace GBible
     }
 
     [Serializable]
-    [BlockInfo("|| OR", Category = "논리", Description = "안의 트리거 중 하나만 만족해도 됩니다(또는).", Keyword = "OR")]
+    [BlockInfo("|| OR", Category = "논리", Description = "안의 트리거 중 하나만 만족해도 됩니다(또는).")]
     public sealed class AnyTrigger : Trigger
     {
 #if UNITY_2020_1_OR_NEWER
@@ -328,7 +325,7 @@ namespace GBible
     }
 
     [Serializable]
-    [BlockInfo("! NOT", Category = "논리", Description = "안의 트리거가 아닐 때입니다(주로 조건에 씁니다).", Keyword = "NOT")]
+    [BlockInfo("! NOT", Category = "논리", Description = "안의 트리거가 아닐 때입니다(주로 조건에 씁니다).")]
     public sealed class NotTrigger : Trigger
     {
 #if UNITY_2020_1_OR_NEWER
@@ -378,7 +375,7 @@ namespace GBible
         // 비어 있으면 이 결과를 가진 로그 자신(로그 탭에서는 고정).
         [StatRef, FieldLabel("로그")] public string stat = "";
         // 트리거의 이벤트에서 읽을 숫자 필드(비우면 횟수 1).
-        [EventFieldRef(""), FieldLabel("반영할 값")] public string field = "";
+        [FieldLabel("반영할 값")] public string field = "";
         [FieldLabel("배수")] public double multiplier = 1;
 
         // 이벤트 형식별 값 읽기 함수(이벤트마다 리플렉션으로 다시 만들지 않는다).

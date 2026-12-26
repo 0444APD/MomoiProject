@@ -11,7 +11,6 @@ namespace GBible.Data
     // 에디터에서 App ID를 고치면 프로젝트 폴더의 steam_appid.txt도 같이 고친다(에디터가 Steam에 그 앱으로 붙는다).
     // 개발 빌드는 파일 없이 이 App ID를 환경 변수 SteamAppId로 넣어 붙는다(GameSteam) — steam_appid.txt를 빌드 폴더에 복사하지 않는다.
     [Database("Steam", Group = "개발", Order = 40, IdPrefix = "steam", Single = true)]
-    [CreateAssetMenu(menuName = "MomoiProject/Steam", fileName = "Steam")]
     public sealed class SteamData : GameData
     {
         [FieldLabel("App ID"), Tooltip("Steamworks의 앱 ID. 480은 Valve의 시험용 앱(Spacewar)")] public uint appId = 480;
@@ -99,7 +98,7 @@ namespace GBible.Data
     }
 
 #if UNITY_EDITOR
-    // DB의 저장(Ctrl+S)은 작업본을 원본에 복사하므로(EditorUtility.CopySerialized) OnValidate가 불리지 않을 수 있다.
+    // DB의 저장은 작업본을 원본에 복사하므로(EditorUtility.CopySerialized) OnValidate가 불리지 않을 수 있다.
     // 저장된 Steam 항목 에셋이 다시 읽히면(저장·가져오기) 그 App ID로 steam_appid.txt를 맞춘다(같으면 쓰지 않는다).
     sealed class SteamAppIdPostprocessor : UnityEditor.AssetPostprocessor
     {

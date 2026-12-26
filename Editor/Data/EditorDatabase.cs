@@ -26,7 +26,7 @@ namespace GBible.EditorTools
         List<GameData> _view;
         public static event Action Changed;
 
-        // DB에서 모아 둔(아직 적용하지 않은) 변경. 저장(Ctrl+S)할 때 적용하거나 되돌린다.
+        // DB에서 모아 둔(아직 적용하지 않은) 변경. 저장할 때 적용하거나 되돌린다.
         public static CodexStaging Staging { get; } = new CodexStaging();
 
         // DB가 보는 모습: 실제 에셋 + 적용 대기 중인 변경(추가·수정·삭제). 목록·드롭다운·검증이 이것을 쓴다.
@@ -55,9 +55,6 @@ namespace GBible.EditorTools
         public IEnumerable<T> OfType<T>() where T : GameData => All.OfType<T>();
 
         public GameData FindById(string id) => string.IsNullOrEmpty(id) ? null : All.FirstOrDefault(d => d.Id == id);
-
-        // 드롭다운 그룹 머리글(지금은 없음).
-        public string GroupLabel(GameData data) => null;
 
         public static void MarkDirty(bool notify = true)
         {
@@ -191,33 +188,16 @@ namespace GBible.EditorTools
 
         public static bool IsReleased => AssetDatabase.LoadAssetAtPath<GameDatabase>(DatabaseAssetPath)?.IsReleased ?? false;
 
-        internal const string ReleasedMenu = "MomoiProject/개발/출시됨 (저장 호환 유지)";
-
-        [MenuItem(ReleasedMenu, priority = 901)]
-        static void ToggleReleased()
+        // 켜면 ID 이름이나 데이터 구조를 바꿔도 플레이어의 저장을 지우지 않고 이어받는다. 끄면 맞지 않는 저장을 지운다. 개발자가 말했을 때만 바꾼다.
+        [EditorTask("출시됨")]
+        static string SetReleased(string value)
         {
-            var database = AssetDatabase.LoadAssetAtPath<GameDatabase>(DatabaseAssetPath);
-            if (database == null)
-            {
-                Debug.LogWarning("[MomoiProject] GameDatabase가 아직 없습니다. DB 창을 한 번 여세요.");
-                return;
-            }
-            var next = !database.IsReleased;
-            var message = next
-                ? "출시 상태로 바꿉니다. 앞으로 ID 이름을 바꾸거나 데이터 구조를 바꿔도 기존 저장을 지우지 않고 이어받습니다(ID 변경 이력 기록, 구조 변경은 저장 버전 변환 필요)."
-                : "개발 중 상태로 바꿉니다. 데이터 구조가 호환되지 않게 바뀌면 저장을 변환하지 않고 지웁니다.";
-            if (!EditorUtility.DisplayDialog("출시 상태", message, "바꾸기", "취소")) return;
-            Undo.RecordObject(database, "출시 상태 변경");
-            database.EditorSetReleased(next);
+            var on = EditorTasks.OnOff(value);
+            var database = AssetDatabase.LoadAssetAtPath<GameDatabase>(DatabaseAssetPath) ?? throw new InvalidOperationException("GameDatabase가 아직 없습니다(시작 설정 전).");
+            database.EditorSetReleased(on);
             EditorUtility.SetDirty(database);
             AssetDatabase.SaveAssetIfDirty(database);
-        }
-
-        [MenuItem(ReleasedMenu, true)]
-        static bool ToggleReleasedValidate()
-        {
-            Menu.SetChecked(ReleasedMenu, IsReleased);
-            return true;
+            return on ? "출시 상태로 바꿨습니다" : "개발 중 상태로 바꿨습니다";
         }
 
         public sealed class IdUsage
@@ -386,62 +366,6 @@ namespace GBible.EditorTools
 
         public static bool IsRequired(System.Reflection.FieldInfo field) => RuleFor(field)?.required ?? false;
 
-        // 바로 ID를 바꾼다(작업본을 거치지 않는 도구용 — 스프라이트 틀 인스펙터). DB 창은 모아 두었다가 저장할 때 적용한다(CodexStaging.Rename).
-        // 이 ID를 가리키는 모든 필드(적용된 에셋과 저장 안 된 작업본 모두), 에셋 파일 이름, 이름 텍스트('<ID>.name'), 생성 코드(GameIds)가 함께 바뀐다.
-        // 같은 ID를 쓰는 항목이 또 있으면(복제한 에셋) 참조·이름 텍스트는 옮기지 않는다(남은 항목의 것). 이 항목에 저장 안 된 변경이 있으면 바꾸지 않는다(먼저 저장).
-        // Undo로 남기지 않는다(파일 이름·이력·GameIds는 Undo되지 않으므로 Ctrl+Z가 반쯤 되돌리지 않게).
-        // 출시 후: 예전 이름으로 저장된 플레이어 데이터를 런타임이 새 이름으로 이어받도록 변경 이력을 남긴다.
-        // 개발 중: 이력을 남기지 않는다(호환되지 않는 저장은 런타임이 지우고 새로 시작).
-        public int Rename(GameData data, string newId)
-        {
-            var oldId = data.Id;
-            if (oldId == newId) return 0;
-            // 상세 창에 열어 둔 것만으로 생긴(바뀐 것 없는) 작업본은 함께 바꾸고, 저장 안 된 변경·삭제 대기가 있으면 바꾸지 않는다.
-            if (Staging.IsWorking(data) || Staging.HasPending(data))
-                throw new ArgumentException("[MomoiProject] 이 항목에 저장 안 된 변경이 있어 바로 바꿀 수 없습니다. DB에서 저장(Ctrl+S)한 뒤 다시 바꾸세요.");
-            var copy = Staging.WorkingCopyOf(data);
-            if (!CanUseId(newId, data, out var error)) throw new ArgumentException("[MomoiProject] " + error);
-
-            var shared = Committed.Concat(All).Any(d => d != null && !IsSelf(d, data) && d.Id == oldId);
-            var touched = new List<UnityEngine.Object> { data };
-            var count = 0;
-            if (!shared)
-            {
-                // 적용된 에셋과 저장 안 된 작업본·새 항목을 모두(저장하든 되돌리든 맞게).
-                foreach (var owner in Committed.Concat(All.Where(Staging.IsWorking)).Distinct().ToList())
-                {
-                    var n = ReplaceReferences(owner, (value, refType) => value == oldId && refType.IsInstanceOfType(data) ? newId : null);
-                    if (n == 0) continue;
-                    count += n;
-                    if (Staging.IsWorking(owner)) continue;
-                    EditorUtility.SetDirty(owner);
-                    touched.Add(owner);
-                }
-            }
-            data.EditorAssignId(newId);
-            EditorUtility.SetDirty(data);
-            if (copy != null) copy.EditorAssignId(newId);
-            RenameFiles(new[] { (data, oldId, newId) }, null);
-
-            var database = AssetDatabase.LoadAssetAtPath<GameDatabase>(DatabaseAssetPath);
-            if (!shared)
-            {
-                if (database != null && database.IsReleased)
-                {
-                    database.EditorAddRename(data.GetType().FullName, oldId, newId);
-                    EditorUtility.SetDirty(database);
-                }
-                var ids = new Dictionary<string, string>(StringComparer.Ordinal) { [oldId] = newId };
-                MoveNameTexts(ids, null);
-                if (data is PlayerDataEntry && MoveSceneKey(database, ids)) EditorUtility.SetDirty(database);
-            }
-            AssetDatabase.SaveAssets();
-            foreach (var asset in touched) Undo.ClearUndo(asset);
-            if (database != null) Undo.ClearUndo(database);
-            MarkDirty();
-            return count;
-        }
-
         // 에셋 파일 이름을 새 ID로(파일 이름이 예전 ID인 것만 — Project 창에서 복제한 'x 1' 같은 이름은 그대로). 서로 바꾸기(a↔b)·대소문자만 바꾸기도
         // 겹치지 않게 임시 이름을 거쳐 두 단계로 바꾼다. 새 이름의 파일이 이미 있으면(ID와 상관없는 파일) 비슷한 이름으로. notes: 알릴 것(null이면 경고 로그).
         internal static void RenameFiles(IEnumerable<(GameData asset, string from, string to)> renames, List<string> notes)
@@ -511,7 +435,7 @@ namespace GBible.EditorTools
             if (changed) GameLanguage.Reload();
         }
 
-        // 씬 흐름(DB › Bootstrap)이 보는 플레이어 데이터 키를 새 ID로. 바꿨으면 true.
+        // 씬 흐름(Bootstrap 칸)이 보는 플레이어 데이터 키를 새 ID로. 바꿨으면 true.
         internal static bool MoveSceneKey(GameDatabase database, IReadOnlyDictionary<string, string> keys)
         {
             if (database == null || keys == null || string.IsNullOrEmpty(database.SceneKey) || !keys.TryGetValue(database.SceneKey, out var to)) return false;
@@ -533,7 +457,7 @@ namespace GBible.EditorTools
 
         // 프로젝트에서 프리팹 에셋을 지우면 그 프리팹을 가리키던 DB 항목도 지운다(연결만 남은 빈 항목이 생기지 않게).
         // 지우지 않고 두는 때(다시 연결할지 지울지는 개발자가 정한다 — 검증이 "프리팹이 없습니다"로 알린다):
-        //   다른 항목이 가리킨다 · 작업본이 있다(저장 안 된 변경·상세 창에 열림) · 같은 때 다른 프리팹이 들어왔다(.meta 없이 옮긴 프리팹일 수 있다).
+        //   다른 항목이 가리킨다 · 작업본이 있다(저장 안 된 변경) · 같은 때 다른 프리팹이 들어왔다(.meta 없이 옮긴 프리팹일 수 있다).
         public int RemoveOrphanPrefabEntries(bool prefabsArrived = false)
         {
             int removed = 0;
@@ -551,13 +475,13 @@ namespace GBible.EditorTools
                 removed++;
             }
             if (kept.Count > 0)
-                Debug.LogWarning($"[MomoiProject] 프리팹이 없어진 DB 항목을 지우지 않고 두었습니다: {string.Join(", ", kept)} — 다른 항목이 가리키거나, DB에서 고치는 중(저장 안 된 변경·상세 창)이거나, " +
-                                 "프리팹을 .meta 없이 옮겼을 수 있습니다. 프리팹 칸에 다시 넣거나, 필요 없으면 Project 창에서 그 항목 에셋을 지우세요.");
+                Debug.LogWarning($"[MomoiProject] 프리팹이 없어진 DB 항목을 지우지 않고 두었습니다: {string.Join(", ", kept)} — 다른 항목이 가리키거나, 저장 안 된 변경이 있거나, " +
+                                 "프리팹을 .meta 없이 옮겼을 수 있습니다. 다시 이을지 지울지 AI에게 말해 주세요.");
             if (removed > 0) MarkDirty();
             return removed;
         }
 
-        // ID 없는 항목(Create 메뉴로 만든 것 등)에 ID를 부여하고, 런타임용 GameDatabase 목록을 맞춘다.
+        // ID 없는 항목(파일을 복제한 것 등)에 ID를 부여하고, 런타임용 GameDatabase 목록을 맞춘다.
         public void Sync()
         {
             _all = null;
@@ -646,7 +570,7 @@ namespace GBible.EditorTools
             // 예전 자리(Assets/Code · Assets/MomoiProjectData · Assets/UI …)의 시스템 폴더를 Assets/MomoiProject 아래로.
             ProjectFolders.MoveLegacy();
             Instance.SyncDatabaseAsset();
-            // 게임 씬 폴더(Assets/Scenes)를 개발자 폴더로(테스트 씬은 시스템 쪽).
+            // 게임 씬 폴더(Assets/Scenes)를 Assets/Dev/Scenes로(테스트 씬은 시스템 쪽).
             ProjectFolders.MoveScenes(null);
             // 스크립트가 없는 asmdef(Editor·Tests)에 자리 표시 파일(Unity의 "스크립트가 없다" 경고를 막는다).
             StartSetup.EnsurePlaceholders(null);
@@ -673,7 +597,7 @@ namespace GBible.EditorTools
             }
             if (!StartSetup.IsDone) return;
             // DB 반영 스크립트를 먼저 돌린다: 스크립트가 그 설정을 처음 채우는 중이면(새 항목 — 저절로 적용) 빈 기본값을 먼저 만들지 않게.
-            // 먼저 만들면 스크립트의 '이미 있으면 건너뛴다'에 걸려 내용이 빈 채 남거나, 고치기(Work)가 되어 Ctrl+S를 기다린다. 이미 돈 스크립트는 다시 돌지 않는다.
+            // 먼저 만들면 스크립트의 '이미 있으면 건너뛴다'에 걸려 내용이 빈 채 남거나, 빈 값 위에 고치기(Work)가 된다. 이미 돈 스크립트는 다시 돌지 않는다.
             DbSeeds.RunPending(force: false);
             var staged = Staging.AddedNow();
             foreach (var info in DataTypes.All.Where(i => i.Single))

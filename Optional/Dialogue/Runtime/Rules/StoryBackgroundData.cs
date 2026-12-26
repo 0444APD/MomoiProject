@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace GBible.Dialogue
 {
-    [Database("대화 배경", Group = "다이얼로그 시스템", Order = 12, IdPrefix = "storyBg", DeveloperAuthored = true)]
+    [Database("대화 배경", Group = "다이얼로그 시스템", Order = 12, IdPrefix = "storyBg")]
     public sealed class StoryBackgroundData : GameData
     {
         [FieldLabel("그림")] public Sprite picture;
