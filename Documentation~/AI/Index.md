@@ -17,7 +17,7 @@ GBible(MomoiProject)로 Unity 게임을 만든다. 기획 · 만드는 방향 ·
 | 단계 0(흡수)에서 자료 · 기획서를 받거나 아이디어를 들음 | `Start/Absorb.md`(끝까지) |
 | 단계 1(시스템층)을 만듦 | `Start/Systems.md`(끝까지) |
 | 단계 2(UI · 샘플)를 만듦 | `Start/ScreensSamples.md`(끝까지) |
-| 콘텐츠를 더함(하나든 목록이든) · 레벨 · 연출 · 다듬는 기간 · 출시 | `Maintain/Requests.md` 0절과 그 절 하나 |
+| 콘텐츠를 더함(하나든 목록이든) · 레벨(개발자가 짤 편집 창도) · 연출 · 다듬는 기간 · 출시 | `Maintain/Requests.md` 0절과 그 절 하나 |
 | 기획 변경 · 새 시스템 · 새 기믹("이것도 되게") · 하던 프로젝트를 새 기획으로 | `Maintain/Changes.md` |
 | 옮기기 · 이름 바꾸기 · 지우기 · 리소스 받기 · 에러 고치기 · 시험할 자리 · 임시 더미 | `Work/Guideline.md`(끝까지) |
 | 숫자를 바꿈 · 이상한 값을 찾음 | `Work/Balance.md` |

@@ -1,0 +1,69 @@
+// GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitPicture.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitPicture도).
+// 그림 프레임: 그림의 피벗(DB › 그림 피벗 — 캐릭터는 얼굴)을 프레임의 정한 자리에, 정한 크기로 놓는다. 피벗을 한 번 정한 그림은 정사각형 · 가로로 넓은 칸 · 크게 선 스탠딩 어디에 넣어도 얼굴이 제자리에 온다.
+//   USS: --picture-fill = 피벗의 크기(턱부터 머리 꼭대기)가 프레임의 짧은 변에서 차지하는 비율(기본 0.62) · --picture-x · --picture-y = 피벗이 놓일 자리(0~1, 왼쪽 위부터 — 기본 0.5 · 0.48).
+//   frame = 프레임 이름. 그 그림이 이 프레임에서만 다른 피벗을 쓸 때(DB › 그림 피벗 › 프레임마다 따로) 맞춰 본다. 보통은 비워 둔다.
+//   피벗이 없는 그림: whole = false면 프레임을 꽉 채우고(위쪽 맞춤 — 잘리면 한 번 알린다), true면 통째로 아래에 맞춘다.
+//   DB 종류 Templates/UI/Rules/PicturePivotData.cs.txt를 함께 들인다.
+// UXML: <MomoiProject.KitPicture name="face" class="…" />   코드: Q<KitPicture>("face").sprite = 그림;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace MomoiProject
+{
+    [UxmlElement]
+    public partial class KitPicture : VisualElement
+    {
+        static CustomStyleProperty<float> F(string name) => new CustomStyleProperty<float>(name);
+        static readonly CustomStyleProperty<float> FillProperty = F("--picture-fill"), XProperty = F("--picture-x"), YProperty = F("--picture-y");
+        static readonly HashSet<string> Told = new HashSet<string>();
+
+        Sprite _sprite;
+        string _frame = "";
+        bool _whole;
+        float _fill = 0.62f, _x = 0.5f, _y = 0.48f;
+
+        [UxmlAttribute] public Sprite sprite { get => _sprite; set { _sprite = value; style.backgroundImage = value != null ? new StyleBackground(value) : new StyleBackground(StyleKeyword.Null); Fit(); } }
+        [UxmlAttribute] public string frame { get => _frame; set { _frame = value ?? ""; Fit(); } }
+        [UxmlAttribute] public bool whole { get => _whole; set { _whole = value; Fit(); } }
+
+        public KitPicture()
+        {
+            pickingMode = PickingMode.Ignore;
+            style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
+            RegisterCallback<GeometryChangedEvent>(_ => Fit());
+            RegisterCallback<CustomStyleResolvedEvent>(e =>
+            {
+                var s = e.customStyle;
+                if (s.TryGetValue(FillProperty, out var v)) _fill = v;
+                if (s.TryGetValue(XProperty, out v)) _x = v;
+                if (s.TryGetValue(YProperty, out v)) _y = v;
+                Fit();
+            });
+        }
+
+        void Fit()
+        {
+            float width = layout.width, height = layout.height;
+            if (_sprite == null || float.IsNaN(width) || width <= 0f || height <= 0f) return;
+            float aspect = _sprite.rect.width / _sprite.rect.height, tall, left, top;
+            if (PicturePivotData.Find(_sprite, _frame, out var pivot, out var size))
+            {
+                tall = _fill * Mathf.Min(width, height) / size;
+                left = _x * width - pivot.x * tall * aspect;
+                top = _y * height - (1f - pivot.y) * tall;
+            }
+            else
+            {
+                tall = _whole ? Mathf.Min(height, width / aspect) : Mathf.Max(height, width / aspect);
+                left = (width - tall * aspect) / 2f;
+                top = _whole ? height - tall : 0f;
+                if (!_whole && (tall > height * 1.05f || tall * aspect > width * 1.05f) && Told.Add(_sprite.name))
+                    Debug.LogWarning($"[MomoiProject] 피벗을 정하지 않은 그림이 프레임에서 잘립니다: {_sprite.name} — DB › 그림 피벗에 더하세요.");
+            }
+            style.backgroundSize = new BackgroundSize(new Length(tall * aspect), new Length(tall));
+            style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Left, new Length(left));
+            style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Top, new Length(top));
+        }
+    }
+}

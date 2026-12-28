@@ -1,9 +1,10 @@
 // GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitGlow.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitGlow도).
-// 빛 번짐: 감싼 것의 모양 둘레로 빛이 번진다. 스프라이트 · 패널 · 글 · 선 무엇이든 안에 넣는다(안의 것 전체가 빛난다 — 일부만 빛나게 하려면 그것만 감싼다).
-//   USS: --glow-color(색) · --glow-strength(밝기 0~1, 넘으면 심이 더 밝다) · --glow-size(빛 면적 = 번지는 거리 px) · --glow-pulse(숨 쉬는 한 바퀴 초, 0 = 켜 둔 채).
-//   URP 블룸은 UI Toolkit 화면에 닿지 않는다 — UI의 빛은 이것으로.
-// UXML: <MomoiProject.KitGlow class="…"><ui:Image /></MomoiProject.KitGlow> · 코드: KitGlow.Apply(요소, 색, 밝기, 면적) · Clear(요소)
-using System.Collections.Generic;
+// 발광: 요소를 광원으로 만든다. 빛은 KitLight가 HDR 버퍼에 그리고 블룸을 거쳐 화면에 더한다(그림자나 흐린 겹이 아니다).
+//   비워서 넣으면(<KitGlow class="kit-glow" /> — 버튼 · 칸 · 꼬리표의 자식) 부모의 둥근 네모 테두리가 빛난다. 부모의 자리는 바뀌지 않는다.
+//   무엇을 넣으면 넣은 것의 모양이 빛난다: KitPanel · KitLine · KitRule · KitSpark(제 모양) · 테두리나 바탕색이 있는 상자(둘레). 글은 빛나지 않는다 — 글을 띄우는 것은 KitHalo.
+//   글 요소(Label · 글이 있는 Button)는 자식을 넣으면 글의 크기를 잃는다 — 넣지 말고 감싼다: <KitGlow class="kit-glow kit-glow--own"><ui:Label class="kit-tag kit-tag--info" /></KitGlow>
+//   USS: --glow-color(색, 투명 = 상자의 제 색) · --glow-strength(세기 HDR — 2 은은하게 · 6 넘게 켜진 네온 · 15 넘게 눈부신 심. 세게 켤수록 멀리 번진다) · --glow-width(테두리가 빛나는 굵기 px) · --glow-pulse(숨 쉬는 한 바퀴 초, 0 = 켜 둔 채).
+// UXML: <ui:VisualElement class="…"><MomoiProject.KitGlow class="kit-glow" /></ui:VisualElement> · 코드: KitLight.Set(요소, 색, 세기)
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -12,14 +13,15 @@ namespace MomoiProject
     [UxmlElement]
     public partial class KitGlow : VisualElement
     {
+        static CustomStyleProperty<float> F(string name) => new CustomStyleProperty<float>(name);
         static readonly CustomStyleProperty<Color> ColorProperty = new CustomStyleProperty<Color>("--glow-color");
-        static readonly CustomStyleProperty<float> StrengthProperty = new CustomStyleProperty<float>("--glow-strength");
-        static readonly CustomStyleProperty<float> SizeProperty = new CustomStyleProperty<float>("--glow-size");
-        static readonly CustomStyleProperty<float> PulseProperty = new CustomStyleProperty<float>("--glow-pulse");
+        static readonly CustomStyleProperty<float> StrengthProperty = F("--glow-strength"), WidthProperty = F("--glow-width"), PulseProperty = F("--glow-pulse");
 
         Color _color = new Color(0.55f, 0.8f, 1f);
-        float _strength = 0.6f, _size = 16f, _pulse, _start;
-        IVisualElementScheduledItem _tick;
+        float _strength = 2f, _width = 2f, _pulse;
+
+        /// <summary>비워서 넣은 것 — 부모의 테두리가 빛난다.</summary>
+        internal bool Outline => childCount == 0;
 
         public KitGlow()
         {
@@ -29,45 +31,45 @@ namespace MomoiProject
                 var s = e.customStyle;
                 if (s.TryGetValue(ColorProperty, out var color)) _color = color;
                 if (s.TryGetValue(StrengthProperty, out var strength)) _strength = strength;
-                if (s.TryGetValue(SizeProperty, out var size)) _size = size;
+                if (s.TryGetValue(WidthProperty, out var width)) _width = width;
                 _pulse = s.TryGetValue(PulseProperty, out var pulse) ? pulse : 0f;
                 Refresh();
             });
+            RegisterCallback<AttachToPanelEvent>(_ =>
+            {
+                if (!Outline) return;
+                style.position = Position.Absolute;
+                style.left = style.top = style.right = style.bottom = 0;
+            });
+            RegisterCallback<GeometryChangedEvent>(_ => KitLight.Touch(this));
         }
 
         void Refresh()
         {
-            _tick?.Pause();
-            Apply(this, _color, _strength, _size);
-            if (_pulse <= 0f) return;
-            _start = Time.realtimeSinceStartup;
-            _tick ??= schedule.Execute(() =>
-            {
-                var wave = 0.5f - 0.5f * Mathf.Cos((Time.realtimeSinceStartup - _start) / _pulse * Mathf.PI * 2f);
-                Apply(this, _color, _strength * Mathf.Lerp(0.35f, 1f, wave), _size * Mathf.Lerp(0.5f, 1f, wave));
-            }).Every(16);
-            _tick.Resume();
+            KitLight.Set(this, _color.a > 0f ? _color : Color.white, _strength, Draw, _pulse);
+            KitLight.Touch(this);
         }
 
-        /// <summary>요소에 빛을 건다: 가까운 심 + 넓은 번짐. 밝기 · 면적이 0이면 걷는다.</summary>
-        public static void Apply(VisualElement e, Color color, float strength, float size)
+        void Draw(KitLightPen pen)
         {
-            if (size <= 0f || strength <= 0f || color.a <= 0f) { Clear(e); return; }
-            var list = new List<FilterFunction> { Shadow(color, strength, size * 0.25f), Shadow(color, strength * 0.7f, size) };
-            if (strength > 1f) list.Insert(0, Shadow(color, strength - 1f, size * 0.25f));
-            e.style.filter = new StyleList<FilterFunction>(list);
+            if (!Outline) { foreach (var child in Children()) Inside(pen, child); return; }
+            var box = parent;
+            if (box == null || float.IsNaN(box.layout.width)) return;
+            if (_color.a <= 0f) pen.Color = Own(box.resolvedStyle);
+            pen.Edge(new Rect(-layout.position, box.layout.size), box.resolvedStyle.borderTopLeftRadius, _width);
         }
 
-        public static void Clear(VisualElement e) => e.style.filter = StyleKeyword.Null;
+        static Color Own(IResolvedStyle style) => style.backgroundColor.a > 0.01f ? style.backgroundColor : style.borderTopColor.a > 0.01f ? style.borderTopColor : Color.white;
 
-        static FilterFunction Shadow(Color color, float alpha, float blur)
+        void Inside(KitLightPen pen, VisualElement at)
         {
-            var f = new FilterFunction(FilterFunctionType.DropShadow);
-            f.AddParameter(new FilterParameter(0f));
-            f.AddParameter(new FilterParameter(0f));
-            f.AddParameter(new FilterParameter(Mathf.Max(0.5f, blur)));
-            f.AddParameter(new FilterParameter(new Color(color.r, color.g, color.b, Mathf.Clamp01(color.a * alpha))));
-            return f;
+            var style = at.resolvedStyle;
+            if (style.display == DisplayStyle.None || float.IsNaN(at.layout.width)) return;
+            pen.Space = worldTransform.inverse * at.worldTransform;
+            if (_color.a <= 0f) pen.Color = Own(style);
+            if (at is IKitLit lit) lit.Light(pen);
+            else if (style.backgroundColor.a > 0.01f || style.borderTopWidth > 0f && style.borderTopColor.a > 0.01f) pen.Edge(new Rect(Vector2.zero, at.layout.size), style.borderTopLeftRadius, Mathf.Max(_width, style.borderTopWidth));
+            foreach (var child in at.Children()) Inside(pen, child);
         }
     }
 }

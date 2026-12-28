@@ -26,10 +26,10 @@ GBible을 이어서 개발하는 사람(또는 AI 협업자)이 처음 여는 �
 
 ## 3. 지금 상태
 
-- **버전 0.12.0**(2026-12-21). 원격 `https://github.com/0444APD/MomoiProject`, 작업 브랜치 `rebuild`, 배포 브랜치 `master`(브랜치 · 푸시 규칙은 `LibraryDev.md` 2절).
+- **버전 0.13.0**(2026-12-28). 원격 `https://github.com/0444APD/MomoiProject`, 작업 브랜치 `rebuild`, 배포 브랜치 `master`(브랜치 · 푸시 규칙은 `LibraryDev.md` 2절).
 - **갖춘 것(요약)**: 엔진 독립 코어(행동 처리기 · 플레이어 데이터 저장소 · Undo · 판 저장 · 시드 난수 · 게임 시계 · Journal) · DB(원형 정의, 항목당 에셋, AI의 DB 반영 스크립트 `[DbSeed]`, 저절로 도는 검증) · 조건 · 결과 Block과 패시브 효과 · 상태 효과 · 보정 · 가중치 표 · 밸런싱 값 · 다국어(ICU 문장 틀 · 조사) · 화면(`GameView` 연출 대기열 · `GameScreens` · 데이터 연결) · 씬 흐름 · 세이브 슬롯 · 설정 · 오디오 · 테스트 씬과 테스트 상황 · 통합 모니터 · AI 요청 파일(`RunTests.request` · `Play.request`) · 멀티(매칭큐 · 사설 호스트 · 시험 모드, 가짜 구현까지) · 선택 모듈(다이얼로그 · 인벤토리 · 입력 · Steam) · UI 키트(`Documentation~/AI/Templates/UI/`) · 기본 글꼴 Pretendard. 각각의 규칙은 `AI/Modules/`.
 - **AI 문서 구조**(2026-12 리뉴얼): `Documentation~/AI/` 아래 `Index.md`(상시) · `Start/`(세션마다 읽는 공통 규칙 `Common.md` · 단계 지도 · 흡수 · 시스템 · 화면 · 명세서 칸) · `Work/`(말로 시키는 일의 지침 한 장 · 밸런싱) · `Maintain/`(요청 · 변경 · GBible 업데이트 · 라이브러리 개발) · `Modules/`(기능별) · `Templates/`(CLAUDE 칸 · 결정 기록 · 명세서 · 요소 · UI). 늘 읽는 것은 `Index.md`와 `Start/Common.md` 둘이고, 코드를 만들면 `Modules/Core.md`, 화면을 만들면 `Modules/UI-Design.md`를 더 읽는다. 나머지는 하는 일의 문서와 절만 읽게 나눠 두었다(나누는 규칙은 `Maintain/GBibleUpdate.md` 6-2). 사람이 읽는 안내서 · 스킬 · README는 없다.
-- **마지막 검증 기록**: 0.12.0을 게임 프로젝트(macOS, Unity 6000.7.0f1)에서 확인했다 — 컴파일 검사와 `GBible.Tests.Editor` · 그 게임의 규칙 테스트 통과(2026-12-27, 요청 파일 `RunTests.request`). 다이얼로그 · 인벤토리 테스트는 0.11.0 앞(2026-12-13, 아스트라에)이 마지막이다. 윈도우 · 서버 조건 컴파일 · 플레이어 조건 컴파일은 0.12.0에서 확인하지 않았다. 절차는 `LibraryDev.md` 4절.
+- **마지막 검증 기록**: 0.13.0을 게임 프로젝트(macOS, Unity 6000.7.0f1)에서 확인했다 — 컴파일 검사와 `GBible.Tests.Editor` · 그 게임의 규칙 테스트 통과(2026-12-28, 요청 파일 `RunTests.request`). 다이얼로그 · 인벤토리 테스트는 0.11.0 앞(2026-12-13, 아스트라에)이 마지막이다. 윈도우 · 서버 조건 컴파일 · 플레이어 조건 컴파일은 0.12.0부터 확인하지 않았다. 절차는 `LibraryDev.md` 4절.
 - **실험실** `D:\Unity\Projects\UITemplateLab`: 이 저장소의 git 클론을 Packages에 둔 Unity 프로젝트(원격 = GitHub, 다이얼로그 기능 켜 둠). 고치면 이 저장소에 커밋하고 실험실에서 받는다. 실험실 전용 코드(`Lab/FontForge.cs` · `KitGlyph` · `Client/Lab/SlotProfileCheck` · 시드 `LabSlotShareSeeds` — 지금은 끔)는 GBible에 옮기지 않았다.
 
 ## 4. 앞으로의 안건
@@ -44,7 +44,7 @@ GBible을 이어서 개발하는 사람(또는 AI 협업자)이 처음 여는 �
    - 견본 화면은 다시 만들지 않는다(그대로 베껴져 화면들이 같은 짜임이 된다). 기준이 모자라면 대전제 · 기준(`UI-Design.md` 1절)을 고친다 — 대전제는 개발자가 정한 것만 넣는다.
 2. **연출 기능**(옛 안건 12): 0.12.0에서 묶음 연출(획득 · 공개 · 강화 · 숫자 펑 · 훑는 빛)을 없애고 베기(`KitSlash`)와 빛 번짐(`KitGlow` — 숨 쉬기 포함)만 남겼다(`UI-Kit-Gauge.md` 3절 · `UI-Kit-Shape.md` 4절).
    - 남은 것: 셰이더(UI · 인게임) · 스파인(캐릭터 연출 · 모션) · 파티클(스킬 이펙트) · 포스트 프로세싱(색감 · 빛)은 알아 두기만 — 쓸 때 곧바로 쓸 수 있게 준비하는 것이 목표. 패키지 들이기는 내려받기라 먼저 묻는다.
-   - GBible은 URP를 전제한다(0.10.0). URP 포스트(블룸)는 월드 카메라에만 닿고 UI Toolkit 화면에는 닿지 않는다 — UI의 빛은 필터로(`KitGlow`). 검 실루엣 `KitGlyph`는 실험실에만.
+   - GBible은 URP를 전제한다(0.10.0). URP 포스트(블룸)는 월드 카메라에만 닿고 UI Toolkit 화면에는 닿지 않는다 — UI의 빛은 `KitLight`가 HDR 버퍼에 그리고 블룸을 거쳐 더한다(0.13.0 — 그 전의 필터 · 그림자 방식은 층이 보여 버렸다). 검 실루엣 `KitGlyph`는 실험실에만.
    - 프로젝트에서 만든 시각 효과 가운데 모양을 뺀 기법은 틀로 넣을지 묻는다(`AI/Modules/UI-Kit.md` 4절). 아스트라에에서 물어 둔 것: 얼굴 초상 · 카드 안쪽 그늘 · 툰 셰이더 · 발밑 그림자 · 화면 색 · 꺾인 곳 선 · 인물 스프라이트 · 배경 빛 · 무대 → UI 칸.
 3. **멀티 실제 서비스 어댑터**(옛 안건 5 — 계정이 생긴 뒤): FlexMatch(`INetMatchmaker`) · PostgreSQL/Redis(`INetPlayerStore`) · AWS 배포 · Steam 퍼블리셔 키(`SteamWebAuthenticator`) · 부분 유료화(팔 상품이 생기면 — 결제 확인 자리 + `ISteamMicroTxnSandbox`로 시험). 붙일 때 Steamworks · FlexMatch 최신 공식 문서로 다시 확인한다.
    - 정한 인프라: 매칭 = FlexMatch 단독, 저장 = RDS(PostgreSQL) + Redis, 인증 = Steam 티켓 → Steam Web API → 세션 토큰, 퍼블리셔 키는 서버에만. 출시 때 NAT는 두지 않는다(서버 9대쯤 또는 보안 감사 때 바꾼다 — 코드 변경 없음).

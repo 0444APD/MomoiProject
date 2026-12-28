@@ -2,7 +2,7 @@
 // 패널: 모양이 있는 단색 면. 사각이고 모서리만 둥글면 보통 요소에 kit-surface만 붙여도 된다 — 깎음 · 알약 · 평행사변형 · 조각 무늬가 필요할 때 이것을 쓴다.
 //   shape = Square 사각 · Round 라운딩 · Chamfer 깎음 · Pill 알약(가로 = 세로면 원)
 //   corners = 모서리마다 다르게 "tr bl"(그 모서리만) · "tl:24 br:8"(크기 다르게) · 크기 뒤 r 둥글게 · c 깎기 "br:18c". 비우면 네 모서리 모두.
-//   USS: --panel-fill(면 색 — 불투명도는 알파) · --panel-corner(모서리 크기 px) · --panel-skew(평행사변형 — 위 변이 오른쪽으로 밀린 px, 음수면 왼쪽)
+//   USS: --panel-fill(면 색 — 불투명도는 알파) · --panel-corner(모서리 크기 px) · --panel-skew(평행사변형 — 1 = 위 변이 오른쪽으로, −1 = 왼쪽으로. 경사는 크기와 상관없이 늘 KitGeometry.Slope 하나)
 //     · --panel-shard(조각 무늬의 명도 차이, 0 = 무늬 없음. 0.01이면 겨우 보이고 0.05면 뚜렷하다)
 //   조각 무늬: pieces = 조각 수 · seed = 다른 모양으로.
 //   선은 안에 KitLine을, 빛은 바깥에 KitGlow를, 옅어지는 판은 KitFade를 쓴다. 이 요소에 background-color를 주지 않는다.
@@ -14,7 +14,7 @@ using UnityEngine.UIElements;
 namespace MomoiProject
 {
     [UxmlElement]
-    public partial class KitPanel : VisualElement
+    public partial class KitPanel : VisualElement, IKitLit
     {
         public enum Shape { Square, Round, Chamfer, Pill }
 
@@ -48,7 +48,7 @@ namespace MomoiProject
                 var s = e.customStyle;
                 if (s.TryGetValue(FillProperty, out var fill)) _fill = fill;
                 if (s.TryGetValue(CornerProperty, out var corner)) _corner = corner;
-                _skew = s.TryGetValue(SkewProperty, out var skew) ? skew : 0f;
+                _skew = s.TryGetValue(SkewProperty, out var skew) ? Mathf.Clamp(skew, -1f, 1f) : 0f;
                 _shard = s.TryGetValue(ShardProperty, out var shard) ? shard : 0f;
                 Dirty();
             });
@@ -60,6 +60,8 @@ namespace MomoiProject
             _cacheKey = null;
             MarkDirtyRepaint();
         }
+
+        void IKitLit.Light(KitLightPen pen) => pen.Line(KitGeometry.Outline(KitGeometry.Quad(new Rect(Vector2.zero, layout.size), _skew), Corners), 2f, closed: true);
 
         void Draw(MeshGenerationContext context)
         {
@@ -248,10 +250,13 @@ namespace MomoiProject
             return Mathf.Min(size / Mathf.Tan(half), limit) * Mathf.Tan(half);
         }
 
-        // 상자 안의 네모(왼쪽 위부터 시계 방향). skew > 0이면 위 변이 오른쪽으로 skew px 밀린 평행사변형(아래 변은 왼쪽 끝부터), < 0이면 왼쪽으로.
+        /// <summary>평행사변형의 경사(가로로 밀린 px ÷ 높이 px). 모양 · 크기와 상관없이 모든 평행사변형(KitPanel · KitGauge)이 이 하나로 잘린다 — 바꾸려면 여기서만.</summary>
+        public const float Slope = 0.5f;
+
+        // 상자 안의 네모(왼쪽 위부터 시계 방향). skew > 0이면 위 변이 오른쪽으로 밀린 평행사변형(아래 변은 왼쪽 끝부터), < 0이면 왼쪽으로. 밀리는 만큼은 높이 × Slope.
         public static Vector2[] Quad(Rect r, float skew)
         {
-            var s = Mathf.Clamp(skew, -r.width * 0.9f, r.width * 0.9f);
+            var s = Mathf.Clamp(Mathf.Sign(skew) * (Mathf.Abs(skew) > 1e-3f ? Slope * r.height : 0f), -r.width * 0.9f, r.width * 0.9f);
             if (s >= 0f)
                 return new[] { new Vector2(r.xMin + s, r.yMin), new Vector2(r.xMax, r.yMin), new Vector2(r.xMax - s, r.yMax), new Vector2(r.xMin, r.yMax) };
             return new[] { new Vector2(r.xMin, r.yMin), new Vector2(r.xMax + s, r.yMin), new Vector2(r.xMax, r.yMax), new Vector2(r.xMin - s, r.yMax) };

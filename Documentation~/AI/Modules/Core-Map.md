@@ -74,6 +74,8 @@
 | 한 번 달성 · 쌓는 숫자(처치 수) | DB › 도전과제 · DB › 로그 | Progress-Balance |
 | AI가 DB 항목 만들기·고치기·지우기 | DB 반영 스크립트 | DB-Editor 5절 |
 | 필수 칸 · 스프라이트 틀 | 필드 규칙 · 스프라이트 틀 파일 | DB-Editor |
+| 스탠딩 그림 하나로 얼굴 아이콘 · 여러 크기의 칸 | DB › 그림 피벗 + `KitPicture` | UI-List 4절 |
+| 끝이 부드럽게 사라지는 스크롤 | `KitScroll` | UI-List 5절 |
 | 레벨·이벤트 표를 DB에 | 프로젝트 DB 종류 `[Database("층", Group = "레벨")]` | Core-Rules 6절 · DB-Editor 7절 |
 
 ### 1-4. 화면·연출·글·소리

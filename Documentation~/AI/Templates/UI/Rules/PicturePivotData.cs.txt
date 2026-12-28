@@ -1,0 +1,96 @@
+// DB 종류 '그림 피벗' 틀(GBible UI 키트 — Modules/UI-List.md 4절): 그림 속의 한 점(캐릭터는 얼굴 가운데)과 크기(턱부터 머리 꼭대기)를 그림마다 한 번 정해 두면,
+// 정사각형 아이콘 · 가로로 넓은 칸 · 크게 선 스탠딩까지 모든 프레임(KitPicture)이 그 피벗으로 그림을 놓는다.
+// 표정 그림은 따로 적지 않는다: 파일 이름이 '<이름>_<표정>'이면 대표 그림 하나의 피벗을 함께 쓴다(그림 크기와 서 있는 자리가 같아야 한다).
+// 복사할 곳: Assets/MomoiProject/Code/Rules/PicturePivotData.cs
+using System;
+using System.Collections.Generic;
+using GBible;
+using GBible.Data;
+using UnityEngine;
+
+namespace MomoiProject
+{
+    [Database("그림 피벗", Group = "이미지", Order = 1, IdPrefix = "pivot")]
+    public sealed class PicturePivotData : GameData
+    {
+        [FieldLabel("대표 그림"), Tooltip("이름이 '<이름>_<표정>'이면 같은 이름의 표정 그림들이 이 피벗을 함께 쓴다")] public Sprite picture;
+        [FieldLabel("피벗"), Tooltip("그림 속의 한 점 — 캐릭터는 얼굴 가운데(두 눈 사이의 조금 아래). 가로 0 = 왼쪽 · 1 = 오른쪽, 세로 0 = 아래 · 1 = 위")] public Vector2 pivot = new Vector2(0.5f, 0.5f);
+        [FieldLabel("크기"), Range(0.01f, 1f), Tooltip("프레임이 기준으로 삼을 높이 ÷ 그림의 높이 — 캐릭터는 턱부터 머리 꼭대기까지(머리 위 장식은 뺀다)")] public float size = 1f;
+        [FieldLabel("프레임마다 따로"), Tooltip("어떤 프레임에서만 다르게 찍은 피벗. 비워 두면 모든 프레임이 위의 피벗을 쓴다")] public List<PictureFramePivot> frames = new List<PictureFramePivot>();
+
+        public override void ValidateData(IValidationContext context)
+        {
+            if (picture == null) context.Warning("대표 그림이 비었습니다.");
+            for (int i = 0; i < frames.Count; i++)
+                if (string.IsNullOrEmpty(frames[i].frame) || frames.FindIndex(f => f.frame == frames[i].frame) != i) context.Error($"{i + 1}번째 프레임 이름이 비었거나 겹칩니다.");
+        }
+
+        // ── 찾기: 그림 → 피벗. 읽기 캐시라 게임 값이 아니다. ──
+
+        static readonly Dictionary<string, PicturePivotData> Exact = new Dictionary<string, PicturePivotData>(StringComparer.Ordinal);    // 그림 이름
+        static readonly Dictionary<string, PicturePivotData> Family = new Dictionary<string, PicturePivotData>(StringComparer.Ordinal);   // '<이름>_<표정>'의 이름(둘 이상이 겹치면 쓰지 않는다)
+        static GameDatabase _database;
+        static int _count = -1;
+        static float _builtAt = -10f;
+
+        /// <summary>그 그림이 이 프레임에서 쓰는 피벗과 크기. 정해 두지 않았으면 거짓.</summary>
+        public static bool Find(Sprite sprite, string frame, out Vector2 pivot, out float size)
+        {
+            pivot = new Vector2(0.5f, 0.5f);
+            size = 1f;
+            var found = Of(sprite);
+            if (found == null) return false;
+            var own = string.IsNullOrEmpty(frame) ? null : found.frames.Find(f => f.frame == frame);
+            pivot = own?.pivot ?? found.pivot;
+            size = Mathf.Clamp(own?.size ?? found.size, 0.01f, 1f);
+            return true;
+        }
+
+        public static PicturePivotData Of(Sprite sprite)
+        {
+            if (sprite == null) return null;
+            if (_database == null) _database = GameDatabase.Load();
+            if (_database == null) return null;
+            if (_count != _database.Entries.Count) Build();
+            var found = Look(sprite);
+            if (found != null || Time.realtimeSinceStartup - _builtAt < 1f) return found;   // 새로 생겼을 수 있다(1초에 한 번까지만 다시 모은다)
+            Build();
+            return Look(sprite);
+        }
+
+        static PicturePivotData Look(Sprite sprite)
+        {
+            if (Exact.TryGetValue(sprite.name, out var own) && own != null && own.picture != null && own.picture.name == sprite.name) return own;
+            return Family.TryGetValue(Base(sprite), out var kin) && kin != null && kin.picture != null && kin.picture.rect.size == sprite.rect.size ? kin : null;
+        }
+
+        static string Base(Sprite sprite)
+        {
+            int cut = sprite.name.LastIndexOf('_');
+            return cut > 0 ? sprite.name.Substring(0, cut) : sprite.name;
+        }
+
+        static void Build()
+        {
+            Exact.Clear();
+            Family.Clear();
+            _count = _database.Entries.Count;
+            _builtAt = Time.realtimeSinceStartup;
+            foreach (var entry in _database.Entries)
+            {
+                if (!(entry is PicturePivotData data) || data.picture == null) continue;
+                Exact[data.picture.name] = data;
+                var name = Base(data.picture);
+                Family[name] = Family.ContainsKey(name) ? null : data;
+            }
+        }
+    }
+
+    [Serializable]
+    public sealed class PictureFramePivot
+    {
+        [FieldLabel("프레임"), Tooltip("화면의 KitPicture에 적은 프레임 이름(frame)")] public string frame = "";
+        [FieldLabel("피벗")] public Vector2 pivot = new Vector2(0.5f, 0.5f);
+        [FieldLabel("크기"), Range(0.01f, 1f)] public float size = 1f;
+    }
+}

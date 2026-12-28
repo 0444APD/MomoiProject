@@ -24,7 +24,7 @@
 | 프리팹 | 만지지 않는다. 무엇이 붙는지와 고칠 점을 말로 준다 | `Modules/Testing-Assets.md` 7-2 |
 | 스파인 내보내기 | 설정 값을 알려 준다 | `Modules/Testing-Assets.md` 8-5 |
 | 대사 · 연출 짜기 | 통합 모니터 › 명령 › `씬 모니터 열기`. 큰 흐름은 플로우 화면, 한 장면은 연출 탭 | `Modules/Dialogue.md` 3 · 4 · 5절 |
-| 레벨 배치 | 씬에 놓는 것은 개발자가, DB에 두는 레벨은 말로 요청한다 | `Maintain/Requests.md` 2절 |
+| 레벨 배치 | 씬에 놓는 것은 개발자가, DB에 두는 레벨은 말로 요청한다. 직접 짜고 싶은 것(퀘스트 그래프 등)은 전용 편집 창을 만들어 달라고 할 수 있다 | `Maintain/Requests.md` 2절 |
 | 출시 때 직접 할 것 | Steamworks에서 앱을 만들고 App ID · 도전과제 · 통계를 올린다. 출시 빌드로 한 판을 끝까지 해 본다 | `Maintain/Requests.md` 5절 · `Modules/Steam.md` |
 
 ## 3. 이런 일이 보인다고 하면

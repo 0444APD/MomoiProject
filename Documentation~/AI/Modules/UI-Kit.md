@@ -23,8 +23,8 @@
 설치(단계 2를 시작할 때 한 번) — GBible `Documentation~/AI/Templates/UI/`에서 프로젝트로 복사해 쓴다. 라이브러리 업데이트가 프로젝트 사본을 덮지 않는다.
 
 1. `Kit.uss` → `Assets/MomoiProject/UI/Kit/Kit.uss`. 프로젝트 화면 USS 첫 줄: `@import url("../Kit/Kit.uss");`
-2. `Code/*.cs.txt` 전부 → `Assets/MomoiProject/Code/Client/Kit/<이름>.cs`: `KitPanel` · `KitLine`(`KitRule` · `KitSpark`) · `KitFade` · `KitBlur` · `KitGlow` · `KitHalo` · `KitGauge` · `KitSlash` · `KitIcon`. 서로 부르므로 일부만 들이지 않는다. 네임스페이스가 `MomoiProject`가 아니면 UXML의 `MomoiProject.Kit…`도 바꾼다.
-3. `Resources/KitBrush.shader` → `Assets/MomoiProject/UI/Kit/Resources/`(붓터치 블러 — `Resources` 폴더여야 코드가 이름으로 읽는다).
+2. `Code/*.cs.txt` 전부 → `Assets/MomoiProject/Code/Client/Kit/<이름>.cs`: `KitPanel` · `KitLine`(`KitRule` · `KitSpark`) · `KitFade` · `KitBlur` · `KitLight` · `KitGlow` · `KitHalo` · `KitGauge` · `KitSlash` · `KitIcon` · `KitMask` · `KitScroll` · `KitPicture`. 서로 부르므로 일부만 들이지 않는다. 네임스페이스가 `MomoiProject`가 아니면 UXML의 `MomoiProject.Kit…`도 바꾼다.
+3. `Resources/KitBrush.shader`(붓터치 블러) · `Resources/KitMask.shader`(가장자리 마스크) · `Resources/KitLight.shader` · `KitLightOver.shader`(빛) → `Assets/MomoiProject/UI/Kit/Resources/`(`Resources` 폴더여야 코드가 이름으로 읽는다). `Rules/PicturePivotData.cs.txt` → `Assets/MomoiProject/Code/Rules/`의 원본 폴더(DB 종류 — `KitPicture`가 읽는다).
 4. 글꼴은 화면 준비(`ScreenSetup.Ensure`)가 저절로 넣는다.
 5. 미리보기 판: `Preview.uxml` → `Assets/MomoiProject/UI/Kit/`, 반영 스크립트로 DB › 화면 항목(ID `kitSheet` · 층 `ScreenLayer.Window` · 뒷배경 UI 배경 · 뒤로로 닫기 · 더할 USS = 프로젝트 화면 USS)을 만든다.
 

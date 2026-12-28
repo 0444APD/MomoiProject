@@ -21,7 +21,7 @@ namespace MomoiProject
     public enum LineKind { Solid, Dotted, Dashed }
 
     [UxmlElement]
-    public partial class KitLine : VisualElement
+    public partial class KitLine : VisualElement, IKitLit
     {
         internal static readonly CustomStyleProperty<Color> ColorProperty = new CustomStyleProperty<Color>("--line-color");
         internal static readonly CustomStyleProperty<float> WidthProperty = new CustomStyleProperty<float>("--line-width");
@@ -42,6 +42,7 @@ namespace MomoiProject
 
         struct Mark { public Vector2 at, outward; public string kind, place; }
         readonly List<Rect> _blockers = new List<Rect>();
+        readonly List<List<Vector2>> _runs = new List<List<Vector2>>();   // 지금 그은 선들
         List<Vector2> _panel;
         Rect _box;
         bool _behind;
@@ -90,7 +91,8 @@ namespace MomoiProject
             p.lineCap = LineCap.Butt;
             p.lineJoin = LineJoin.Miter;
             var start = dense.FindIndex(q => !Visible(q));
-            if (start < 0) { dense.Add(dense[0]); Stroke(p, dense, _kind, _width); }
+            _runs.Clear();
+            if (start < 0) { dense.Add(dense[0]); _runs.Add(dense); Stroke(p, dense, _kind, _width); }
             else
             {
                 var run = new List<Vector2>();
@@ -99,11 +101,15 @@ namespace MomoiProject
                     var q = dense[(start + k) % dense.Count];
                     if (Visible(q)) { run.Add(q); continue; }
                     Stroke(p, run, _kind, _width);
-                    run.Clear();
+                    if (run.Count > 1) _runs.Add(run);
+                    run = new List<Vector2>();
                 }
             }
             foreach (var m in _placed) Symbol(p, m);
         }
+
+        // 빛은 그은 자리를 그대로 따라간다(점선 · 끊긴 선도 이어진 선으로).
+        void IKitLit.Light(KitLightPen pen) { foreach (var run in _runs) pen.Line(run, _width); }
 
         // 보통 요소에 넣었으면 그 요소의 border-radius를 따라간다.
         KitGeometry.CornerSpec[] PlainCorners()
@@ -254,7 +260,7 @@ namespace MomoiProject
     }
 
     [UxmlElement]
-    public partial class KitRule : VisualElement
+    public partial class KitRule : VisualElement, IKitLit
     {
         [UxmlAttribute] public LineKind kind { get => _kind; set { _kind = value; MarkDirtyRepaint(); } }
         LineKind _kind;
@@ -282,10 +288,17 @@ namespace MomoiProject
                 MarkDirtyRepaint();
             });
         }
+
+        void IKitLit.Light(KitLightPen pen)
+        {
+            var size = layout.size;
+            var wide = size.x >= size.y;
+            pen.Line(wide ? new[] { new Vector2(0f, size.y / 2f), new Vector2(size.x, size.y / 2f) } : new[] { new Vector2(size.x / 2f, 0f), new Vector2(size.x / 2f, size.y) }, Mathf.Max(_width, 2f));
+        }
     }
 
     [UxmlElement]
-    public partial class KitSpark : VisualElement
+    public partial class KitSpark : VisualElement, IKitLit
     {
         public const float Pinch = 0.64f;
         internal static readonly CustomStyleProperty<float> PinchProperty = new CustomStyleProperty<float>("--spark-pinch");
@@ -309,6 +322,21 @@ namespace MomoiProject
                 if (e.customStyle.TryGetValue(PinchProperty, out var pinch)) _pinch = pinch;
                 MarkDirtyRepaint();
             });
+        }
+
+        void IKitLit.Light(KitLightPen pen)
+        {
+            Vector2 c = layout.size / 2f;
+            var k = 0.5f * (1f - Mathf.Clamp01(_pinch));
+            var tips = new[] { new Vector2(0f, -1f), new Vector2(1f, 0f), new Vector2(0f, 1f), new Vector2(-1f, 0f) };
+            var star = new List<Vector2> { c };
+            for (var i = 0; i < 4; i++)
+            {
+                Vector2 a = tips[i], b = tips[(i + 1) % 4], bend = (a + b) * k;
+                for (var s = 0; s < 8; s++) { var t = s / 8f; star.Add(c + Vector2.Scale(c, Vector2.Lerp(Vector2.Lerp(a, bend, t), Vector2.Lerp(bend, b, t), t))); }
+            }
+            star.Add(star[1]);
+            pen.Fill(star);
         }
 
         /// <summary>네 갈래 별. pinch 0 = 변이 곧은 마름모, 1 = 가운데까지 파인 바늘 모양.</summary>

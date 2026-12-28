@@ -1,0 +1,63 @@
+// GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitMask.cs로 복사한다(네임스페이스는 프로젝트 것).
+// 가장자리 마스크: 요소와 그 안의 것이 변 쪽으로 갈수록 투명해진다. 색을 덮는 그라데이션(KitFade)과 달리 뒤에 무엇이 있어도(그림 · 블러 · 게임) 그대로 비친다.
+//   스크롤의 끝은 KitScroll이 스스로 건다. 그 밖에는 큰 그림이 프레임 끝에서 뚝 잘리는 곳에 쓴다.
+//   셰이더 UI/Kit/Resources/KitMask.shader를 함께 복사한다.
+// 코드: KitMask.Apply(요소, 위, 아래, 왼쪽, 오른쪽)(px — 0 = 그 변은 그대로) · KitMask.Clear(요소)
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace MomoiProject
+{
+    public static class KitMask
+    {
+        static readonly int EdgesId = Shader.PropertyToID("_Edges"), FinishId = Shader.PropertyToID("_Finish");
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<VisualElement, float[]> Edges = new System.Runtime.CompilerServices.ConditionalWeakTable<VisualElement, float[]>();   // 지금 걸린 폭(KitLight가 빛도 같이 옅게 한다)
+        static FilterFunctionDefinition _definition;
+        static Material _material;
+        static bool _warned;
+
+        /// <summary>네 변의 폭(px)만큼 투명해지게 한다. 모두 0이면 걷는다. 요소의 filter를 이것이 쓴다.</summary>
+        public static void Apply(VisualElement element, float top, float bottom, float left = 0f, float right = 0f)
+        {
+            if (top <= 0f && bottom <= 0f && left <= 0f && right <= 0f || !Ready()) { Clear(element); return; }
+            var edges = Edges.GetValue(element, _ => new float[4]);
+            (edges[0], edges[1], edges[2], edges[3]) = (Mathf.Max(0f, top), Mathf.Max(0f, bottom), Mathf.Max(0f, left), Mathf.Max(0f, right));
+            var mask = new FilterFunction(_definition);
+            foreach (var width in edges) mask.AddParameter(new FilterParameter(width));
+            element.style.filter = new StyleList<FilterFunction>(new List<FilterFunction> { mask });
+        }
+
+        public static void Clear(VisualElement element) { Edges.Remove(element); element.style.filter = StyleKeyword.Null; }
+
+        /// <summary>걸어 둔 폭(위 · 아래 · 왼쪽 · 오른쪽). 없으면 0.</summary>
+        public static Vector4 EdgesOf(VisualElement element) => Edges.TryGetValue(element, out var e) ? new Vector4(e[0], e[1], e[2], e[3]) : Vector4.zero;
+
+        static bool Ready()
+        {
+            if (_definition != null && _material != null) return true;
+            var shader = Resources.Load<Shader>("KitMask");
+            if (shader == null)
+            {
+                if (!_warned) Debug.LogWarning("[MomoiProject] KitMask: 마스크 셰이더(UI/Kit/Resources/KitMask.shader)가 없어 가장자리가 그대로 잘립니다.");
+                _warned = true;
+                return false;
+            }
+            _material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            _definition = ScriptableObject.CreateInstance<FilterFunctionDefinition>();
+            _definition.hideFlags = HideFlags.HideAndDontSave;
+            _definition.filterName = "kit-mask";
+            var names = new[] { "top", "bottom", "left", "right" };
+            _definition.parameters = System.Array.ConvertAll(names, n => new FilterParameterDeclaration { name = n, interpolationDefaultValue = new FilterParameter(0f) });
+            _definition.passes = new[] { new PostProcessingPass { material = _material, passIndex = 0, writeParametersCallback = Write } };
+            return true;
+        }
+
+        static void Write(FilterParameterWriter writer, FilterPassContext context)
+        {
+            float Px(int i) => context.filterFunction.GetParameter(i).floatValue * context.scaledPixelsPerPoint;
+            writer.SetVector(EdgesId, new Vector4(Px(0), Px(1), Px(2), Px(3)));
+            writer.SetVector(FinishId, new Vector4(context.readsGamma == context.writesGamma ? 0f : context.readsGamma ? 1f : 2f, 0f, 0f, 0f));
+        }
+    }
+}

@@ -18,6 +18,28 @@ GBible을 쓰는 모든 프로젝트의 AI가 **세션을 시작할 때** 읽는
 
 ---
 
+## 0.13.0 — 2026-12-28
+
+**바뀐 것**
+- **전용 편집 창의 지침을 두었다**(`Maintain/Requests.md` 2-1절). 개발자가 레벨 디자인의 핵심(퀘스트 그래프 · 웨이브 표 …)을 직접 만들고 이을 창을 요청하면, AI가 게임 프로젝트의 상단 메뉴 `레벨 디자인/…`에 만든다. '항목을 만들고 지우는 것은 AI가 한다' · '메뉴를 만들지 않는다'(`Modules/DB-Editor.md` 4 · 5-1절 · `Modules/Testing-Assets.md` 2-7)에는 이 창이 예외라고 적었다.
+- **패널을 두지 않는 것이 기본임을 [필수]로 못 박았다**(`Modules/UI-Design.md` 1-5 · 4-1 · `Modules/UI-Check.md`). '최대한 피한다'로만 적혀 있어, 흐리게 · 어둡게 깐 창 위에 패널을 또 두는 일이 있었다. 패널은 인게임 · 일러 바로 앞에만 두고, 화면을 쓰기 전 패널마다 바로 뒤에 무엇이 있는지와 까닭을 적으며, 찍은 뒤 패널을 하나씩 짚는다.
+- **스크롤에는 끝이 사라지는 그라데이션 마스크가 반드시 함께 온다**([필수] — `Modules/UI-Design.md` 1-9 · `Modules/UI-List.md` 5절). 키트에 `KitScroll`(스크롤) · `KitMask`(가장자리 마스크)와 셰이더 `KitMask.shader`를 더했다. `ui:ScrollView`를 바로 쓴 화면은 'UI 점검'이 "끝이 뚝 잘리는 스크롤"로 알린다(`Editor/Data/UiCheck.cs`). 대화 화면 틀의 지난 대화도 `KitScroll`로 바꿨다.
+- **그림의 피벗으로 여러 프레임을 맞춘다**(`Modules/UI-List.md` 4절). 스탠딩 일러 하나에 피벗(얼굴의 자리와 크기)을 한 번 정하면 정사각형 · 가로 · 세로 칸과 큰 스탠딩이 모두 그 피벗으로 맞는다. 프레임마다 다른 피벗은 개발자가 먼저 말할 때만 둔다. 키트에 `KitPicture`, DB 종류 틀에 `Rules/PicturePivotData.cs.txt`를 더했다. 스프라이트 틀(`Modules/DB-Editor.md` 12절)은 그림을 구워 가볍게 해야 할 때만 쓴다.
+- **채팅의 질문마다 그 질문으로 가는 링크를 붙인다**([필수] — `Start/Common.md` 5절).
+- **상단바 · 하단바와 가운데 내용의 좌우 여백을 맞춘다**([필수] — `Modules/UI-Design.md` 1-5).
+- **UI의 빛을 HDR 발광과 블룸 셰이더로 바꿨다**(`Modules/UI-Kit-Shape.md` 4절). 0.12까지의 빛은 둘레에 그림자를 두르거나 흐린 겹을 여러 번 포갠 것이라 층이 보이고 뿌옇게 번졌다(개발자 지적). 이제 빛나는 모양만 HDR 버퍼에 '색 × 세기'로 그리고(1보다 밝다) 블룸을 거쳐 화면에 더한다. 새 `KitLight`(버퍼 · 펜)와 셰이더 `KitLight.shader` · `KitLightOver.shader`를 더했고 `KitGlow` · `KitGauge` · `KitPanel` · `KitLine` · `KitSlash` · `KitMask`가 이것을 쓴다. 값의 뜻이 바뀌었다: `--glow-strength`는 HDR 세기(기본 2)이고, 빛 면적(`--glow-size` · `KitGauge`의 `glow-size`)은 없다 — 세게 켤수록 멀리 번진다. 베기는 `filter: drop-shadow` 대신 `--slash-glow`. 빛나는 꼬리표는 `KitGlow`(`kit-glow kit-glow--own`)로 감싼다. 빛은 옅고 넓게 번진다 — 블룸의 층마다 몫(`KitLight`의 `Layers`)을 넓은 층 쪽으로 옮기고 전체를 은은하게 낮췄다(선에 붙어 진하고 좁다 · 너무 세다는 개발자 지적).
+- **지바이블 내 기울기는 모양과 상관없이 항상 동일한 경사로 잘린다**([필수] — `Modules/UI-Kit-Shape.md` 1절 · `Modules/UI-Kit-Gauge.md` 1절). 밀린 px로 적었기 때문에 높이가 다른 평행사변형끼리 기울기가 달라 보였다. 경사는 `KitGeometry.Slope` 하나(가로 0.5 : 세로 1)이고, `KitGauge`의 `slant`는 없어졌다. `--panel-skew`는 어느 쪽으로 기우는지만 정한다(1 · −1).
+- **빛이 번지는 크기와 밝기가 색에 상관없이 같다**(`KitLight` · `Modules/UI-Kit-Shape.md` 4절). 같은 세기라도 흰색처럼 밝은 색이 더 넓고 밝게 번지던 것을, 색의 밝기로 나눠 맞춘다. 색은 그대로다.
+
+**알아 둘 것**: 레벨 디자인을 요청받으면 `Maintain/Requests.md` 2-1절도 본다. 화면을 만들거나 고치기 전에 `Modules/UI-Design.md` 1-5 · 1-9 · 4-1과 `Modules/UI-List.md` 4 · 5절을 다시 읽는다. 빛 · 평행사변형을 쓰기 전에 `Modules/UI-Kit-Shape.md` 1 · 4절과 `Modules/UI-Kit-Gauge.md` 1절을 다시 읽는다. 질문을 적기 전에 `Start/Common.md` 5절을 본다.
+
+**프로젝트에서 할 일**(키트를 들인 프로젝트만)
+1. 키트에 `Code/KitMask.cs.txt` · `KitScroll.cs.txt` · `KitPicture.cs.txt`, `Resources/KitMask.shader`, `Rules/PicturePivotData.cs.txt`를 들이고(`Modules/UI-Kit.md` 2절), 프로젝트의 `Kit.uss`에 `.kit-scroll` 줄을 옮긴다.
+2. 화면 UXML의 `ui:ScrollView`를 `MomoiProject.KitScroll`로, 코드의 `new ScrollView(…)`를 `new KitScroll(…)`로 바꾼다. 플레이로 화면을 찍어 'UI 점검'에 "끝이 뚝 잘리는 스크롤"이 없는지 본다.
+3. 캐릭터 그림을 쓰는 화면은 DB › 그림 피벗을 만들고 그 그림 칸을 `KitPicture`로 바꾼다. 따로 잘라 둔 얼굴 그림을 계속 쓸지는 개발자에게 묻는다.
+4. 빛: `Code/KitLight.cs.txt`(새 파일) · `KitGlow` · `KitGauge` · `KitPanel` · `KitLine` · `KitSlash` · `KitMask`와 `Resources/KitLight.shader` · `KitLightOver.shader`를 프로젝트 사본에 옮기고, `Kit.uss`의 `.kit-glow` · `.kit-glow--own` · `.kit-slash` 줄을 바꾼다. 화면에서 빛을 내려고 쓴 `box-shadow` · `filter: drop-shadow` · `--glow-size` · `glow-size`를 찾아 `KitGlow` · `glow-strength`로 바꾸고, 밝기를 화면으로 다시 맞춘다(예전 0.6 ≒ 이제 2).
+5. 평행사변형: UXML의 `slant="…"` 속성을 지우고, `--panel-skew`의 px 값을 `1`(위 변이 오른쪽) 또는 `-1`로 바꾼다. 자리를 밀린 px에 맞춰 둔 요소가 있으면 `KitGeometry.Slope × 높이`로 다시 맞춘다.
+
 ## 0.12.0 — 2026-12-27
 
 **바뀐 것**

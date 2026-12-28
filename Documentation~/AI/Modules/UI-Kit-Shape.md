@@ -8,10 +8,12 @@
 
 | 속성 | 선택지 | 쓰는 것 |
 |---|---|---|
-| 형태 | 사각 · **라운딩** · 깎음 · 알약(가로 = 세로면 원) · 평행사변형 | `shape="Square · Round · Chamfer · Pill"` · 평행사변형은 `--panel-skew`(위 변이 밀린 px — 어느 모서리와도 함께 쓴다) |
+| 형태 | 사각 · **라운딩** · 깎음 · 알약(가로 = 세로면 원) · 평행사변형 | `shape="Square · Round · Chamfer · Pill"` · 평행사변형은 `--panel-skew: 1`(위 변이 오른쪽으로) · `-1`(왼쪽으로) — 어느 모서리와도 함께 쓴다 |
 | 모서리 | 크기 px(**12**) · 고른 모서리만 · 모서리마다 다르게 | `--panel-corner` · `corners="tr bl"` · `"tl:24 br:8c"`(c 깎기 · r 둥글게) |
 | 면 | 판과 같다(`Modules/UI-Kit-Basics.md` 4절) · 불투명도 | `kit-surface…` · `--panel-fill`의 알파 |
 | 조각 무늬 | **없음** · 명도 차이(0.01 겨우 보임 · 0.05 뚜렷) · 조각 수 · 다른 모양으로 | `--panel-shard` · `pieces` · `seed` |
+
+[필수] **지바이블 내 기울기는 모양과 상관없이 항상 동일한 경사로 잘릴 것.** 높이 · 크기가 달라도 패널 · 게이지 · 칸의 기운 변은 모두 나란하다. 경사는 코드의 `KitGeometry.Slope` 하나(가로 0.5 : 세로 1)이고 요소마다 px로 정하지 않는다. 기운 모양을 새로 그리면 이 값을 읽는다. 경사를 바꾸려면 이 값 하나를 바꾼다.
 
 ## 2. 선
 
@@ -33,4 +35,11 @@
 
 ## 4. 빛 번짐
 
-빛낼 것을 감싼다: `<MomoiProject.KitGlow class="kit-glow"> 스프라이트 · 패널 · 글 · 선 · 별 </MomoiProject.KitGlow>`. 일부만 빛나게 하려면 그것만 감싼다. 코드는 `KitGlow.Apply(요소, 색, 밝기, 면적)`. 속성: 색 `--glow-color` · 밝기 `--glow-strength`(**0.6** — 1을 넘으면 심이 더 밝다) · 빛 면적 `--glow-size`(**16**px) · 숨 쉬기 `--glow-pulse`(한 바퀴 초, **0** = 없음).
+빛은 HDR 발광이다. `KitLight`가 빛나는 모양만 HDR 버퍼에 '색 × 세기'로 그리고, 블룸을 거쳐 화면에 더한다(URP의 후처리는 UI Toolkit 화면에 닿지 않는다). [필수] 그림자(`box-shadow` · `filter: drop-shadow`)나 반투명한 겹을 포개 빛을 흉내 내지 않는다 — 층이 보이고 뿌옇다.
+
+- **테두리가 빛난다**: 빛낼 칸 · 버튼 안에 비워서 넣는다. `<ui:VisualElement class="…"><MomoiProject.KitGlow class="kit-glow" /></ui:VisualElement>`
+- **모양이 빛난다**: `KitPanel` · `KitLine` · `KitRule` · `KitSpark`나 테두리 · 바탕색이 있는 상자를 감싼다. `<MomoiProject.KitGlow class="kit-glow"> … </MomoiProject.KitGlow>`. 게이지는 `KitGauge`의 `glow-strength`(`Modules/UI-Kit-Gauge.md` 1절).
+- 글은 빛나지 않는다(띄우는 것은 `KitHalo`). 글 요소(Label · 글이 있는 버튼)에는 넣지 말고 감싼다 — 자식을 넣으면 글의 크기를 잃는다. 상자의 제 색으로 빛내려면 `kit-glow kit-glow--own`.
+- 코드: `KitLight.Set(요소, 색, 세기)` · 모양을 직접 적으면 `KitLight.Set(요소, 색, 세기, pen => pen.Line(점들, 4))` · 모양이 바뀌면 `Touch(요소)` · 끄기 `Clear(요소)`.
+
+속성: 색 `--glow-color`(투명 = 상자의 제 색) · 세기 `--glow-strength`(**2** — 은은하다 · 6 넘게 켜진 네온 · 15 넘게 눈부신 심) · 테두리의 굵기 `--glow-width`(**2**px) · 숨 쉬기 `--glow-pulse`(한 바퀴 초, **0** = 없음). 같은 세기면 어느 색이든 번지는 크기와 밝기가 같다 — 색마다 세기를 따로 맞추지 않는다. 번지는 넓이는 따로 정하지 않는다 — 세게 켤수록 멀리 번지고, 가는 선일수록 센 값이 필요하다. 빛은 화면마다 하나로 모인다. 더 좁은 자리에만 비추려면 그 자리의 요소에 `kit-light-stage` 클래스를 준다. 선에 붙어 진하고 좁아 보이거나 너무 멀리 번지면 세기가 아니라 `KitLight`의 `Layers`(블룸의 층마다 몫)를 넓은 층이나 좁은 층 쪽으로 옮긴다 — 화면 전체의 빛이 함께 바뀐다. 뿌옇게 보이면 세기를 낮추기 전에 빛나는 면적부터 줄인다(면 전체가 아니라 테두리 · 선만).

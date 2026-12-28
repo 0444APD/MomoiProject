@@ -1,12 +1,12 @@
 // GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitGauge.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitGauge도).
 // 슬라이더(게이지): 0~1을 채우는 것은 모두 이 하나로 — 체력 · 경험치 · 로딩 · 재사용 대기 · 버프 지속. 생김새의 차이는 전부 속성의 차이다(정해진 종류는 없다).
-//   모양   shape = Rect 사각 · Slant 평행사변형(slant px) · Circle 원형(thickness > 0이면 그 두께의 고리) · Sprite 스프라이트(sprite 또는 USS --gauge-sprite: 그림의 모양 그대로 찬다)
+//   모양   shape = Rect 사각 · Slant 평행사변형(경사는 크기와 상관없이 늘 KitGeometry.Slope 하나) · Circle 원형(thickness > 0이면 그 두께의 고리) · Sprite 스프라이트(sprite 또는 USS --gauge-sprite: 그림의 모양 그대로 찬다)
 //          radius = 모서리 둥글기 px
 //   채우기 fill = Right 왼→오 · Left 오→왼 · Up 아래→위 · Down 위→아래 · Clockwise 12시부터 시계 방향
 //          cells = 몇 칸으로 나눠 늘어놓나(칸마다 모양 하나 — 스프라이트면 그림 하나가 한 칸) · cell-gap = 칸 사이 px
 //   색     단색 = color 또는 USS --gauge-fill · 그라데이션 = gradient Along(0~100 자리에 색을 고정 — 차는 만큼 드러남) · ByValue(지금 값의 색으로 전체가 바뀜)
 //          + stops="0:#5BC8FF, 100:#B094FF"(또는 USS --gauge-fill-end 하나) · 뒤 판 = track-color 또는 --gauge-track
-//          발광 = glow-size(빛 면적 px, 0 = 끔) · glow-strength(밝기) · --gauge-glow(색, 비우면 지금 값의 색)
+//          발광 = glow(세기 HDR, 0 = 끔 · 2 은은하게 · 6 넘게 네온 — KitLight) · --gauge-glow(색, 비우면 지금 값의 색). 찬 몫의 둘레가 빛난다
 //   테두리 border = 두께 px(0 = 없음) · 색 --gauge-border(비우면 뒤 판 색과 같다)
 //   눈금   ticks = 한 칸을 몇으로 나누나(0 = 없음) · tick-shape = Full 끝까지 · Half 한쪽 절반 · Edges 양 끝만 짧게 · Dot 점 · tick-width = 두께 px · 색 --gauge-tick
 //   글     text = 가운데 수치 · text-shadow = Thin · Thick · None(KitHalo). 글자 크기 · 색은 kit-gauge-text 클래스
@@ -45,13 +45,13 @@ namespace MomoiProject
         Sprite _sprite, _ussSprite;
         Texture2D _ussTexture;
 
-        readonly VisualElement _backLayer, _glowLayer, _fillLayer, _overLayer;
+        readonly VisualElement _backLayer, _fillLayer, _overLayer;
         readonly KitHalo _label;
         Shape _shape;
         Fill _fill;
         TickShape _tickShape;
         int _cells = 1, _ticks;
-        float _border, _slant = 8f, _radius = 2f, _cellGap = 4f, _thickness, _tickWidth = 1f, _glowSize, _glowStrength = 0.6f;
+        float _border, _radius = 2f, _cellGap = 4f, _thickness, _tickWidth = 1f, _glow;
         float _main = 1f, _back = 1f, _preview;
         Back _backKind;
         float _followWait = -1f, _fillWait = -1f;      // 0 이상이면 그만큼 뒤 저절로 시작
@@ -63,7 +63,6 @@ namespace MomoiProject
         Coloring _gradient;
         string _stops = "";
         Gradient _custom, _built;
-        Vector4 _applied;
         IVisualElementScheduledItem _tick;
         double _lastTime;
 
@@ -88,7 +87,6 @@ namespace MomoiProject
         [UxmlAttribute] public Fill fill { get => _fill; set => Put(ref _fill, value); }
         [UxmlAttribute] public int cells { get => _cells; set => Put(ref _cells, Mathf.Max(1, value)); }
         [UxmlAttribute] public float cellGap { get => _cellGap; set => Put(ref _cellGap, value); }
-        [UxmlAttribute] public float slant { get => _slant; set => Put(ref _slant, value); }
         [UxmlAttribute] public float radius { get => _radius; set => Put(ref _radius, value); }
         [UxmlAttribute] public float thickness { get => _thickness; set => Put(ref _thickness, value); }
         [UxmlAttribute] public Sprite sprite { get => _sprite; set => Put(ref _sprite, value); }
@@ -96,8 +94,7 @@ namespace MomoiProject
         [UxmlAttribute] public Color trackColor { get => _trackColor; set => Put(ref _trackColor, value); }
         [UxmlAttribute] public Coloring gradient { get => _gradient; set => Put(ref _gradient, value); }
         [UxmlAttribute] public string stops { get => _stops; set => Put(ref _stops, value ?? ""); }
-        [UxmlAttribute] public float glowSize { get => _glowSize; set => Put(ref _glowSize, value); }
-        [UxmlAttribute] public float glowStrength { get => _glowStrength; set => Put(ref _glowStrength, value); }
+        [UxmlAttribute] public float glow { get => _glow; set => Put(ref _glow, Mathf.Max(0f, value)); }
         [UxmlAttribute] public float border { get => _border; set => Put(ref _border, Mathf.Max(0f, value)); }
         [UxmlAttribute] public int ticks { get => _ticks; set => Put(ref _ticks, Mathf.Max(0, value)); }
         [UxmlAttribute] public TickShape tickShape { get => _tickShape; set => Put(ref _tickShape, value); }
@@ -134,7 +131,6 @@ namespace MomoiProject
             AddToClassList("kit-gauge");
             generateVisualContent += DrawTrack;
             _backLayer = Layer(DrawBack);
-            _glowLayer = Layer(context => { if (_glowSize > 0f && Ready) Range(context, 0f, _main, Current); });   // 빛은 단색 층에(필터는 그라데이션 칠하기와 함께 그려지지 않는다)
             _fillLayer = Layer(DrawFill);
             _overLayer = Layer(DrawOver);
             _label = new KitHalo();
@@ -151,7 +147,10 @@ namespace MomoiProject
                 _previewColor = Read(PreviewProperty) ?? _previewColor;
                 _ussSprite = s.TryGetValue(SpriteProperty, out var sprite) ? sprite : null;
                 _ussTexture = s.TryGetValue(TextureProperty, out var texture) ? texture : null;
-                Put(ref _applied, Vector4.zero);
+                _built = null;
+                Classes();
+                Glow();
+                Repaint();
             });
             RegisterCallback<GeometryChangedEvent>(_ => Repaint());
             RegisterCallback<DetachFromPanelEvent>(_ => { _tick?.Pause(); StopShake(); });
@@ -386,21 +385,33 @@ namespace MomoiProject
         {
             MarkDirtyRepaint();
             _backLayer?.MarkDirtyRepaint();
-            _glowLayer?.MarkDirtyRepaint();
             _fillLayer?.MarkDirtyRepaint();
             _overLayer?.MarkDirtyRepaint();
-            if (_glowSize > 0f && _gradient != Coloring.None) Glow();   // 값에 따라 빛 색이 바뀐다
+            if (_glow <= 0f) return;
+            if (_gradient != Coloring.None) Glow();   // 값에 따라 빛 색이 바뀐다
+            KitLight.Touch(this);
         }
 
-        // 빛 번짐: 메인 게이지 아래의 단색 층에만. 색 · 밝기 · 면적이 바뀔 때만 다시 건다.
-        void Glow()
+        void Glow() => KitLight.Set(this, _ussGlow ?? Current, _glow, Light);
+
+        // 찬 몫의 둘레(고리는 띠 전체, 그림은 그 모양대로)를 빛나게 한다.
+        void Light(KitLightPen pen)
         {
-            if (_glowLayer == null) return;
-            var c = _ussGlow ?? Current;
-            var key = new Vector4(c.r + _glowSize * 10f, c.g + _glowStrength * 10f, c.b, 1f);
-            if ((key - _applied).sqrMagnitude < 1e-5f) return;
-            _applied = key;
-            KitGlow.Apply(_glowLayer, c, _glowStrength, _glowSize);
+            if (!Ready || _main <= 0.0005f) return;
+            var boxes = Boxes();
+            for (var i = 0; i < boxes.Count; i++)
+            {
+                var b = Mathf.Clamp01(_main * boxes.Count - i);
+                if (b <= 0.0005f) continue;
+                var box = Shrink(boxes[Order(i, boxes.Count)], _border);
+                if (box.width <= 0f || box.height <= 0f) continue;
+                if (Ring) { pen.Arc(box.center, Mathf.Min(box.width, box.height) / 2f - _thickness / 2f + _border, _thickness - 2f * _border, 0f, b); continue; }
+                var part = Part(box, 0f, b);
+                if (part.Count < 3) continue;
+                if (_shape != Shape.Sprite) { pen.Line(part, 2f, closed: true); continue; }
+                var picture = Picture();
+                pen.Picture(picture.texture, box, picture.uv, part);
+            }
         }
 
         bool Ready => !float.IsNaN(layout.width) && layout.width > 0f && layout.height > 0f;
@@ -536,7 +547,7 @@ namespace MomoiProject
         static Rect Shrink(Rect box, float d) => new Rect(box.x + d, box.y + d, box.width - 2f * d, box.height - 2f * d);
 
         // 평행사변형: 아래 변을 기준으로 위로 갈수록 오른쪽으로 민다.
-        float Lean => _shape == Shape.Slant ? Mathf.Min(_slant, layout.width * 0.25f) : 0f;
+        float Lean => _shape == Shape.Slant ? Mathf.Min(KitGeometry.Slope * layout.height, layout.width * 0.9f) : 0f;
         Vector2 Shear(Vector2 q) => new Vector2(q.x + Lean * (layout.height - q.y) / layout.height, q.y);
 
         // 칸 하나에서 a~b 몫의 윤곽(시계 방향).

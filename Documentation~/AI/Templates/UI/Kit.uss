@@ -220,6 +220,7 @@
 .kit-tag--warn { background-color: var(--kit-warn); color: var(--kit-status-ink); }
 .kit-tag--bad { background-color: var(--kit-bad); color: var(--kit-status-ink); }
 .kit-tag--info { background-color: var(--kit-info); color: var(--kit-status-ink); }
+/* 빛나는 꼬리표: 어두운 바탕에서 눈에 띄어야 하는 것(새 것 · 받을 것)에만 — 꼬리표를 KitGlow(kit-glow kit-glow--own)로 감싼다 */
 .kit-good { color: var(--kit-good-text); }
 .kit-bad { color: var(--kit-bad-text); }
 
@@ -254,8 +255,12 @@ KitPanel.kit-surface--scene { --panel-fill: var(--kit-scene); }
 .kit-line { position: absolute; left: 0; top: 0; right: 0; bottom: 0; --line-color: var(--kit-ink-dim); --line-width: 1; }
 .kit-rule { height: 1px; flex-shrink: 0; --line-color: var(--kit-line); --line-width: 1; }
 .kit-spark { width: 16px; height: 16px; --spark-color: var(--kit-ink); --spark-pinch: 0.64; }
-.kit-glow { --glow-color: var(--kit-light); --glow-strength: 0.6; --glow-size: 16; }
-.kit-slash { position: absolute; left: 0; top: 0; right: 0; bottom: 0; --slash-color: var(--kit-light); --slash-core: rgb(255, 255, 255); filter: drop-shadow(0px 0px 6px rgba(140, 206, 255, 0.8)); }
+.kit-glow { --glow-color: var(--kit-light); --glow-strength: 2; --glow-width: 2; }
+.kit-glow--own { --glow-color: rgba(0, 0, 0, 0); }   /* 투명 = 감싼 상자마다 제 바탕색(없으면 테두리색)으로 빛난다 */
+.kit-slash { position: absolute; left: 0; top: 0; right: 0; bottom: 0; --slash-color: var(--kit-light); --slash-core: rgb(255, 255, 255); --slash-glow: 3; }
 
 /* ── 블러(KitBlur): 상자 뒤에 보이는 것을 고르게(Soft) · 붓터치로(Brush) 흐린다. 어둡기 = background-color ── */
 .kit-blur { --blur-size: 10; background-color: var(--kit-veil); }
+
+/* ── 스크롤(KitScroll): 잘려 나가는 끝이 이 폭(px)만큼 투명해진다. 클래스는 요소가 스스로 붙인다 ── */
+.kit-scroll { --scroll-fade: 32; }

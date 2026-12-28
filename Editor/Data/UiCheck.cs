@@ -28,7 +28,7 @@ namespace GBible.EditorTools
         static readonly (string doc, string[] types, string[] classes)[] Docs =
         {
             ("UI-Kit-Basics.md", new[] { "KitHalo" }, new[] { "kit-t-", "kit-bt", "kit-tab", "kit-row", "kit-slot", "kit-surface", "kit-field", "kit-tag" }),
-            ("UI-List.md", new string[0], new[] { "kit-frame", "kit-art" }),
+            ("UI-List.md", new[] { "KitScroll", "KitPicture" }, new[] { "kit-frame", "kit-art" }),
             ("UI-Kit-Gauge.md", new[] { "KitGauge", "KitSlash" }, new string[0]),
             ("UI-Kit-Backdrop.md", new[] { "KitFade", "KitBlur" }, new string[0]),
             ("UI-Kit-Shape.md", new[] { "KitLine", "KitRule", "KitSpark", "KitGlow" }, new string[0]),
@@ -119,6 +119,7 @@ namespace GBible.EditorTools
                     if (types.Contains(type) || classes.Any(c => starts.Any(s => c.StartsWith(s, StringComparison.Ordinal)))) seen.Docs.Add(doc);
                 foreach (var c in classes)
                     if (!c.StartsWith("unity-", StringComparison.Ordinal) && !c.StartsWith("momoi-", StringComparison.Ordinal) && !known.Contains(c)) seen.Add("USS에 없는 클래스", c);
+                if (e is ScrollView && !IsKitScroll(e) && !InTextField(e)) seen.Add("끝이 뚝 잘리는 스크롤(KitScroll로)", Name(e));
                 if (!IsShown(e)) return;
                 if (IsSurface(classes) && TooDeep(e)) seen.Add("판 깊이(두 단까지)", Name(e));
                 if (overScene && e != screen.Root && e.pickingMode == PickingMode.Position && !(e is Button) && e.worldBound.width >= whole.width * 0.95f && e.worldBound.height >= whole.height * 0.95f)
@@ -139,6 +140,17 @@ namespace GBible.EditorTools
                 if (up.resolvedStyle.display == DisplayStyle.None || up.resolvedStyle.visibility == Visibility.Hidden || up.resolvedStyle.opacity <= 0f) return false;
             return true;
         }
+
+        // 키트는 프로젝트의 코드라 형식을 이름으로 알아본다(물려받은 것도).
+        static bool IsKitScroll(VisualElement e)
+        {
+            for (var type = e.GetType(); type != null; type = type.BaseType)
+                if (type.Name == "KitScroll") return true;
+            return false;
+        }
+
+        // 여러 줄 글 칸 안의 스크롤은 Unity의 것이라 보지 않는다.
+        static bool InTextField(VisualElement e) => e.GetFirstAncestorOfType<TextField>() != null;
 
         static bool IsSurface(IEnumerable<string> classes) => classes.Any(c => c.StartsWith("kit-surface", StringComparison.Ordinal));
 

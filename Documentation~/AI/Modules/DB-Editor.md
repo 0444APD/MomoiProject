@@ -55,7 +55,7 @@ DB 항목을 만들거나 고칠 때, DB 종류를 새로 만들 때, 검증 오
 | 모든 종류의 항목 추가 · 삭제 · ID 바꾸기, 키워드 · 클래스 · 이벤트 | — |
 | 필수 · 스프라이트 틀 연결(11절) · 새 그림과 소리 잇기(`Modules/Testing-Assets.md` 7절) | 스프라이트 틀의 맞춤(12절) |
 
-- [필수] **항목을 만들고 지우는 것은 종류를 가리지 않고 AI가 한다.** 스테이지 · 웨이브 · 맵 같은 레벨도 개발자가 레벨 디자인을 요청하면 AI가 반영 스크립트로 만들어 값을 채운다. 예외로 여는 종류를 만들지 않고, 프로젝트의 DB 종류에 `[CreateAssetMenu]`를 붙이지 않는다(Project 창으로 만드는 길이 열린다 — 규칙 테스트 `EditorTaskTests`가 막는다). DB 항목이 아닌 스토리 지도 · 장면 그래프는 개발자가 씬 모니터에서 만든다.
+- [필수] **항목을 만들고 지우는 것은 종류를 가리지 않고 AI가 한다.** 스테이지 · 웨이브 · 맵 같은 레벨도 개발자가 레벨 디자인을 요청하면 AI가 반영 스크립트로 만들어 값을 채운다. 예외로 여는 종류를 만들지 않고, 프로젝트의 DB 종류에 `[CreateAssetMenu]`를 붙이지 않는다(Project 창으로 만드는 길이 열린다 — 규칙 테스트 `EditorTaskTests`가 막는다). DB 항목이 아닌 스토리 지도 · 장면 그래프는 개발자가 씬 모니터에서 만든다. 개발자가 요청해 만든 전용 편집 창(`Maintain/Requests.md` 2-1절)의 항목은 그 창에서 개발자가 만들고 지운다.
 
 ## 5. DB 반영 스크립트 — AI가 항목을 만드는 절차
 
@@ -113,7 +113,7 @@ static class AchievementSeeds
 - **플레이어 데이터**: `run` · `profile`은 시작 설정이 만들었다. 필드는 그 클래스에 더하고, 새 키만 `PlayerDataEntry`로 만든다.
 - **화면**: `ScreenSetup.Ensure()`를 먼저 부르고, 화면 항목의 `layout`을 `AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/MomoiProject/UI/Screens/….uxml")`로 넣는다.
 - **플레이어에게 보일 이름**(텍스트 `<ID>.name`): `TextSheetTools.FillCodexNames(TextSheetTools.EnsureSettings())`로 키를 만들고 원문은 명세서 · 개발자의 답으로 채운다.
-- 사람이 누르는 메뉴(`[MenuItem]`)로 항목을 만들지 않는다.
+- 사람이 누르는 메뉴(`[MenuItem]`)로 항목을 만들지 않는다(전용 편집 창은 예외 — `Maintain/Requests.md` 2-1절).
 
 ### 5-2. 한 응답 안의 박자
 
@@ -248,7 +248,7 @@ public sealed class MonsterData : GameData
 
 ## 12. 스프라이트 틀
 
-원본 일러에서 잘라 쓸 크기(스탠딩·아이콘 …)를 용도마다 틀 파일 하나의 크기 표로 정한다(`SpriteFrameData`). 필요한 프로젝트만 쓴다. 굽기·맞춤·표는 작업본을 거치지 않고 바로 에셋에 쓴다.
+원본 일러에서 잘라 쓸 크기(스탠딩·아이콘 …)를 용도마다 틀 파일 하나의 크기 표로 정한다(`SpriteFrameData`). 화면의 프레임은 그림의 피벗으로 맞추는 것이 기본이고(`Modules/UI-List.md` 4절), 이것은 그림이 아주 많아 작게 구운 것만 메모리에 올려야 하는 프로젝트만 쓴다. 중심은 그 그림의 피벗에 맞춘다. 굽기·맞춤·표는 작업본을 거치지 않고 바로 에셋에 쓴다.
 
 - **틀 만들기**(AI): 요청을 받아 반영 스크립트로(`EditorDatabase.Staging.Add(typeof(SpriteFrameData), "character")`). 크기도 말을 받아 AI가 고친다: 이름(영문 소문자로 시작) · 가로 · 세로(px, 8~8192). 표를 고치면 이 틀로 자른 원본이 다시 구워지고, 크기를 빼면 구운 이미지는 `MomoiProjectBackups/<시각>-sprites/`로 옮겨진다.
 - **원본 넣기 · 맞춤**: 개발자가 그림을 주면 AI가 정리해 두고 `Editor.request`에 `그림 맞추기 <틀 ID> <그림 경로>`를 적어 맞춤 창을 연다. 개발자가 중심 · 배율을 **공통** 또는 크기마다 예외 촬영으로 맞추고 **적용 (모든 크기 굽기)**을 누른다.

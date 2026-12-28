@@ -10,7 +10,7 @@
 |---|---|---|
 | 진하기 | **본문 색** · 흐리게 · 좋음 · 나쁨 | `kit-dim` · `kit-good` · `kit-bad` |
 | 그림자 | 판 위 **없음** · 장면 위 **얇게** · 두껍게 | `KitHalo`의 `shadow="Thin · Thick · None"` · 색 `--kit-halo` |
-| 빛 | **없음** · 빛 번짐 | `KitGlow`로 감싼다(`Modules/UI-Kit-Shape.md` 4절) |
+| 빛 | **없음** · 빛 번짐 | 테두리는 `KitGlow`를 비워서 넣고, 모양은 감싼다(`Modules/UI-Kit-Shape.md` 4절) |
 
 글 자체에 외곽선 · `text-shadow`를 주지 않는다 — 외곽선은 글자 안쪽을 깎고 `text-shadow`는 거의 보이지 않는다. `KitHalo`는 글 하나마다 필터를 따로 그리므로 여러 줄 묶음은 판이나 그라데이션 위에 둔다.
 
@@ -63,7 +63,7 @@
 | 화면 바탕 | **흰 바탕 + 옅은 조각 무늬**(명도 차이 `--kit-bg-shard`) · 그림 · 장면 그대로 | `<MomoiProject.KitPanel shape="Square" class="kit-fill kit-bg">` |
 | 색 | 역할 변수를 바꾼다 | `Modules/UI-Kit.md` 3절 |
 
-**판** — 보통 요소에 `kit-surface`(라운딩 · 모서리 크기 `--kit-radius-large`). 면은 **판** · `--sunken` 움푹 · `--inverse` 짙은 판 · `--scene` 반투명 판(장면 위) · 없음. 짙은 판과 반투명 판 안에서는 글 · 버튼 색이 저절로 바뀐다. 모서리를 다르게 하거나 다른 모양이면 `Modules/UI-Kit-Shape.md` 1절.
+**판** — 두기 전에 `Modules/UI-Design.md` 1-5를 넘는지 본다(인게임 · 일러 바로 앞에만). 보통 요소에 `kit-surface`(라운딩 · 모서리 크기 `--kit-radius-large`). 면은 **판** · `--sunken` 움푹 · `--inverse` 짙은 판 · `--scene` 반투명 판(장면 위) · 없음. 짙은 판과 반투명 판 안에서는 글 · 버튼 색이 저절로 바뀐다. 모서리를 다르게 하거나 다른 모양이면 `Modules/UI-Kit-Shape.md` 1절.
 
 ## 5. 줄 · 칸 · 그 밖
 
@@ -71,7 +71,7 @@
 |---|---|
 | 줄(목록 · 설정 · 스탯) | `kit-row`(좌우 안여백 12) 안에 이름 `kit-row-main`(왼쪽) · 값 `kit-row-side`(오른쪽). 선 `--line` · 누름 `--button` · 고름 `--on` |
 | 칸(목록이 아닌 정사각형 자리 — 핫키 등) | `kit-slot`(`--small` 56 · **80** · `--large` 112) 안에 `kit-slot-art` · `kit-slot-count`. `--button` · `--on` · `--empty` · `--off` |
-| 꼬리표 | `kit-tag` + `--accent` · `--good` · `--warn` · `--bad` · `--info` |
+| 꼬리표 | `kit-tag` + `--accent` · `--good` · `--warn` · `--bad` · `--info`. 어두운 배경에서 눈에 띄어야 하는 것(새 것 · 받을 것)은 꼬리표를 `<MomoiProject.KitGlow class="kit-glow kit-glow--own">`로 감싼다 — 꼬리표의 색으로 빛난다 |
 | 입력 칸 | `<ui:TextField class="kit-field" />` |
 | 나누는 선 | `kit-divider`(세로는 `--vertical`) |
 | 아이콘 | `<MomoiProject.KitIcon glyph="Close" class="kit-icon" />` — 글 색을 따르는 임시 아이콘. glyph: Close · Back · Home · Menu · Settings · Map · Bag · Pause · Play · Star · Shield · Sword · Heart · Coin · Gem · Plus · Check · Refresh · Info · Help · Card. DB 항목의 그림이 들어갈 칸은 `KitIcon.Fill`(`Modules/UI-List.md` 3절) |

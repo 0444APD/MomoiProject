@@ -13,7 +13,7 @@
     </ui:VisualElement>
     <ui:VisualElement name="log-panel" class="kit-dark dlg-log" picking-mode="Ignore">
         <ui:Label name="log-title" class="kit-t-caption dlg-log-title" picking-mode="Ignore" />
-        <ui:ScrollView name="log" class="dlg-log-list" picking-mode="Ignore" />
+        <MomoiProject.KitScroll name="log" class="dlg-log-list" picking-mode="Ignore" />
     </ui:VisualElement>
     <ui:VisualElement name="choices" class="dlg-full" picking-mode="Ignore" />
 </ui:UXML>

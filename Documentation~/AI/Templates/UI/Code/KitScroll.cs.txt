@@ -1,0 +1,48 @@
+// GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitScroll.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitScroll도).
+// 스크롤: 게임 화면의 스크롤은 모두 이것으로 만든다(ui:ScrollView를 바로 쓰지 않는다). 안의 것이 잘려 나가는 변만 좁은 폭의 그라데이션 마스크로 부드럽게 사라진다.
+//   더 볼 것이 없는 변은 또렷하다 — 맨 위에서는 위가, 맨 아래에서는 아래가 마스크 없이 보인다. 가려진 길이가 마스크 폭보다 짧으면 그만큼만 옅어진다.
+//   USS: --scroll-fade = 마스크의 폭 px(kit-scroll 클래스가 스스로 붙어 기본값을 준다).
+// UXML: <MomoiProject.KitScroll horizontal-scroller-visibility="Hidden" name="rows" class="…" /> — 나머지 속성은 ScrollView와 같다.
+// 코드: new KitScroll(ScrollViewMode.Vertical) · 찾기 Q<ScrollView>("rows")
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace MomoiProject
+{
+    [UxmlElement]
+    public partial class KitScroll : ScrollView
+    {
+        static readonly CustomStyleProperty<float> FadeProperty = new CustomStyleProperty<float>("--scroll-fade");
+
+        float _fade = 32f;
+        Vector4 _shown;
+
+        public KitScroll() : this(ScrollViewMode.Vertical) { }
+
+        public KitScroll(ScrollViewMode mode) : base(mode)
+        {
+            AddToClassList("kit-scroll");
+            verticalScroller.valueChanged += _ => Refresh();
+            horizontalScroller.valueChanged += _ => Refresh();
+            contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Refresh());
+            contentContainer.RegisterCallback<GeometryChangedEvent>(_ => Refresh());
+            RegisterCallback<CustomStyleResolvedEvent>(e =>
+            {
+                if (e.customStyle.TryGetValue(FadeProperty, out var fade)) _fade = Mathf.Max(0f, fade);
+                Refresh();
+            });
+        }
+
+        // 변마다 가려진 길이(마스크 폭까지)를 마스크로.
+        void Refresh()
+        {
+            Vector2 view = contentViewport.layout.size, content = contentContainer.layout.size, at = scrollOffset;
+            if (float.IsNaN(view.y) || float.IsNaN(content.y)) return;
+            float Cut(float hidden) => hidden < 1f ? 0f : Mathf.Min(_fade, hidden);
+            var now = new Vector4(Cut(at.y), Cut(content.y - view.y - at.y), Cut(at.x), Cut(content.x - view.x - at.x));
+            if (now == _shown) return;
+            _shown = now;
+            KitMask.Apply(contentViewport, now.x, now.y, now.z, now.w);
+        }
+    }
+}

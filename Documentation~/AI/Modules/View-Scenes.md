@@ -507,7 +507,7 @@ public class LoadLevel : GameAction
 | 월드 오브젝트(2D · 3D 모두) | 다시 그리기(`GameView.Redraw` · `ViewList` · `Find` · 데이터 연결) · 연출 대기열(`Present` · `Play`) · 월드 상태 · 씬 흐름 · 월드 누르기(`WorldPointer.Pick` — 2D · 3D 충돌체 중 가까운 것) · 레벨 읽기(7-6) | 2D 스프라이트와 3D 모델이 같은 데이터 id 규칙(`DataTag`)을 쓴다 |
 | 2D 스프라이트 | 대화 무대(`StoryStage` — 원근 카메라 앞에 스프라이트를 깊이로 늘어놓는다) · 무대 초점 흐림 셰이더(`GBibleStageBlur`) · 임시 그림 · 모델 · 효과(`Modules/Testing-Assets.md` 7-3) · 스파인(`Modules/Testing-Assets.md` 8절) | 대화 무대는 자기 카메라로 씬 위를 덮으므로 씬이 3D여도 그대로 쓴다 |
 | 3D 지형 · 3D 모델 | 3D 필드 키트(`Templates/Field3D/` — 타일 지도에서 세우는 로우폴리 지형 · 붓 자국 · 물 · 전장의 안개 · 원형 투과, 기법은 `Modules/Field-3D.md`). 3D 모델 셰이더(툰 등)의 틀은 없다 | 3D 배경 위에 2D 스프라이트를 세우는 필드는 같은 키트(스프라이트 눕히기 · 2D 요소의 그림자). 그 밖의 3D 모델은 위의 월드 오브젝트 · 화면 UI 기법을 그대로 쓴다 |
-| 카메라 화면 전체 | 무대 화면 보정 자리(`StageLook.NewGrade` — 프로젝트가 건다) | URP 포스트 처리(볼륨 · 블룸)는 월드 카메라에만 닿고 화면 UI에는 닿지 않는다 — 화면 UI의 빛은 `KitGlow` |
+| 카메라 화면 전체 | 무대 화면 보정 자리(`StageLook.NewGrade` — 프로젝트가 건다) | URP 포스트 처리(볼륨 · 블룸)는 월드 카메라에만 닿고 화면 UI에는 닿지 않는다 — 화면 UI의 빛은 `KitGlow`(UI 안에 HDR 버퍼와 블룸을 따로 갖는다) |
 | 데이터(그림 없음) | 선택 요소 틀(`Templates/Elements/` — 능력 · 패시브 · 상태) · 명세서 · 결정 기록 양식 | — |
 
 - 렌더 파이프라인은 URP다(`Modules/Setup.md` 2절). 셰이더는 URP 셰이더 라이브러리(`Packages/com.unity.render-pipelines.universal/ShaderLibrary/…`)로 쓴다.

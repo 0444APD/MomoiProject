@@ -1,6 +1,6 @@
 // GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitSlash.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitSlash도).
 // 베기: 칼질 한 줄이 샥 그어지고 같은 방향으로 사라진다. 화면 맨 위에 class="kit-slash"로 깔아 두고 Play를 부른다. 누르기는 막지 않는다.
-//   USS: --slash-color(날) · --slash-core(가운데 심). 둘레의 빛은 kit-slash 클래스의 filter.
+//   USS: --slash-color(날) · --slash-core(가운데 심) · --slash-glow(날이 내는 빛의 세기 HDR — KitLight, 0 = 끔).
 // 코드: slash.Play(slash.WorldToLocal(시작), slash.WorldToLocal(끝)); 게이지의 깎인 끝 변은 gauge.EdgeOf(값).
 using System.Collections.Generic;
 using UnityEngine;
@@ -14,10 +14,13 @@ namespace MomoiProject
         static readonly CustomStyleProperty<Color> ColorProperty = new CustomStyleProperty<Color>("--slash-color");
         static readonly CustomStyleProperty<Color> CoreProperty = new CustomStyleProperty<Color>("--slash-core");
 
+        static readonly CustomStyleProperty<float> GlowProperty = new CustomStyleProperty<float>("--slash-glow");
+
         struct Cut { public Vector2 from, to; public float start, seconds, width; public Color color; }
 
         readonly List<Cut> _cuts = new List<Cut>();
         Color _color = new Color(0.55f, 0.8f, 1f), _core = Color.white;
+        float _glow = 3f;
         IVisualElementScheduledItem _tick;
 
         public KitSlash()
@@ -28,6 +31,7 @@ namespace MomoiProject
             {
                 if (e.customStyle.TryGetValue(ColorProperty, out var color)) _color = color;
                 if (e.customStyle.TryGetValue(CoreProperty, out var core)) _core = core;
+                if (e.customStyle.TryGetValue(GlowProperty, out var glow)) _glow = glow;
             });
         }
 
@@ -39,12 +43,36 @@ namespace MomoiProject
             {
                 _cuts.RemoveAll(c => Time.realtimeSinceStartup - c.start >= c.seconds);
                 MarkDirtyRepaint();
-                if (_cuts.Count == 0) _tick.Pause();
+                KitLight.Touch(this);
+                if (_cuts.Count > 0) return;
+                _tick.Pause();
+                KitLight.Clear(this);
             }).Every(16);
             _tick.Resume();
+            KitLight.Set(this, Color.white, _glow, Light);
         }
 
         void Draw(MeshGenerationContext context)
+        {
+            foreach (var (a, b, width, color, fade) in Now())
+            {
+                Blade(context.painter2D, a, b, width, new Color(color.r, color.g, color.b, color.a * 0.85f * fade));
+                Blade(context.painter2D, a, b, width * 0.38f, new Color(_core.r, _core.g, _core.b, _core.a * fade));
+            }
+        }
+
+        void Light(KitLightPen pen)
+        {
+            foreach (var (a, b, width, color, fade) in Now())
+            {
+                pen.Color = color;
+                pen.Strength = fade;
+                pen.Fill(Shape(a, b, width));
+            }
+        }
+
+        // 지금 보이는 날들: 시작 · 끝 · 두께 · 색 · 옅어진 정도.
+        IEnumerable<(Vector2 a, Vector2 b, float width, Color color, float fade)> Now()
         {
             const float Stroke = 0.35f;   // 앞 35%: 그어짐 · 나머지: 꼬리가 따라가며 사라짐
             foreach (var c in _cuts)
@@ -54,23 +82,27 @@ namespace MomoiProject
                 var u = t < Stroke ? 0f : (t - Stroke) / (1f - Stroke);
                 if (head - u * u <= 0.01f) continue;
                 Vector2 a = Vector2.Lerp(c.from, c.to, u * u), b = Vector2.Lerp(c.from, c.to, head);
-                var width = c.width * (1f - 0.7f * u);
-                var fade = t < 0.75f ? 1f : (1f - t) / 0.25f;
-                Blade(context.painter2D, a, b, width, new Color(c.color.r, c.color.g, c.color.b, c.color.a * 0.85f * fade));
-                Blade(context.painter2D, a, b, width * 0.38f, new Color(_core.r, _core.g, _core.b, _core.a * fade));
+                if ((b - a).sqrMagnitude < 0.01f) continue;
+                yield return (a, b, c.width * (1f - 0.7f * u), c.color, t < 0.75f ? 1f : (1f - t) / 0.25f);
             }
         }
 
         // 양 끝이 뾰족하고 앞쪽(62%)이 가장 두꺼운 날.
-        static void Blade(Painter2D p, Vector2 a, Vector2 b, float width, Color color)
+        static Vector2[] Shape(Vector2 a, Vector2 b, float width)
         {
             var d = b - a;
-            if (d.sqrMagnitude < 0.01f) return;
             var n = new Vector2(-d.y, d.x).normalized * (width / 2f);
             var m = Vector2.Lerp(a, b, 0.62f);
+            return new[] { a, m - n, b, m + n };
+        }
+
+        static void Blade(Painter2D p, Vector2 a, Vector2 b, float width, Color color)
+        {
+            var shape = Shape(a, b, width);
             p.fillColor = color;
             p.BeginPath();
-            p.MoveTo(a); p.LineTo(m - n); p.LineTo(b); p.LineTo(m + n);
+            p.MoveTo(shape[0]);
+            for (var i = 1; i < shape.Length; i++) p.LineTo(shape[i]);
             p.ClosePath();
             p.Fill();
         }

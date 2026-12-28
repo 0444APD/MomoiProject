@@ -8,12 +8,12 @@
 
 | 속성 | 선택지 | 쓰는 것 |
 |---|---|---|
-| 모양 | **사각** · 평행사변형(기울기 px, **8**) · 원형(두께를 주면 고리) · 특수 스프라이트 | `shape="Rect · Slant · Circle · Sprite"` · `slant` · `thickness` · `--gauge-sprite: url(…)`(그림은 흰색 바탕으로 — 색이 곱해진다) |
+| 모양 | **사각** · 평행사변형(경사는 크기와 상관없이 늘 하나 — `Modules/UI-Kit-Shape.md` 1절) · 원형(두께를 주면 고리) · 특수 스프라이트 | `shape="Rect · Slant · Circle · Sprite"` · `thickness` · `--gauge-sprite: url(…)`(그림은 흰색 바탕으로 — 색이 곱해진다) |
 | 모서리 | 둥글기 px(**2**) | `radius` |
 | 채우는 방향 | **왼→오** · 오→왼 · 아래→위 · 위→아래 · 시계 방향 | `fill="Right · Left · Up · Down · Clockwise"` |
 | 칸 | **하나로** · 몇 칸(칸마다 모양 하나 — 스프라이트면 그림 하나가 한 칸) · 칸 사이 px(**4**) | `cells` · `cell-gap` |
 | 색 | **단색**(기본 색 `--kit-gauge-fill`) · 그라데이션(자리마다 색 고정 / 지금 값의 색으로 전체가 바뀜) · 뒤 판 색 | `--gauge-fill` · `gradient="Along · ByValue"` + `stops="0:#…, 100:#…"` · `--gauge-track` |
-| 발광 | **없음** · 빛 면적 px · 밝기 · 색(기본은 지금 값의 색) | `glow-size` · `glow-strength` · `--gauge-glow` |
+| 발광 | **없음** · 세기(HDR — `Modules/UI-Kit-Shape.md` 4절) · 색(기본은 지금 값의 색) | `glow-strength` · `--gauge-glow` |
 | 테두리 | **없음** · 두께 px · 색(기본은 뒤 판과 같은 색) | `border` · `--gauge-border` |
 | 눈금 | **없음** · 한 칸을 몇으로 · 모양(끝까지 · 절반 · 양 끝만 · 점) · 두께 · 색 | `ticks` · `tick-shape="Full · Half · Edges · Dot"` · `tick-width` · `--gauge-tick` |
 | 가운데 글 | **없음** · 수치(그림자 **얇게** · 두껍게 · 없음) | `text`(글자 그대로 보인다 — 코드에서 `.Text`로 바꾼다. 크기 12라 굵기 20에 놓는다) · `text-shadow="Thin · Thick · None"` |
@@ -31,7 +31,7 @@
 
 ## 3. 베기
 
-`<MomoiProject.KitSlash class="kit-slash" />`. 꾸미는 속성이다(`Modules/UI-Design.md` 2-1). 베기는 화면 맨 위에 깔아 둔 `kit-slash`에서 부른다: `Play(시작, 끝, 초, 두께, 색)`. 게이지의 깎인 끝을 벨 때는 `EdgeOf(값)`(끝 변의 두 점 · 화면 좌표), 숫자를 띄울 자리는 `PointOf(값)`.
+`<MomoiProject.KitSlash class="kit-slash" />`. 꾸미는 속성이다(`Modules/UI-Design.md` 2-1). 베기는 화면 맨 위에 깔아 둔 `kit-slash`에서 부른다: `Play(시작, 끝, 초, 두께, 색)`. 게이지의 깎인 끝을 벨 때는 `EdgeOf(값)`(끝 변의 두 점 · 화면 좌표), 숫자를 띄울 자리는 `PointOf(값)`. 베기의 빛은 `--slash-glow`(HDR 세기, **3**).
 
 ```csharp
 var hp = Q<KitGauge>("hp");

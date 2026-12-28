@@ -1,0 +1,496 @@
+// GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitLight.cs로 복사한다(네임스페이스는 프로젝트 것).
+// UI의 빛: 빛나는 모양만 HDR 버퍼에 '색 × 세기'로 그리고(1보다 밝다), 블룸을 거쳐 화면에 더한다. URP의 후처리는 UI Toolkit 화면에 닿지 않아 UI가 제 것을 갖는다.
+//   빛나는 것이 하나도 바뀌지 않은 프레임에는 다시 그리지 않는다. 빛은 화면(momoi-screen-host)마다 하나 — 위에 뜬 화면은 아래 화면의 빛에 물들지 않는다.
+//     더 좁은 자리에만 비추려면 그 자리의 요소에 kit-light-stage 클래스를 준다.
+//   세기(HDR): 2 = 은은하다 · 6 넘게 = 켜진 네온 · 15 넘게 = 눈부신 심. 번지는 넓이는 따로 정하지 않는다 — 세게 켤수록 멀리 번진다. 가는 선일수록 센 값이 필요하다.
+//     같은 세기면 어느 색이든 번지는 크기와 밝기가 같다(Even).
+//   잘린 자리(overflow: hidden · 스크롤 · KitMask)와 요소의 opacity를 따른다. 글은 빛나지 않는다(모양이 아니다).
+//   셰이더 UI/Kit/Resources/KitLight.shader · KitLightOver.shader를 함께 복사한다.
+// 코드: KitLight.Set(요소, 색, 세기)(요소의 둥근 네모 테두리) · KitLight.Set(요소, 색, 세기, pen => pen.Line(점들, 4)) · Touch(요소)(모양이 바뀌었다) · Clear(요소)
+// UXML · USS: KitGlow를 쓴다. 게이지는 KitGauge의 glow.
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UIElements;
+
+namespace MomoiProject
+{
+    /// <summary>KitGlow로 감싸면 제 모양대로 빛나는 요소.</summary>
+    public interface IKitLit { void Light(KitLightPen pen); }
+
+    /// <summary>빛나는 모양을 적는 펜. 좌표는 그 요소의 것(왼쪽 위 0, 0). Color · Strength를 바꿔 가며 여러 모양을 적을 수 있다.</summary>
+    public sealed class KitLightPen
+    {
+        internal struct Spot { public Vector2 At, Uv; public Vector4 Tone; }
+
+        internal readonly List<Spot> Spots = new List<Spot>();
+        internal readonly List<(int index, int picture)> Corners = new List<(int, int)>();   // 세모의 꼭짓점 번호 · 그 세모의 그림(-1 = 없음)
+        internal readonly List<Texture> Pictures = new List<Texture>();
+        internal Matrix4x4 Space = Matrix4x4.identity;
+
+        public Color Color = Color.white;
+        public float Strength = 1f;
+
+        internal void Reset(Color color, float strength)
+        {
+            Spots.Clear();
+            Corners.Clear();
+            Pictures.Clear();
+            Space = Matrix4x4.identity;
+            Color = color;
+            Strength = strength;
+        }
+
+        // 색마다 눈에 보이는 밝기가 다르다(흰색은 붉은색의 네 배) — 그 몫을 맞춰, 같은 세기면 색에 상관없이 같은 크기 · 같은 밝기로 번지게 한다. 색은 그대로다.
+        const float Even0 = 0.36f;
+        static float Even(Color c)
+        {
+            var seen = 0.9f * (0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b) + 0.1f * Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+            return seen > 0.004f ? Even0 / seen : 0f;
+        }
+
+        int Put(Vector2 at, Vector2 uv = default)
+        {
+            var c = Color.linear;
+            Spots.Add(new Spot { At = Space.MultiplyPoint3x4(at), Uv = uv, Tone = new Vector4(c.r, c.g, c.b, 0f) * (Strength * Color.a * Even(c)) });
+            return Spots.Count - 1;
+        }
+
+        void Tri(int a, int b, int c, int picture = -1) { Corners.Add((a, picture)); Corners.Add((b, picture)); Corners.Add((c, picture)); }
+
+        /// <summary>볼록한 면.</summary>
+        public void Fill(IReadOnlyList<Vector2> outline)
+        {
+            if (outline == null || outline.Count < 3) return;
+            var first = Spots.Count;
+            foreach (var at in outline) Put(at);
+            for (var i = 1; i + 1 < outline.Count; i++) Tri(first, first + i, first + i + 1);
+        }
+
+        /// <summary>둥근 네모를 통째로.</summary>
+        public void Box(Rect box, float radius) => Fill(KitGeometry.Outline(box, Same(radius, box)));
+
+        /// <summary>둥근 네모의 테두리(box의 안쪽으로 width).</summary>
+        public void Edge(Rect box, float radius, float width)
+        {
+            if (box.width <= 0f || box.height <= 0f || width <= 0f) return;
+            if (width * 2f >= Mathf.Min(box.width, box.height)) { Box(box, radius); return; }
+            radius = Mathf.Min(radius, Mathf.Min(box.width, box.height) / 2f);
+            const int Steps = 8;
+            int first = Spots.Count, count = 0;
+            for (var corner = 0; corner < 4; corner++)
+                for (var s = 0; s <= Steps; s++)
+                {
+                    var angle = (corner * 90f + 180f + 90f * s / Steps) * Mathf.Deg2Rad;
+                    var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                    var center = new Vector2(corner == 0 || corner == 3 ? box.xMin + radius : box.xMax - radius, corner < 2 ? box.yMin + radius : box.yMax - radius);
+                    var inner = radius - width;
+                    Put(center + dir * radius);
+                    Put(inner >= 0f ? center + dir * inner : center + new Vector2(Mathf.Sign(center.x > box.center.x ? 1f : -1f), Mathf.Sign(center.y > box.center.y ? 1f : -1f)) * inner);
+                    count++;
+                }
+            for (var i = 0; i < count; i++)
+            {
+                int a = first + i * 2, b = first + (i + 1) % count * 2;
+                Tri(a, b, b + 1);
+                Tri(a, b + 1, a + 1);
+            }
+        }
+
+        /// <summary>꺾은선. 꺾이는 곳은 각지게 잇는다.</summary>
+        public void Line(IReadOnlyList<Vector2> points, float width, bool closed = false)
+        {
+            var path = new List<Vector2>();
+            foreach (var at in points) if (path.Count == 0 || (path[path.Count - 1] - at).sqrMagnitude > 0.01f) path.Add(at);
+            if (path.Count < 2) return;
+            int first = Spots.Count, n = path.Count;
+            for (var i = 0; i < n; i++)
+            {
+                var before = closed || i > 0 ? (path[i] - path[(i + n - 1) % n]).normalized : (path[1] - path[0]).normalized;
+                var after = closed || i + 1 < n ? (path[(i + 1) % n] - path[i]).normalized : before;
+                Vector2 side = new Vector2(-before.y, before.x), miter = side + new Vector2(-after.y, after.x);
+                miter = miter.sqrMagnitude < 0.05f ? side : miter.normalized;
+                miter *= width / 2f / Mathf.Max(0.3f, Vector2.Dot(miter, side));
+                Put(path[i] + miter);
+                Put(path[i] - miter);
+            }
+            for (var i = 0; i + 1 < (closed ? n + 1 : n); i++)
+            {
+                int a = first + i * 2, b = first + (i + 1) % n * 2;
+                Tri(a, b, b + 1);
+                Tri(a, b + 1, a + 1);
+            }
+        }
+
+        /// <summary>고리의 from~to 몫(12시부터 시계 방향 0~1). radius는 두께의 가운데까지.</summary>
+        public void Arc(Vector2 center, float radius, float width, float from = 0f, float to = 1f)
+        {
+            if (to - from <= 0f || radius <= 0f) return;
+            int steps = Mathf.Max(3, Mathf.CeilToInt(48f * (to - from))), first = Spots.Count;
+            for (var i = 0; i <= steps; i++)
+            {
+                var angle = Mathf.Lerp(from, to, i / (float)steps) * Mathf.PI * 2f;
+                var dir = new Vector2(Mathf.Sin(angle), -Mathf.Cos(angle));
+                Put(center + dir * (radius + width / 2f));
+                Put(center + dir * Mathf.Max(0f, radius - width / 2f));
+                if (i == 0) continue;
+                int b = first + i * 2, a = b - 2;
+                Tri(a, b, b + 1);
+                Tri(a, b + 1, a + 1);
+            }
+        }
+
+        /// <summary>그림의 알파 모양대로. outline = box 안의 볼록한 윤곽(비우면 box 통째로), uv = 그림에서 쓰는 자리(0~1).</summary>
+        public void Picture(Texture picture, Rect box, Rect uv, IReadOnlyList<Vector2> outline = null)
+        {
+            if (picture == null || box.width <= 0f || box.height <= 0f) return;
+            outline ??= new[] { box.min, new Vector2(box.xMax, box.yMin), box.max, new Vector2(box.xMin, box.yMax) };
+            var number = Pictures.IndexOf(picture);
+            if (number < 0) { number = Pictures.Count; Pictures.Add(picture); }
+            var first = Spots.Count;
+            foreach (var at in outline) Put(at, new Vector2(uv.x + uv.width * (at.x - box.x) / box.width, uv.y + uv.height * (1f - (at.y - box.y) / box.height)));
+            for (var i = 1; i + 1 < outline.Count; i++) Tri(first, first + i, first + i + 1, number);
+        }
+
+        static KitGeometry.CornerSpec[] Same(float radius, Rect box)
+        {
+            var corner = new KitGeometry.CornerSpec { style = radius > 0.01f ? KitGeometry.CornerStyle.Round : KitGeometry.CornerStyle.Square, size = Mathf.Min(radius, Mathf.Min(box.width, box.height) / 2f) };
+            return new[] { corner, corner, corner, corner };
+        }
+    }
+
+    public static class KitLight
+    {
+        // 블룸의 층마다 몫(좁은 층부터 — 한 층마다 두 배로 넓다). 가는 선의 빛은 층마다 절반으로 옅어지므로, 넓은 층의 몫을 키워야 옅고 넓게 이어진다.
+        //   좁은 층이 크면 선에 붙어 진해지고, 가장 넓은 층이 크면 안개처럼 뿌예진다.
+        static readonly float[] Layers = { 0.017f, 0.028f, 0.057f, 0.093f, 0.093f, 0.043f };
+        const int MaxHeight = 1080;   // HDR 버퍼의 최대 높이(더 큰 화면에서는 줄여 그린다 — 흐린 빛이라 티가 나지 않는다)
+
+        sealed class Lamp
+        {
+            public VisualElement Element;
+            public Color Color;
+            public float Strength, Pulse, Since;
+            public Action<KitLightPen> Draw;
+            public readonly KitLightPen Pen = new KitLightPen();
+            public bool Stale = true, Wired, On;
+            public Stage Stage;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct Point { public Vector3 At; public Vector4 Tone; public Vector2 Uv; public Vector4 Clip, Frame, Fade; }
+
+        sealed class Stage
+        {
+            public VisualElement Host, Over;
+            public RenderTexture Light;
+            public Mesh Mesh;
+            public Hash128 Shown;
+            public bool Lit;
+            public readonly List<Point> Points = new List<Point>();
+            public readonly Dictionary<Texture, List<int>> Corners = new Dictionary<Texture, List<int>>();
+        }
+
+        static readonly VertexAttributeDescriptor[] Layout =
+        {
+            new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 2),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.Float32, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.Float32, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord4, VertexAttributeFormat.Float32, 4),
+        };
+        static readonly int SourceId = Shader.PropertyToID("_Source"), WideId = Shader.PropertyToID("_Wide"), MixId = Shader.PropertyToID("_Mix"),
+            ShapeId = Shader.PropertyToID("_Shape"), StageId = Shader.PropertyToID("_Stage"), PixelId = Shader.PropertyToID("_Pixel"), EmitId = Shader.PropertyToID("_KitEmit");
+        static readonly int[] DownIds = Array.ConvertAll(new[] { 0, 1, 2, 3, 4, 5 }, i => Shader.PropertyToID("_KitDown" + i)), UpIds = Array.ConvertAll(new[] { 0, 1, 2, 3, 4, 5 }, i => Shader.PropertyToID("_KitUp" + i));
+
+        static ConditionalWeakTable<VisualElement, Lamp> _known = new ConditionalWeakTable<VisualElement, Lamp>();
+        static readonly List<Lamp> On = new List<Lamp>();
+        static readonly List<Stage> Stages = new List<Stage>();
+        static Material _bloom, _over;
+        static CommandBuffer _commands;
+        static Point[] _points = new Point[256];
+        static bool _missing;
+        static KitLightDriver _driver;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Restart()
+        {
+            On.Clear();
+            Stages.Clear();
+            _known = new ConditionalWeakTable<VisualElement, Lamp>();
+            _driver = null;
+            _missing = false;
+        }
+
+        /// <summary>요소를 빛나게 한다. draw가 비면 요소의 둥근 네모 테두리(2px)가 빛난다. pulse = 숨 쉬는 한 바퀴(초, 0 = 켜 둔 채). 세기가 0이면 끈다.</summary>
+        public static void Set(VisualElement element, Color color, float strength, Action<KitLightPen> draw = null, float pulse = 0f)
+        {
+            if (strength <= 0f || color.a <= 0f) { Clear(element); return; }
+            if (!_known.TryGetValue(element, out var lamp)) _known.Add(element, lamp = new Lamp { Element = element });
+            draw ??= lamp.Draw ?? (pen => pen.Edge(new Rect(Vector2.zero, element.layout.size), element.resolvedStyle.borderTopLeftRadius, 2f));
+            if (lamp.On && lamp.Color == color && Mathf.Approximately(lamp.Strength, strength) && lamp.Draw == draw && Mathf.Approximately(lamp.Pulse, pulse)) return;
+            if (!lamp.On || !Mathf.Approximately(lamp.Pulse, pulse)) lamp.Since = Time.unscaledTime;
+            (lamp.Color, lamp.Strength, lamp.Draw, lamp.Pulse, lamp.Stale) = (color, strength, draw, pulse, true);
+            if (!lamp.Wired)
+            {
+                lamp.Wired = true;
+                element.RegisterCallback<AttachToPanelEvent>(_ => { if (lamp.On) Add(lamp); });
+                element.RegisterCallback<DetachFromPanelEvent>(_ => Drop(lamp));
+                element.RegisterCallback<GeometryChangedEvent>(_ => lamp.Stale = true);
+            }
+            lamp.On = true;
+            if (element.panel != null) Add(lamp);
+        }
+
+        /// <summary>모양이 바뀌었다 — 다음 프레임에 다시 적는다.</summary>
+        public static void Touch(VisualElement element) { if (_known.TryGetValue(element, out var lamp)) lamp.Stale = true; }
+
+        public static void Clear(VisualElement element)
+        {
+            if (!_known.TryGetValue(element, out var lamp)) return;
+            lamp.On = false;
+            Drop(lamp);
+        }
+
+        static void Add(Lamp lamp)
+        {
+            lamp.Stage = null;   // 옮겨 붙었을 수 있다
+            lamp.Stale = true;
+            if (!Application.isPlaying || lamp.Element.panel == null || lamp.Element.panel.contextType != ContextType.Player || !Ready()) return;
+            if (!On.Contains(lamp)) On.Add(lamp);
+        }
+
+        static void Drop(Lamp lamp) { On.Remove(lamp); lamp.Stage = null; }
+
+        static bool Ready()
+        {
+            if (_missing || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return false;
+            if (_driver == null)
+            {
+                var holder = new GameObject("[MomoiProject] UI의 빛") { hideFlags = HideFlags.HideAndDontSave };
+                UnityEngine.Object.DontDestroyOnLoad(holder);
+                _driver = holder.AddComponent<KitLightDriver>();
+            }
+            if (_bloom != null && _over != null) return true;
+            Shader bloom = Resources.Load<Shader>("KitLight"), over = Resources.Load<Shader>("KitLightOver");
+            if (bloom == null || over == null || !SystemInfo.IsFormatSupported(UnityEngine.Experimental.Rendering.GraphicsFormat.R16G16B16A16_SFloat, UnityEngine.Experimental.Rendering.GraphicsFormatUsage.Render))
+            {
+                Debug.LogWarning("[MomoiProject] KitLight: 빛 셰이더(UI/Kit/Resources/KitLight.shader · KitLightOver.shader)가 없거나 HDR 버퍼를 쓸 수 없어 UI가 빛나지 않습니다.");
+                _missing = true;
+                return false;
+            }
+            _bloom = new Material(bloom) { hideFlags = HideFlags.HideAndDontSave };
+            _over = new Material(over) { hideFlags = HideFlags.HideAndDontSave };
+            return true;
+        }
+
+        static Stage Find(VisualElement element)
+        {
+            VisualElement host = null, top = element;
+            for (var at = element; at != null; at = at.hierarchy.parent)
+            {
+                if (at.ClassListContains("kit-light-stage") || at.ClassListContains("momoi-screen-host")) { host = at; break; }
+                if (at.hierarchy.parent != null) top = at;
+            }
+            host ??= top;
+            var stage = Stages.Find(s => s.Host == host);
+            if (stage != null) return stage;
+            stage = new Stage { Host = host, Over = new VisualElement { name = "light", pickingMode = PickingMode.Ignore } };
+            var style = stage.Over.style;
+            style.position = Position.Absolute;
+            style.left = style.top = style.right = style.bottom = 0;
+            style.unityMaterial = new StyleMaterialDefinition(_over);
+            style.display = DisplayStyle.None;
+            host.Add(stage.Over);
+            Stages.Add(stage);
+            return stage;
+        }
+
+        internal static void Frame()
+        {
+            foreach (var stage in Stages) { stage.Points.Clear(); foreach (var list in stage.Corners.Values) list.Clear(); }
+            for (var i = On.Count - 1; i >= 0; i--) Collect(On[i]);
+            for (var i = Stages.Count - 1; i >= 0; i--)
+            {
+                var stage = Stages[i];
+                if (stage.Host.panel != null) { Show(stage); continue; }
+                Release(stage);
+                Stages.RemoveAt(i);
+            }
+        }
+
+        internal static void Stop()
+        {
+            foreach (var stage in Stages) Release(stage);
+            Stages.Clear();
+        }
+
+        static void Release(Stage stage)
+        {
+            stage.Over.RemoveFromHierarchy();
+            if (stage.Light != null) { stage.Light.Release(); UnityEngine.Object.Destroy(stage.Light); }
+            if (stage.Mesh != null) UnityEngine.Object.Destroy(stage.Mesh);
+            stage.Light = null;
+            stage.Mesh = null;
+        }
+
+        // 빛나는 것 하나를 화면의 자리로: 투명도 · 잘린 자리 · 마스크를 조상에서 모아 꼭짓점에 적는다.
+        static void Collect(Lamp lamp)
+        {
+            var element = lamp.Element;
+            if (element.panel == null) return;
+            var size = element.layout.size;
+            if (float.IsNaN(size.x) || element.resolvedStyle.visibility == Visibility.Hidden) return;
+            var stage = lamp.Stage ??= Find(element);
+            if (stage.Host.panel == null) { lamp.Stage = null; return; }
+            var world = stage.Host.worldTransform.inverse;
+            float opacity = 1f;
+            Rect clip = Rect.MinMaxRect(-99999f, -99999f, 99999f, 99999f), frame = clip;
+            var fade = Vector4.zero;
+            for (var at = element; at != null && at != stage.Host; at = at.hierarchy.parent)
+            {
+                var style = at.resolvedStyle;
+                if (style.display == DisplayStyle.None) return;
+                opacity *= style.opacity;
+                if (at == element || at == element.hierarchy.parent && element is KitGlow { Outline: true }) continue;   // 테두리 빛은 제 상자에 잘리지 않는다
+                var edges = KitMask.EdgesOf(at);
+                if (style.overflow != Overflow.Hidden && edges == Vector4.zero) continue;
+                var box = Place(world * at.worldTransform, new Rect(Vector2.zero, at.layout.size));
+                if (style.overflow == Overflow.Hidden) clip = Rect.MinMaxRect(Mathf.Max(clip.xMin, box.xMin), Mathf.Max(clip.yMin, box.yMin), Mathf.Min(clip.xMax, box.xMax), Mathf.Min(clip.yMax, box.yMax));
+                if (edges != Vector4.zero && fade == Vector4.zero) (fade, frame) = (edges, box);
+            }
+            if (opacity <= 0.002f || clip.width <= 0f || clip.height <= 0f) return;
+            if (lamp.Stale)
+            {
+                lamp.Stale = false;
+                lamp.Pen.Reset(lamp.Color, 1f);
+                lamp.Draw(lamp.Pen);
+            }
+            var pen = lamp.Pen;
+            if (pen.Corners.Count == 0) return;
+            var power = lamp.Strength * opacity;
+            if (lamp.Pulse > 0f) power *= Mathf.Lerp(0.3f, 1f, 0.5f - 0.5f * Mathf.Cos((Time.unscaledTime - lamp.Since) / lamp.Pulse * Mathf.PI * 2f));
+            var map = world * element.worldTransform;
+            var first = stage.Points.Count;
+            Vector4 cut = new Vector4(clip.xMin, clip.yMin, clip.xMax, clip.yMax), mask = new Vector4(frame.xMin, frame.yMin, frame.xMax, frame.yMax);
+            foreach (var spot in pen.Spots)
+                stage.Points.Add(new Point { At = map.MultiplyPoint3x4(spot.At), Uv = spot.Uv, Tone = spot.Tone * power, Clip = cut, Frame = mask, Fade = fade });
+            foreach (var (index, picture) in pen.Corners)
+            {
+                var texture = picture < 0 ? Texture2D.whiteTexture : pen.Pictures[picture];
+                if (texture == null) continue;
+                if (!stage.Corners.TryGetValue(texture, out var list)) stage.Corners[texture] = list = new List<int>();
+                list.Add(first + index);
+            }
+        }
+
+        static Rect Place(Matrix4x4 map, Rect box)
+        {
+            Vector2 a = map.MultiplyPoint3x4(box.min), b = map.MultiplyPoint3x4(box.max);
+            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+        }
+
+        static void Show(Stage stage)
+        {
+            var size = stage.Host.layout.size;
+            var lit = stage.Points.Count > 0 && size.x >= 1f && size.y >= 1f;
+            if (stage.Lit != lit) { stage.Lit = lit; stage.Over.style.display = lit ? DisplayStyle.Flex : DisplayStyle.None; stage.Shown = default; }
+            if (!lit) return;
+            var host = stage.Host.hierarchy;
+            if (host.IndexOf(stage.Over) != host.childCount - 1) stage.Over.BringToFront();   // 나중에 더해진 것 위에도 빛이 닿는다
+
+            var pixel = stage.Host.scaledPixelsPerPoint;
+            pixel *= Mathf.Min(1f, MaxHeight / Mathf.Max(1f, size.y * pixel));
+            int width = Mathf.Max(8, Mathf.CeilToInt(size.x * pixel)), height = Mathf.Max(8, Mathf.CeilToInt(size.y * pixel));
+
+            var count = stage.Points.Count;
+            if (_points.Length < count) _points = new Point[Mathf.NextPowerOfTwo(count)];
+            stage.Points.CopyTo(_points);
+            var hash = Hash128.Compute(_points, 0, count);
+            hash.Append(width);
+            hash.Append(height);
+            foreach (var list in stage.Corners.Values) hash.Append(list.Count);
+            if (stage.Light != null && stage.Light.IsCreated() && hash == stage.Shown) return;
+            stage.Shown = hash;
+
+            int halfWidth = (width + 1) / 2, halfHeight = (height + 1) / 2;
+            if (stage.Light == null || stage.Light.width != halfWidth || stage.Light.height != halfHeight)
+            {
+                if (stage.Light != null) { stage.Light.Release(); UnityEngine.Object.Destroy(stage.Light); }
+                stage.Light = new RenderTexture(Half(halfWidth, halfHeight)) { name = "UI의 빛", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                stage.Light.Create();
+                stage.Over.style.backgroundImage = Background.FromRenderTexture(stage.Light);
+            }
+
+            stage.Mesh ??= new Mesh { name = "UI의 빛", hideFlags = HideFlags.HideAndDontSave };
+            var mesh = stage.Mesh;
+            const MeshUpdateFlags Quiet = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers;
+            mesh.Clear();
+            mesh.SetVertexBufferParams(count, Layout);
+            mesh.SetVertexBufferData(_points, 0, 0, count, 0, Quiet);
+            var parts = new List<(Texture texture, List<int> corners)>();
+            foreach (var pair in stage.Corners) if (pair.Value.Count > 0 && pair.Key != null) parts.Add((pair.Key, pair.Value));
+            mesh.indexFormat = IndexFormat.UInt32;
+            mesh.subMeshCount = parts.Count;
+            for (var i = 0; i < parts.Count; i++) mesh.SetIndices(parts[i].corners, MeshTopology.Triangles, i, false);
+
+            _commands ??= new CommandBuffer { name = "UI의 빛" };
+            var cmd = _commands;
+            cmd.Clear();
+            cmd.GetTemporaryRT(EmitId, Half(width, height), FilterMode.Bilinear);
+            cmd.SetRenderTarget(EmitId, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store);
+            cmd.ClearRenderTarget(false, true, Color.clear);
+            cmd.SetGlobalVector(StageId, size);
+            cmd.SetGlobalFloat(PixelId, pixel);
+            for (var i = 0; i < parts.Count; i++)
+            {
+                cmd.SetGlobalTexture(ShapeId, parts[i].texture);
+                cmd.DrawMesh(mesh, Matrix4x4.identity, _bloom, i, 0);
+            }
+
+            // 블룸: 절반씩 줄이며 흐린다 → 넓은 층부터 키우며 더한다
+            var levels = 1;
+            while (levels < Layers.Length && Mathf.Min(halfWidth, halfHeight) >> levels >= 4) levels++;
+            void Pass(RenderTargetIdentifier to, int pass)
+            {
+                cmd.SetRenderTarget(to, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store);
+                cmd.DrawProcedural(Matrix4x4.identity, _bloom, pass, MeshTopology.Triangles, 3);
+            }
+            for (var i = 0; i < levels; i++)
+            {
+                cmd.GetTemporaryRT(DownIds[i], Half(Mathf.Max(1, halfWidth >> i), Mathf.Max(1, halfHeight >> i)), FilterMode.Bilinear);
+                cmd.SetGlobalTexture(SourceId, i == 0 ? EmitId : DownIds[i - 1]);
+                Pass(DownIds[i], 1);
+            }
+            for (var i = levels - 2; i >= 0; i--)
+            {
+                var widest = i == levels - 2;
+                if (i > 0) cmd.GetTemporaryRT(UpIds[i], Half(Mathf.Max(1, halfWidth >> i), Mathf.Max(1, halfHeight >> i)), FilterMode.Bilinear);
+                cmd.SetGlobalTexture(SourceId, DownIds[i]);
+                cmd.SetGlobalTexture(WideId, widest ? DownIds[i + 1] : UpIds[i + 1]);
+                cmd.SetGlobalVector(MixId, new Vector4(Layers[i], widest ? Layers[i + 1] : 1f));
+                Pass(i == 0 ? new RenderTargetIdentifier(stage.Light) : UpIds[i], 2);
+            }
+            cmd.ReleaseTemporaryRT(EmitId);
+            for (var i = 0; i < levels; i++) cmd.ReleaseTemporaryRT(DownIds[i]);
+            for (var i = 1; i < levels - 1; i++) cmd.ReleaseTemporaryRT(UpIds[i]);
+            var active = RenderTexture.active;
+            Graphics.ExecuteCommandBuffer(cmd);
+            RenderTexture.active = active;
+        }
+
+        static RenderTextureDescriptor Half(int width, int height) => new RenderTextureDescriptor(width, height, UnityEngine.Experimental.Rendering.GraphicsFormat.R16G16B16A16_SFloat, 0) { msaaSamples = 1, useMipMap = false };
+    }
+
+    // 배치와 움직임이 다 정해진 뒤, 화면을 그리기 전에 빛을 그린다.
+    [DefaultExecutionOrder(32000), AddComponentMenu("")]
+    sealed class KitLightDriver : MonoBehaviour
+    {
+        void LateUpdate() => KitLight.Frame();
+        void OnDestroy() => KitLight.Stop();
+    }
+}
