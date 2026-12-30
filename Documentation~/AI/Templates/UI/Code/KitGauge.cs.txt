@@ -2,13 +2,15 @@
 // 슬라이더(게이지): 0~1을 채우는 것은 모두 이 하나로 — 체력 · 경험치 · 로딩 · 재사용 대기 · 버프 지속. 생김새의 차이는 전부 속성의 차이다(정해진 종류는 없다).
 //   모양   shape = Rect 사각 · Slant 평행사변형(경사는 크기와 상관없이 늘 KitGeometry.Slope 하나) · Circle 원형(thickness > 0이면 그 두께의 고리) · Sprite 스프라이트(sprite 또는 USS --gauge-sprite: 그림의 모양 그대로 찬다)
 //          radius = 모서리 둥글기 px
-//   채우기 fill = Right 왼→오 · Left 오→왼 · Up 아래→위 · Down 위→아래 · Clockwise 12시부터 시계 방향
+//   채우기 fill = Right 왼→오 · Left 오→왼 · Up 아래→위 · Down 위→아래 · Clockwise 12시부터 시계 방향 · CounterClockwise 12시부터 시계 반대 방향(줄어들 때 시계 방향으로 걷힌다 — 쿨타임)
 //          cells = 몇 칸으로 나눠 늘어놓나(칸마다 모양 하나 — 스프라이트면 그림 하나가 한 칸) · cell-gap = 칸 사이 px
 //   색     단색 = color 또는 USS --gauge-fill · 그라데이션 = gradient Along(0~100 자리에 색을 고정 — 차는 만큼 드러남) · ByValue(지금 값의 색으로 전체가 바뀜)
 //          + stops="0:#5BC8FF, 100:#B094FF"(또는 USS --gauge-fill-end 하나) · 뒤 판 = track-color 또는 --gauge-track
 //          발광 = glow(세기 HDR, 0 = 끔 · 2 은은하게 · 6 넘게 네온 — KitLight) · --gauge-glow(색, 비우면 지금 값의 색). 찬 몫의 둘레가 빛난다
 //   테두리 border = 두께 px(0 = 없음) · 색 --gauge-border(비우면 뒤 판 색과 같다)
 //   눈금   ticks = 한 칸을 몇으로 나누나(0 = 없음) · tick-shape = Full 끝까지 · Half 한쪽 절반 · Edges 양 끝만 짧게 · Dot 점 · tick-width = 두께 px · 색 --gauge-tick
+//   덮개   클래스 kit-gauge--cover = 다른 요소를 덮고 줄어든다(쿨타임 · 잠금 풀리는 시간). 덮을 요소 안에 넣으면 그 크기에 맞고, 모서리는 radius로 맞춘다. 스킬 칸은 KitSlot이 알아서 얹는다
+//   끝 선  edge = 찬 몫이 끊기는 자리에 긋는 선의 두께 px(0 = 없음) · 색 --gauge-edge. 뒤 판과 채움의 색이 비슷한 것(덮개)도 끝이 보인다
 //   글     text = 가운데 수치 · text-shadow = Thin · Thick · None(KitHalo). 글자 크기 · 색은 kit-gauge-text 클래스
 //   움직임(모든 모양이 같다): 메인 게이지 뒤에 뒷 게이지 하나.
 //          Set(값) = 줄면 Drop → Follow, 늘면 Raise → FillUp을 저절로 · Drop(값): 메인이 바로 깎이고 밝은 뒷 게이지가 남는다 → Follow(): 따라 준다
@@ -27,20 +29,20 @@ namespace MomoiProject
     public partial class KitGauge : VisualElement
     {
         public enum Shape { Rect, Slant, Circle, Sprite }
-        public enum Fill { Right, Left, Up, Down, Clockwise }
+        public enum Fill { Right, Left, Up, Down, Clockwise, CounterClockwise }
         public enum Coloring { None, Along, ByValue }
         public enum TickShape { Full, Half, Edges, Dot }
         enum Back { None, Loss, Gain }
 
         static CustomStyleProperty<Color> C(string name) => new CustomStyleProperty<Color>(name);
         static readonly CustomStyleProperty<Color> FillProperty = C("--gauge-fill"), FillEndProperty = C("--gauge-fill-end"), TrackProperty = C("--gauge-track"),
-            BorderProperty = C("--gauge-border"), GlowProperty = C("--gauge-glow"), LossProperty = C("--gauge-loss"), GainProperty = C("--gauge-gain"), TickProperty = C("--gauge-tick"), PreviewProperty = C("--gauge-preview");
+            BorderProperty = C("--gauge-border"), GlowProperty = C("--gauge-glow"), LossProperty = C("--gauge-loss"), GainProperty = C("--gauge-gain"), TickProperty = C("--gauge-tick"), EdgeProperty = C("--gauge-edge"), PreviewProperty = C("--gauge-preview");
         static readonly CustomStyleProperty<Sprite> SpriteProperty = new CustomStyleProperty<Sprite>("--gauge-sprite");
         static readonly CustomStyleProperty<Texture2D> TextureProperty = new CustomStyleProperty<Texture2D>("--gauge-sprite");
 
         // USS에서 읽은 색(없으면 null) — UXML 속성이 있으면 그것이 먼저.
         Color? _ussFill, _ussFillEnd, _ussTrack, _ussBorder, _ussGlow, _ussLoss, _ussGain;
-        Color _tickColor = new Color(0f, 0f, 0f, 0.4f), _previewColor = new Color(1f, 1f, 1f, 0.55f);
+        Color _tickColor = new Color(0f, 0f, 0f, 0.4f), _previewColor = new Color(1f, 1f, 1f, 0.55f), _edgeColor = new Color(1f, 1f, 1f, 0.6f);
         Color _color = Color.clear, _trackColor = Color.clear;
         Sprite _sprite, _ussSprite;
         Texture2D _ussTexture;
@@ -51,7 +53,7 @@ namespace MomoiProject
         Fill _fill;
         TickShape _tickShape;
         int _cells = 1, _ticks;
-        float _border, _radius = 2f, _cellGap = 4f, _thickness, _tickWidth = 1f, _glow;
+        float _border, _radius = 2f, _cellGap = 4f, _thickness, _tickWidth = 1f, _glow, _edge;
         float _main = 1f, _back = 1f, _preview;
         Back _backKind;
         float _followWait = -1f, _fillWait = -1f;      // 0 이상이면 그만큼 뒤 저절로 시작
@@ -99,6 +101,7 @@ namespace MomoiProject
         [UxmlAttribute] public int ticks { get => _ticks; set => Put(ref _ticks, Mathf.Max(0, value)); }
         [UxmlAttribute] public TickShape tickShape { get => _tickShape; set => Put(ref _tickShape, value); }
         [UxmlAttribute] public float tickWidth { get => _tickWidth; set => Put(ref _tickWidth, value); }
+        [UxmlAttribute] public float edge { get => _edge; set => Put(ref _edge, Mathf.Max(0f, value)); }
         [UxmlAttribute] public string text { get => _label.text; set { _label.Text = value ?? ""; _label.style.display = string.IsNullOrEmpty(value) ? DisplayStyle.None : DisplayStyle.Flex; } }
         [UxmlAttribute] public KitHalo.Shadow textShadow { get => _label.shadow; set => _label.shadow = value; }
         [UxmlAttribute] public float followDelay { get; set; } = 0.35f; // 줄 때: 뒷 게이지가 남아 있는 시간
@@ -145,6 +148,7 @@ namespace MomoiProject
                 _ussGlow = Read(GlowProperty); _ussLoss = Read(LossProperty); _ussGain = Read(GainProperty);
                 _tickColor = Read(TickProperty) ?? _tickColor;
                 _previewColor = Read(PreviewProperty) ?? _previewColor;
+                _edgeColor = Read(EdgeProperty) ?? _edgeColor;
                 _ussSprite = s.TryGetValue(SpriteProperty, out var sprite) ? sprite : null;
                 _ussTexture = s.TryGetValue(TextureProperty, out var texture) ? texture : null;
                 _built = null;
@@ -237,9 +241,9 @@ namespace MomoiProject
             var box = Shrink(boxes[Order(i, boxes.Count)], _border);
             u = Mathf.Clamp01(u - i);
             Vector2 a, b;
-            if (_fill == Fill.Clockwise)
+            if (Turning)
             {
-                var angle = (u * 360f - 90f) * Mathf.Deg2Rad;
+                var angle = ((_fill == Fill.Clockwise ? u : 1f - u) * 360f - 90f) * Mathf.Deg2Rad;
                 var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
                 var r = Mathf.Min(box.width, box.height) / 2f;
                 a = box.center + dir * (_thickness > 0f ? Mathf.Max(0f, r - _thickness + 2f * _border) : 0f);
@@ -433,7 +437,7 @@ namespace MomoiProject
         {
             if (!Ready || _main <= 0f) return;
             if (_gradient != Coloring.Along) { Range(context, 0f, _main, Current); return; }
-            if (_fill != Fill.Clockwise && _shape != Shape.Sprite)
+            if (!Turning && _shape != Shape.Sprite)
             {
                 var boxes = Boxes();
                 Rect first = Shrink(boxes[Order(0, boxes.Count)], _border), last = Shrink(boxes[Order(boxes.Count - 1, boxes.Count)], _border);
@@ -461,13 +465,14 @@ namespace MomoiProject
                 Range(context, _flashFrom, _flashTo, new Color(1f, 1f, 1f, 0.9f * a));           // 깎인 몫은 하얗게
             }
             if (_preview < 0f) Range(context, Mathf.Max(0f, _main + _preview), _main, _previewColor);
+            if (_edge > 0f && _main > 0.0005f && _main < 0.9995f) End(context.painter2D);
             if (_ticks < 2) return;
             var p = context.painter2D;
             p.strokeColor = p.fillColor = _tickColor;
             p.lineWidth = _tickWidth;
             p.lineCap = LineCap.Butt;
             for (var c = 0; c < _cells; c++)
-                for (var i = _fill == Fill.Clockwise ? 0 : 1; i < _ticks; i++)
+                for (var i = Turning ? 0 : 1; i < _ticks; i++)
                 {
                     var (from, to) = EdgeOf((c + Mathf.Clamp(i / (float)_ticks, 0f, 0.9999f)) / _cells);
                     Vector2 a = this.WorldToLocal(from), b = this.WorldToLocal(to);
@@ -483,6 +488,46 @@ namespace MomoiProject
                             break;
                     }
                 }
+        }
+
+        // 찬 몫이 끊기는 자리의 선: 채우는 방향이면 모양을 가로지르고, 도는 것이면 가운데에서 가장자리까지(고리는 띠의 폭만).
+        void End(Painter2D p)
+        {
+            p.strokeColor = _edgeColor;
+            p.lineWidth = _edge;
+            p.lineCap = LineCap.Butt;
+            var boxes = Boxes();
+            var u = _main * boxes.Count;
+            var i = Mathf.Min(Mathf.FloorToInt(u), boxes.Count - 1);
+            u -= i;
+            if (u <= 0.0005f) return;
+            if (Ring)
+            {
+                var (from, to) = EdgeOf(_main);
+                Segment(p, this.WorldToLocal(from), this.WorldToLocal(to));
+                return;
+            }
+            var box = Shrink(boxes[Order(i, boxes.Count)], _border);
+            var shape = Whole(box);
+            if (Turning)
+            {
+                Segment(p, box.center, Reach(shape, box.center, _fill == Fill.Clockwise ? u : 1f - u));
+                return;
+            }
+            var side = _fill == Fill.Right || _fill == Fill.Left;
+            var share = _fill == Fill.Right || _fill == Fill.Down ? u : 1f - u;
+            var at = side ? Mathf.Lerp(box.xMin, box.xMax, share) : Mathf.Lerp(box.yMin, box.yMax, share);
+            float low = float.MaxValue, high = float.MinValue;
+            for (var k = 0; k < shape.Count; k++)
+            {
+                Vector2 a = shape[k], b = shape[(k + 1) % shape.Count];
+                float da = (side ? a.x : a.y) - at, db = (side ? b.x : b.y) - at;
+                if (da * db > 0f || Mathf.Approximately(da, db)) continue;
+                var q = Vector2.Lerp(a, b, da / (da - db));
+                low = Mathf.Min(low, side ? q.y : q.x);
+                high = Mathf.Max(high, side ? q.y : q.x);
+            }
+            if (high > low) Segment(p, Shear(side ? new Vector2(at, low) : new Vector2(low, at)), Shear(side ? new Vector2(at, high) : new Vector2(high, at)));
         }
 
         static void Segment(Painter2D p, Vector2 a, Vector2 b)
@@ -510,7 +555,10 @@ namespace MomoiProject
                 {
                     var r = Mathf.Min(box.width, box.height) / 2f;
                     var width = _thickness - 2f * inset;
-                    if (width > 0f && r > width / 2f) Arc(context.painter2D, box.center, r - width / 2f, width, a, b, color ?? Current);
+                    if (width > 0f && r > width / 2f) {
+                        var (start, end) = Sweep(a, b);
+                        Arc(context.painter2D, box.center, r - width / 2f, width, start, end, color ?? Current);
+                    }
                     continue;
                 }
                 var part = Part(box, a, b);
@@ -543,6 +591,10 @@ namespace MomoiProject
             return list;
         }
 
+        // 돌며 채우는 것: 시계 반대 방향이면 12시에서 왼쪽으로 돈다.
+        bool Turning => _fill == Fill.Clockwise || _fill == Fill.CounterClockwise;
+        (float from, float to) Sweep(float a, float b) => _fill == Fill.Clockwise ? (a, b) : (1f - b, 1f - a);
+
         int Order(int i, int count) => _fill == Fill.Left || _fill == Fill.Up ? count - 1 - i : i;
         static Rect Shrink(Rect box, float d) => new Rect(box.x + d, box.y + d, box.width - 2f * d, box.height - 2f * d);
 
@@ -550,17 +602,23 @@ namespace MomoiProject
         float Lean => _shape == Shape.Slant ? Mathf.Min(KitGeometry.Slope * layout.height, layout.width * 0.9f) : 0f;
         Vector2 Shear(Vector2 q) => new Vector2(q.x + Lean * (layout.height - q.y) / layout.height, q.y);
 
+        // 칸 하나의 온전한 윤곽(기울이기 전).
+        List<Vector2> Whole(Rect box)
+        {
+            if (_shape == Shape.Circle) return KitGeometry.Circle(box.center, box.width / 2f);
+            var corner = new KitGeometry.CornerSpec { style = KitGeometry.CornerStyle.Round, size = _shape == Shape.Sprite ? 0f : _radius };
+            return KitGeometry.Outline(box, new[] { corner, corner, corner, corner });
+        }
+
         // 칸 하나에서 a~b 몫의 윤곽(시계 방향).
         List<Vector2> Part(Rect box, float a, float b)
         {
-            List<Vector2> shape;
-            if (_shape == Shape.Circle) shape = KitGeometry.Circle(box.center, box.width / 2f);
-            else
+            var shape = Whole(box);
+            if (Turning)
             {
-                var corner = new KitGeometry.CornerSpec { style = KitGeometry.CornerStyle.Round, size = _shape == Shape.Sprite ? 0f : _radius };
-                shape = KitGeometry.Outline(box, new[] { corner, corner, corner, corner });
+                var (start, end) = Sweep(a, b);
+                shape = Wedge(shape, box.center, start, end);
             }
-            if (_fill == Fill.Clockwise) shape = Wedge(shape, box.center, a, b);
             else
             {
                 var side = _fill == Fill.Right || _fill == Fill.Left;
@@ -593,25 +651,27 @@ namespace MomoiProject
         {
             if (b - a >= 0.9995f) return polygon;
             float Turn(Vector2 q) { var t = Mathf.Atan2(q.x - c.x, c.y - q.y) / (2f * Mathf.PI); return t < 0f ? t + 1f : t; }
-            Vector2 Hit(float t)
-            {
-                var dir = new Vector2(Mathf.Sin(t * 2f * Mathf.PI), -Mathf.Cos(t * 2f * Mathf.PI));
-                for (var i = 0; i < polygon.Count; i++)
-                {
-                    Vector2 p = polygon[i] - c, e = polygon[(i + 1) % polygon.Count] - polygon[i];
-                    var d = dir.x * e.y - dir.y * e.x;
-                    if (Mathf.Abs(d) < 1e-6f) continue;
-                    float along = (p.x * e.y - p.y * e.x) / d, on = (p.x * dir.y - p.y * dir.x) / d;
-                    if (along > 0f && on >= -1e-4f && on <= 1.0001f) return c + dir * along;
-                }
-                return c;
-            }
-            var result = new List<Vector2> { c, Hit(a) };
+            var result = new List<Vector2> { c, Reach(polygon, c, a) };
             var between = polygon.FindAll(q => { var t = Turn(q); return t > a + 1e-4f && t < b - 1e-4f; });
             between.Sort((p, q) => Turn(p).CompareTo(Turn(q)));
             result.AddRange(between);
-            result.Add(Hit(b));
+            result.Add(Reach(polygon, c, b));
             return result;
+        }
+
+        // 가운데에서 12시부터 시계 방향으로 t(0~1)만큼 돈 쪽으로 나가 윤곽에 닿는 점.
+        static Vector2 Reach(List<Vector2> polygon, Vector2 c, float t)
+        {
+            var dir = new Vector2(Mathf.Sin(t * 2f * Mathf.PI), -Mathf.Cos(t * 2f * Mathf.PI));
+            for (var i = 0; i < polygon.Count; i++)
+            {
+                Vector2 p = polygon[i] - c, e = polygon[(i + 1) % polygon.Count] - polygon[i];
+                var d = dir.x * e.y - dir.y * e.x;
+                if (Mathf.Abs(d) < 1e-6f) continue;
+                float along = (p.x * e.y - p.y * e.x) / d, on = (p.x * dir.y - p.y * dir.x) / d;
+                if (along > 0f && on >= -1e-4f && on <= 1.0001f) return c + dir * along;
+            }
+            return c;
         }
 
         // 고리의 a~b 몫(12시부터 시계 방향).

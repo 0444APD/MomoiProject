@@ -24,10 +24,11 @@ namespace GBible.Tests
         [Test]
         public void UXML에서_번지는_속성과_맨_위_주석을_본다()
         {
-            const string good = "<ui:UXML><!-- 주제: 설정 · 주인공: 고른 분류의 줄 --><a style=\"width: 4px;\" /></ui:UXML>";
+            const string good = "<ui:UXML><!-- 주제: 설정 · 주인공: 고른 분류의 줄 · 흐름: 분류 → 줄 · 툴팁: 없음 · 영역: 여백 --><a style=\"width: 4px;\" /></ui:UXML>";
             const string bad = "<ui:UXML><!-- 설정 --><a style=\"width: 4px; --blur-size: 24;\" /></ui:UXML>";
             Assert.IsEmpty(UiCheck.Uxml(good, "a.uxml", memo: true));
             Assert.AreEqual(2, UiCheck.Uxml(bad, "a.uxml", memo: true).Count());
+            CollectionAssert.AreEqual(new[] { "a.uxml 툴팁 · 영역" }, UiCheck.Uxml("<ui:UXML><!-- 주제: 설정 · 주인공: 줄 · 흐름: 위 → 아래 --></ui:UXML>", "a.uxml", memo: true).Select(f => f.what).ToList(), "빠진 것의 이름을 알려 준다");
             Assert.AreEqual(1, UiCheck.Uxml(bad, "a.uxml", memo: false).Count(), "HUD · 목록 칸은 주석을 보지 않는다");
             const string words = "<a><!-- text=\"주석\" --><ui:Label text=\"구매\" /><ui:Label text=\"견본\" binding-path=\"@shop.buy\" /><ui:Label text=\"1,280\" /></a>";
             CollectionAssert.AreEqual(new[] { "a.uxml \"구매\"" }, UiCheck.Uxml(words, "a.uxml", memo: false).Select(f => f.what).ToList(), "텍스트 키가 없는 한글만 찾는다");
@@ -43,10 +44,11 @@ namespace GBible.Tests
             foreach (var path in Directory.GetFiles(Path.Combine(Kit, "Code"), "*.cs.txt"))
                 foreach (Match m in Regex.Matches(File.ReadAllText(path), @"\[UxmlElement\]\s*public (?:sealed )?partial class (\w+)")) StringAssert.Contains(m.Groups[1].Value, all, "문서에 없는 키트 요소");
             var uss = Regex.Replace(File.ReadAllText(Path.Combine(Kit, "Kit.uss")), @"/\*.*?\*/", "", RegexOptions.Singleline);
-            // 코드가 스스로 붙이는 속 부품은 문서에 적지 않는다.
-            var inside = new[] { "kit-halo", "kit-gauge-text", "kit-icon-sample", "kit-gauge--c" };
+            // 코드가 스스로 붙이는 속 부품은 문서에 적지 않는다(요소의 이름과 속성만 적는다).
+            var code = string.Join("\n", Directory.GetFiles(Path.Combine(Kit, "Code"), "*.cs.txt").Select(File.ReadAllText));
+            var inside = new[] { "kit-halo", "kit-gauge-text", "kit-icon-sample", "kit-gauge--c", "kit-tip", "kit-graph", "kit-map" };
             var missing = Regex.Matches(uss, @"\.(kit-[\w-]+)").Cast<Match>().Select(m => Regex.Replace(m.Groups[1].Value, @"-[2-9]$", "-1")).Distinct()   // kit-grade-1~5는 문서에 범위로 적는다
-                .Where(c => !inside.Any(c.StartsWith))
+                .Where(c => !inside.Any(c.StartsWith) && !code.Contains("\"" + c + "\""))
                 .Where(c => { var at = c.IndexOf("--", 4, System.StringComparison.Ordinal); return !all.Contains(c) && (at < 0 || !all.Contains("`" + c.Substring(at) + "`")); }).ToList();
             Assert.IsEmpty(missing, "문서에 없는 키트 클래스: " + string.Join(", ", missing));
         }

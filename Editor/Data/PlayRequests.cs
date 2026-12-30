@@ -337,7 +337,7 @@ namespace GBible.EditorTools
                 case "record":
                     return Record(arg);
                 case "screens":
-                    return "열린 화면: " + string.Join(", ", GameScreens.All.Select(s => s.Id));
+                    return "열린 화면: " + string.Join(", ", GameScreens.All.Select(s => s.IsCovered ? s.Id + "(가려짐)" : s.Id));
                 case "measure":
                     wait = Math.Max(0.5, double.TryParse(arg, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var span) ? span : 3);
                     _frames = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "Main Thread", 8192);
@@ -422,6 +422,7 @@ namespace GBible.EditorTools
             }
             var element = screen.Root.Query<VisualElement>(name).ToList().ElementAtOrDefault(nth);
             if (element == null) return "✗ 요소가 없음";
+            if (screen.IsCovered) return "✗ 위의 화면에 가려진 화면";
             if (element.resolvedStyle.display == DisplayStyle.None || !element.enabledInHierarchy) return "✗ 보이지 않거나 꺼진 요소";
             if (element is Button)
             {

@@ -29,6 +29,8 @@ namespace GBible
         // GameScreens.Open(id, argument)로 넘긴 값.
         public object Argument { get; internal set; }
         public bool IsOpen { get; internal set; }
+        // 위의 화면이 이 화면의 내용을 숨기고 있다(닫힌 것은 아니다 — UI-Screens 3-1). 보일 때만 할 무거운 일은 이것을 본다.
+        public bool IsCovered { get; internal set; }
         // DB › 화면 항목.
         public ScreenData Data { get; internal set; }
 
@@ -48,6 +50,11 @@ namespace GBible
         }
 
         protected internal virtual void OnClose()
+        {
+        }
+
+        // 위의 화면에 가려지거나(참) 다시 드러날 때(거짓). 영상 · 소리 · 3D 그림을 쉬게 할 때만 쓴다. 가려진 동안의 데이터 변화는 드러날 때 한 번 그린다.
+        protected internal virtual void OnCover(bool covered)
         {
         }
 
@@ -83,7 +90,7 @@ namespace GBible
 
         // 데이터 목록 ↔ 요소 목록(항목 id마다 item UXML 하나). 화면을 닫으면 저절로 정리된다.
         protected ElementList<TItem> List<TItem>(string container, VisualTreeAsset item, Func<IEnumerable<TItem>> items, Action<VisualElement, TItem> bind, params string[] keys) =>
-            Own(new ElementList<TItem>(Q(container), item, items, bind, keys));
+            Own(new ElementList<TItem>(Q(container), item, items, bind, WaitForPresentation, keys));   // 연출을 기다릴지는 화면을 따른다
 
         // 닫을 때 정리할 것(구독·목록 …).
         protected T Own<T>(T disposable) where T : IDisposable

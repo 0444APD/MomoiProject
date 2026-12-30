@@ -1,0 +1,154 @@
+// GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitTip.cs로 복사한다(네임스페이스는 프로젝트 것).
+// 툴팁: 마우스를 올린 요소의 곁에 이름과 설명이 뜬다. 한 번에 하나만 뜨고, 화면 밖으로 나가지 않게 자리를 옮긴다.
+//   모든 화면 위의 층(GameScreens.Overlay)에 띄운다 — 다른 창 · 스크롤에 잘리지 않고 아래 화면의 빛(KitLight)에도 물들지 않는다. 생김새는 띄운 요소의 화면이 쓰는 USS를 그대로 입는다.
+//   글은 뜰 때마다 새로 읽는다. 떠 있는 동안 값이 바뀌면 Refresh. 채운 것이 없으면(빈 칸) 뜨지 않는다.
+// 코드: KitTip.On(요소, () => (이름, 설명)) · 줄을 더 넣기 KitTip.On(요소, tip => { tip.Title(이름); tip.Text(설명); tip.Row(이름, 값); })
+//   follow: true = 요소 곁이 아니라 마우스를 따라다닌다(칸이 촘촘한 인벤토리) · KitTip.Off(요소) · KitTip.Show(요소)(마우스 없이 띄우기 — 찍어 볼 때)
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using GBible;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace MomoiProject
+{
+    public sealed class KitTip : VisualElement
+    {
+        sealed class Entry { public Action<KitTip> Fill; public bool Follow; }
+
+        const float Beside = 8f, FromPointer = 16f, Edge = 8f;   // 요소와의 사이 · 마우스와의 사이 · 화면 가장자리
+        static ConditionalWeakTable<VisualElement, Entry> _known = new ConditionalWeakTable<VisualElement, Entry>();
+        static KitTip _tip;
+        static VisualElement _target;
+        static Vector2 _pointer;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Restart()
+        {
+            _known = new ConditionalWeakTable<VisualElement, Entry>();
+            _tip = null;
+            _target = null;
+        }
+
+        /// <summary>이름과 설명. 설명이 비면 이름만, 둘 다 비면 뜨지 않는다.</summary>
+        public static void On(VisualElement target, Func<(string name, string desc)> text, bool follow = false) => On(target, tip =>
+        {
+            var (name, desc) = text();
+            tip.Title(name);
+            tip.Text(desc);
+        }, follow);
+
+        /// <summary>내용을 직접 채운다. 다시 부르면 새 내용으로 바뀐다.</summary>
+        public static void On(VisualElement target, Action<KitTip> fill, bool follow = false)
+        {
+            if (_known.TryGetValue(target, out var entry))
+            {
+                (entry.Fill, entry.Follow) = (fill, follow);
+                Refresh(target);
+                return;
+            }
+            _known.Add(target, new Entry { Fill = fill, Follow = follow });
+            target.RegisterCallback<PointerEnterEvent>(e => { _pointer = e.position; Show(target); });
+            target.RegisterCallback<PointerMoveEvent>(e => { _pointer = e.position; if (_target == target) _tip.Place(); });
+            target.RegisterCallback<PointerLeaveEvent>(_ => Hide(target));
+            target.RegisterCallback<DetachFromPanelEvent>(_ => Hide(target));
+        }
+
+        public static void Off(VisualElement target)
+        {
+            if (_known.TryGetValue(target, out var entry)) entry.Fill = null;
+            Hide(target);
+        }
+
+        /// <summary>떠 있으면 내용을 다시 읽는다.</summary>
+        public static void Refresh(VisualElement target) { if (_target == target) Show(target); }
+
+        public static void Show(VisualElement target)
+        {
+            if (target.panel == null || !_known.TryGetValue(target, out var entry) || entry.Fill == null) return;
+            _tip ??= new KitTip();
+            _tip.Clear();
+            entry.Fill(_tip);
+            if (_tip.childCount == 0) { Hide(target); return; }
+            _target = target;
+            _tip.Dress(target);
+            (GameScreens.Overlay ?? target.panel.visualTree).Add(_tip);   // 맨 위로
+            _tip.Place();
+        }
+
+        static void Hide(VisualElement target)
+        {
+            if (_target != target) return;
+            _target = null;
+            _tip?.RemoveFromHierarchy();
+        }
+
+        // ── 내용 ──
+
+        public Label Title(string text) => Put(this, text, "kit-t-heading");
+        public Label Text(string text) => Put(this, text, "kit-t-small", "kit-tip-text");
+
+        /// <summary>이름은 왼쪽, 값은 오른쪽(스탯 · 값).</summary>
+        public void Row(string name, string value)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("kit-tip-row");
+            Put(row, name, "kit-t-small", "kit-dim");
+            Put(row, value, "kit-t-small");
+            Add(row);
+        }
+
+        static Label Put(VisualElement into, string text, params string[] classes)
+        {
+            if (string.IsNullOrEmpty(text)) return null;
+            var label = new Label(text) { pickingMode = PickingMode.Ignore };
+            foreach (var name in classes) label.AddToClassList(name);
+            into.Add(label);
+            return label;
+        }
+
+        // ── 자리 ──
+
+        KitTip()
+        {
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("kit-dark");
+            AddToClassList("kit-tip");
+            RegisterCallback<GeometryChangedEvent>(_ => Place());
+        }
+
+        // 층이 다른 화면이라 USS가 닿지 않는다 — 띄운 요소의 화면이 쓰는 것을 바깥부터 차례로 입는다.
+        void Dress(VisualElement target)
+        {
+            var sheets = new List<StyleSheet>();
+            for (var at = target; at != null; at = at.hierarchy.parent)
+                for (var i = at.styleSheets.count - 1; i >= 0; i--) sheets.Insert(0, at.styleSheets[i]);
+            var same = styleSheets.count == sheets.Count;
+            for (var i = 0; same && i < sheets.Count; i++) same = styleSheets[i] == sheets[i];
+            if (same) return;
+            styleSheets.Clear();
+            foreach (var sheet in sheets) styleSheets.Add(sheet);
+        }
+
+        void Place()
+        {
+            if (_target == null || parent == null || float.IsNaN(layout.width) || !_known.TryGetValue(_target, out var entry)) return;
+            float width = layout.width, height = layout.height, wide = parent.layout.width, tall = parent.layout.height, x, y;
+            if (entry.Follow)
+            {
+                var at = parent.WorldToLocal(_pointer);
+                x = at.x > wide / 2f ? at.x - FromPointer - width : at.x + FromPointer;   // 화면의 바깥이 아니라 가운데 쪽으로 — 벽에 붙은 목록을 가리지 않는다
+                y = at.y + FromPointer + height > tall - Edge ? at.y - FromPointer - height : at.y + FromPointer;
+            }
+            else
+            {
+                var box = parent.WorldToLocal(_target.worldBound);
+                x = box.xMax + Beside + width > wide - Edge ? box.xMin - Beside - width : box.xMax + Beside;
+                y = box.yMin;
+            }
+            style.left = Mathf.Clamp(x, Edge, Mathf.Max(Edge, wide - width - Edge));
+            style.top = Mathf.Clamp(y, Edge, Mathf.Max(Edge, tall - height - Edge));
+        }
+    }
+}

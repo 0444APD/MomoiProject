@@ -25,7 +25,7 @@
 | 종류 | **실선** · 점선 · 끊긴 선 | `kind="Solid · Dotted · Dashed"` |
 | 두께 · 색 | px(**1**) | `--line-width` · `--line-color` |
 | 그릴 변 | **네 변** · 고른 변만 | `sides="left bottom"` |
-| 끊기 | **없음** · 변의 어느 구간 | `cut="top:0.4-0.6"`(변의 시계 방향 비율) |
+| 끊기 | **없음** · 변의 어느 구간 · 선에 걸친 글이나 버튼의 둘레 | `cut="top:0.4-0.6"`(변의 시계 방향 비율) · 같은 패널 안의 그 요소에 `kit-line-block` |
 | 치우치기 | **없음** · 한쪽으로 밀기 px(패널에 가려지는 곳은 그리지 않는다) | `gap="0" shift="6 6"` |
 | 심볼 | **없음** · 점 · 별 · 기운 별 · 십자 · ㄱ자, 자리 여덟(모서리 넷 · 변 가운데 넷), 선 위 · 선을 끊고 · 안쪽 · 바깥쪽, 크기 | `marks="tl:star:cut bc:dot"` · `--line-mark` |
 
@@ -38,7 +38,7 @@
 빛은 HDR 발광이다. `KitLight`가 빛나는 모양만 HDR 버퍼에 '색 × 세기'로 그리고, 블룸을 거쳐 화면에 더한다(URP의 후처리는 UI Toolkit 화면에 닿지 않는다). [필수] 그림자(`box-shadow` · `filter: drop-shadow`)나 반투명한 겹을 포개 빛을 흉내 내지 않는다 — 층이 보이고 뿌옇다.
 
 - **테두리가 빛난다**: 빛낼 칸 · 버튼 안에 비워서 넣는다. `<ui:VisualElement class="…"><MomoiProject.KitGlow class="kit-glow" /></ui:VisualElement>`
-- **모양이 빛난다**: `KitPanel` · `KitLine` · `KitRule` · `KitSpark`나 테두리 · 바탕색이 있는 상자를 감싼다. `<MomoiProject.KitGlow class="kit-glow"> … </MomoiProject.KitGlow>`. 게이지는 `KitGauge`의 `glow-strength`(`Modules/UI-Kit-Gauge.md` 1절).
+- **모양이 빛난다**: `KitPanel` · `KitLine` · `KitRule` · `KitSpark`나 테두리 · 바탕색이 있는 상자를 감싼다. `<MomoiProject.KitGlow class="kit-glow"> … </MomoiProject.KitGlow>`. 게이지는 `KitGauge`의 `glow`(`Modules/UI-Kit-Gauge.md` 1절).
 - 글은 빛나지 않는다(띄우는 것은 `KitHalo`). 글 요소(Label · 글이 있는 버튼)에는 넣지 말고 감싼다 — 자식을 넣으면 글의 크기를 잃는다. 상자의 제 색으로 빛내려면 `kit-glow kit-glow--own`.
 - 코드: `KitLight.Set(요소, 색, 세기)` · 모양을 직접 적으면 `KitLight.Set(요소, 색, 세기, pen => pen.Line(점들, 4))` · 모양이 바뀌면 `Touch(요소)` · 끄기 `Clear(요소)`.
 

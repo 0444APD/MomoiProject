@@ -36,6 +36,8 @@
 
     --kit-shade: rgba(12, 13, 20, 0.75);     /* 그라데이션(KitFade)의 기본 — 100인 부분의 색과 불투명도 */
     --kit-veil: rgba(12, 13, 20, 0.45);      /* 블러(KitBlur) 위의 어둡기 */
+    --kit-cover: rgba(12, 13, 20, 0.72);     /* 덮개(kit-gauge--cover — 쿨타임)의 어둡기 */
+    --kit-slider-track: rgba(32, 32, 36, 0.28);   /* 조절 슬라이더의 빈 쪽 — 판 위에서도 장면 위에서도 보이게 글 색을 옅게 */
     --kit-light: rgb(140, 206, 255);         /* 빛 번짐(KitGlow) · 베기(KitSlash)의 기본 색 */
 
     /* 슬라이더(KitGauge) */
@@ -71,6 +73,7 @@
     --kit-off: rgb(58, 59, 65);
     --kit-off-ink: rgb(140, 142, 150);
     --kit-gauge-track: rgb(24, 25, 29);
+    --kit-slider-track: rgba(240, 240, 242, 0.32);
     --kit-good-text: rgb(64, 214, 168);
     --kit-bad-text: rgb(255, 102, 128);
     color: rgb(240, 240, 242);
@@ -133,10 +136,38 @@
 .kit-bt--icon { width: 40px; min-width: 40px; padding: 0; align-items: center; justify-content: center; }
 .kit-bt--icon.kit-bt--small { width: 32px; min-width: 32px; }
 .kit-bt--icon.kit-bt--large { width: 48px; min-width: 48px; }
+/* 면 없음: 어느 상태에도 바탕이 없다. 보이는 것은 안에 올린 것뿐이다 — 장면 · 일러 위면 아이콘에 kit-icon--shadow, 글은 KitHalo */
+.kit-bt--bare, .kit-bt--bare:hover, .kit-bt--bare:hover:active, .kit-bt--bare:focus, .kit-bt--bare:disabled, .kit-bt--bare:disabled:hover { background-color: rgba(0, 0, 0, 0); }
+.kit-bt--bare:hover, .kit-bt--bare:hover:active, .kit-bt--bare:focus { color: var(--kit-accent-hover); }
+/* 올라가는 것: 아이콘 + 글 · 이름 + 오른쪽 표시(--row) · 그림 카드(--card). 버튼의 text를 비우고 안에 넣는다 */
+.kit-bt--row { flex-direction: row; align-items: center; justify-content: center; }
+.kit-bt--row > .kit-icon { margin-right: 8px; }
+.kit-bt-name { flex-grow: 1; margin: 0; padding: 0; -unity-text-align: middle-left; }
+.kit-bt--card, .kit-bt--card:hover, .kit-bt--card:hover:active, .kit-bt--card:focus, .kit-bt--card:disabled { height: auto; min-width: 0; padding: 0; align-items: stretch; justify-content: flex-start; background-color: rgba(0, 0, 0, 0); -unity-font-style: normal; white-space: normal; }
+.kit-bt--card > .kit-bt-in { flex-grow: 1; border-width: 2px; border-color: rgba(0, 0, 0, 0); border-radius: var(--kit-radius-large); }
+.kit-bt--card:hover > .kit-bt-in, .kit-bt--card:focus > .kit-bt-in { border-color: var(--kit-accent); }
+.kit-bt--card:disabled > .kit-bt-in { opacity: 0.5; }
+/* 올렸을 때의 움직임(커서를 올렸을 때와 키보드 · 패드로 골랐을 때가 같다). 움직이는 것은 버튼이 아니라 안의 kit-bt-in이다 — 누르는 자리가 함께 움직이면 가장자리에서 떨린다 */
+.kit-bt-in { transition-property: translate, rotate, scale, color; transition-duration: 0.2s; transition-timing-function: ease-out-cubic; }
+.kit-bt--move-right:hover > .kit-bt-in, .kit-bt--move-right:focus > .kit-bt-in { translate: 8px 0; }
+.kit-bt--move-left:hover > .kit-bt-in, .kit-bt--move-left:focus > .kit-bt-in { translate: -8px 0; }
+.kit-bt--icon.kit-bt--move-right:hover > .kit-bt-in, .kit-bt--icon.kit-bt--move-right:focus > .kit-bt-in { translate: 4px 0; }
+.kit-bt--icon.kit-bt--move-left:hover > .kit-bt-in, .kit-bt--icon.kit-bt--move-left:focus > .kit-bt-in { translate: -4px 0; }
+.kit-bt--move-up:hover > .kit-bt-in, .kit-bt--move-up:focus > .kit-bt-in { translate: 0 -8px; }
+.kit-bt--move-up:active > .kit-bt-in { translate: 0 -4px; }
+.kit-bt--move-turn:hover > .kit-bt-in, .kit-bt--move-turn:focus > .kit-bt-in { rotate: 45deg; }
+.kit-bt--move-grow:hover > .kit-bt-in, .kit-bt--move-grow:focus > .kit-bt-in { scale: 1.08 1.08; }
+/* 펼침: 글 뒤의 면이 왼쪽에서 오른쪽으로 펼쳐진다. 버튼은 --bare, 안에 kit-bt-wipe를 먼저 넣는다 */
+.kit-bt-wipe { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: var(--kit-radius); background-color: var(--kit-control-hover); transform-origin: left center; scale: 0 1; opacity: 0; transition-property: scale, opacity; transition-duration: 0.2s, 0.06s; transition-timing-function: ease-out-cubic, linear; }
+.kit-bt--move-wipe:hover > .kit-bt-wipe, .kit-bt--move-wipe:focus > .kit-bt-wipe { scale: 1 1; opacity: 1; }
+.kit-bt--bare.kit-bt--move-wipe { color: var(--kit-ink); }
+.kit-bt--bare.kit-bt--danger { color: var(--kit-bad-text); }
+.kit-bt--danger > .kit-bt-wipe { background-color: var(--kit-bad); }
+.kit-bt--bare.kit-bt--danger.kit-bt--move-wipe:hover, .kit-bt--bare.kit-bt--danger.kit-bt--move-wipe:hover:active, .kit-bt--bare.kit-bt--danger.kit-bt--move-wipe:focus { color: var(--kit-status-ink); }
 
 /* ── 고르기(메뉴 · 탭 · 토글 묶음 — UI-Design 1-3): 판 없이 글만. 고른 것은 굵게 · 짙은 글 · 밑줄.
       누르는 칸은 글보다 넉넉하고(좌우 16px · 높이 40px) 밑줄은 칸 너비만큼. 위아래 테두리 폭을 같게 둬 글이 칸 가운데에 온다.
-      변형: 굵기 · 색만 --plain · 위쪽 줄 --line-top · 점 하나 --dot(아래) · --dot-top(위 — 탭 안에 글 kit-tab-text와 점 kit-tab-dot) · 메뉴 전체 너비를 아래 요소 묶음에 맞추고 칸이 그 너비를 똑같이 나눠 가짐 --fill · 세로 --vertical. · 알약 --pill ── */
+      변형: 굵기 · 색만 --plain · 위쪽 줄 --line-top · 점 하나 --dot(아래) · --dot-top(위) · 메뉴 전체 너비를 아래 요소 묶음에 맞추고 칸이 그 너비를 똑같이 나눠 가짐 --fill · 세로 --vertical. · 알약 --pill ── */
 .kit-tabs { flex-direction: row; align-items: center; }
 .kit-tabs--fill { align-self: stretch; }
 .kit-tabs--vertical { flex-direction: column; align-items: flex-start; }
@@ -146,12 +177,11 @@
 .kit-tab:hover, .kit-tab:hover:active { background-color: rgba(0, 0, 0, 0); color: var(--kit-ink); }
 .kit-tab--on, .kit-tab--on:hover, .kit-tab--on:hover:active { color: var(--kit-ink); -unity-font-style: bold; border-bottom-color: var(--kit-ink); }
 .kit-tab:disabled { color: var(--kit-off-ink); }
-/* 장면 위 메뉴: 탭의 text를 비우고 안에 KitHalo를 넣는다. 글 색은 탭의 상태를 따른다 */
+/* 장면 위 메뉴(text-shadow): 글이 KitHalo로 들어간다. 글 색은 탭의 상태를 따른다 */
 .kit-tab > .kit-halo { color: var(--kit-ink-dim); }
 .kit-tab:hover > .kit-halo, .kit-tab--on > .kit-halo { color: var(--kit-ink); }
 .kit-tab:disabled > .kit-halo { color: var(--kit-off-ink); }
 .kit-tabs--plain > .kit-tab--on, .kit-tabs--dot > .kit-tab--on, .kit-tabs--dot-top > .kit-tab--on { border-color: rgba(0, 0, 0, 0); }
-.kit-tab-text { margin: 0; padding: 0; -unity-text-align: middle-center; }
 .kit-tab-dot { position: absolute; left: 50%; bottom: -2px; width: 4px; height: 4px; margin-left: -2px; border-radius: 2px; background-color: rgba(0, 0, 0, 0); }
 .kit-tabs--line-top > .kit-tab--on, .kit-tabs--line-top > .kit-tab--on:hover { border-bottom-color: rgba(0, 0, 0, 0); border-top-color: var(--kit-ink); }
 .kit-tabs--dot-top .kit-tab-dot { top: 0; bottom: auto; }
@@ -162,17 +192,28 @@
 .kit-tabs--pill > .kit-tab:hover, .kit-tabs--pill > .kit-tab:hover:active { background-color: var(--kit-control); }
 .kit-tabs--pill > .kit-tab--on, .kit-tabs--pill > .kit-tab--on:hover, .kit-tabs--pill > .kit-tab--on:hover:active { background-color: var(--kit-accent); color: var(--kit-accent-ink); }
 
-/* ── 줄(목록 · 설정 · 스탯 · 사람): 이름은 왼쪽(main), 값은 오른쪽(side). 누르는 줄은 --button(Button에 붙인다) ── */
+/* ── 줄(KitRow — 목록 · 설정 · 스탯 · 사람): 그림(art) → 이름(main) + 꼬리표(tag) · 그 아래 작은 글(note) → 안에 넣은 요소(content) → 값(side) · 그 아래 작은 글(side-note). 클래스는 요소가 스스로 붙인다 ── */
 .kit-row { min-height: 40px; margin: 0; padding: 8px 12px; flex-direction: row; align-items: center; border-width: 0; border-radius: var(--kit-radius); background-color: rgba(0, 0, 0, 0); color: var(--kit-ink); font-size: 16px; -unity-text-align: middle-left; }
 .kit-row-main { flex-grow: 1; flex-shrink: 1; margin: 0; padding: 0; -unity-text-align: middle-left; }
 .kit-row-side { flex-shrink: 0; margin: 0 0 0 16px; padding: 0; color: var(--kit-ink-dim); -unity-text-align: middle-right; }
+.kit-row-art { width: 40px; height: 40px; flex-shrink: 0; margin: 0 12px 0 0; border-radius: var(--kit-radius); align-items: center; justify-content: center; -unity-background-scale-mode: scale-and-crop; }
+.kit-row-art > .kit-icon-sample { width: 24px; height: 24px; }
+.kit-row-body { flex-grow: 1; flex-shrink: 1; }
+.kit-row-head { flex-direction: row; align-items: center; }
+.kit-row-head > .kit-row-main { flex-grow: 0; }
+.kit-row-head > .kit-row-tag { margin: 0 0 0 8px; }
+.kit-row-note, .kit-row-side-note { margin: 4px 0 0 0; padding: 0; font-size: 14px; -unity-font-style: normal; color: var(--kit-ink-dim); }
+.kit-row-content { flex-direction: row; align-items: center; justify-content: flex-end; flex-shrink: 0; }
+.kit-row-end { flex-shrink: 0; align-items: flex-end; }
+.kit-row--on .kit-row-note, .kit-row--on .kit-row-side-note { color: var(--kit-accent-ink); }
+.kit-row:disabled .kit-row-note, .kit-row:disabled .kit-row-side, .kit-row:disabled .kit-row-side-note { color: var(--kit-off-ink); }
 .kit-row--line { border-radius: 0; border-bottom-width: 1px; border-color: var(--kit-line); }
 .kit-row--button:hover, .kit-row--button:hover:active { background-color: var(--kit-control); }
 .kit-row--on, .kit-row--on:hover, .kit-row--on:hover:active { background-color: var(--kit-accent); color: var(--kit-accent-ink); -unity-font-style: bold; }
 .kit-row--on .kit-row-side { color: var(--kit-accent-ink); }
 .kit-row:disabled { color: var(--kit-off-ink); }
 
-/* ── 칸(아이템 · 스킬 · 카드처럼 늘어서는 것): 고름 = 강조 테두리 · 빈 칸 = 선만 · 잠김 = 흐리게 ── */
+/* ── 자리 칸(KitSlot — 스킬 · 핫키 · 장비 · 인벤토리): 고름 = 강조 테두리 · 빈 칸 = 선만 · 잠김 = 흐리게 · 자원 모자람 = 그림만 흐리게 ── */
 .kit-slot { width: 80px; height: 80px; margin: 0; padding: 0; border-width: 2px; border-color: rgba(0, 0, 0, 0); border-radius: var(--kit-radius); background-color: var(--kit-sunken); align-items: center; justify-content: center; }
 .kit-slot--small { width: 56px; height: 56px; }
 .kit-slot--large { width: 112px; height: 112px; }
@@ -180,8 +221,18 @@
 .kit-slot--on, .kit-slot--on:hover { border-color: var(--kit-accent); }
 .kit-slot--empty, .kit-slot--empty:hover { background-color: rgba(0, 0, 0, 0); border-width: 1px; border-color: var(--kit-line); }
 .kit-slot--off { opacity: 0.5; }
-.kit-slot-art { position: absolute; left: 8px; top: 8px; right: 8px; bottom: 8px; -unity-background-scale-mode: scale-to-fit; }
+.kit-slot--round { border-radius: 999px; }
+.kit-slot--poor > .kit-slot-art { opacity: 0.35; }
+.kit-slot-art { position: absolute; left: 8px; top: 8px; right: 8px; bottom: 8px; align-items: center; justify-content: center; -unity-background-scale-mode: scale-to-fit; }
+.kit-slot--full > .kit-slot-art { left: 0; top: 0; right: 0; bottom: 0; -unity-background-scale-mode: scale-and-crop; }
+.kit-slot-art > .kit-icon-sample { width: 70%; height: 70%; color: var(--kit-ink); }
+.kit-slot-hotkey { position: absolute; left: 6px; top: 4px; font-size: 12px; -unity-font-style: bold; color: var(--kit-ink); }
+.kit-slot-amount { position: absolute; left: 4px; right: 4px; bottom: 4px; min-width: 0; }
+.kit-slot-flash { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgb(255, 255, 255); opacity: 0; transition-property: opacity; transition-duration: 0.35s; }
+.kit-slot-flash--on { opacity: 0.5; transition-duration: 0s; }
 .kit-slot-count { position: absolute; right: 6px; bottom: 2px; margin: 0; padding: 0; font-size: 12px; -unity-font-style: bold; color: var(--kit-ink); }
+.kit-slot--full > .kit-slot-hotkey, .kit-slot--full > .kit-slot-count { color: var(--kit-number); }   /* 그림 위 글은 KitHalo의 색과 그림자 */
+.kit-slot--amount > .kit-slot-count { bottom: 10px; }
 
 /* ── 목록 프레임(아이템 · 캐릭터 · 카드처럼 늘어서는 목록의 요소 — UI-Design 1-6): 약간 세로로 긴 틀.
       위 정사각형 = 그림 자리 kit-frame-art(아이콘을 가운데에, 또는 background-image), 아래 = 글 영역 kit-frame-foot · 그라데이션 영역 KitFade kit-frame-shade 가운데 고르거나 두지 않는다.
@@ -200,8 +251,8 @@
 .kit-grade-5 { --frame-band: var(--kit-grade-5); border-bottom-width: 3px; }
 .kit-frame-art { flex-shrink: 0; height: 112px; align-items: center; justify-content: center; border-top-left-radius: var(--kit-radius); border-top-right-radius: var(--kit-radius); -unity-background-scale-mode: scale-and-crop; }
 .kit-frame--small .kit-frame-art { height: 69px; }
-.kit-frame .kit-icon { width: 56px; height: 56px; color: var(--kit-frame-ink); }
-.kit-frame--small .kit-icon { width: 32px; height: 32px; }
+.kit-frame .kit-icon, .kit-frame-art > .kit-icon-sample { width: 56px; height: 56px; color: var(--kit-frame-ink); }
+.kit-frame--small .kit-icon, .kit-frame--small .kit-frame-art > .kit-icon-sample { width: 32px; height: 32px; }
 .kit-frame-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 17px; flex-direction: row; align-items: center; justify-content: center; padding: 0 6px; }
 .kit-frame--small .kit-frame-foot { height: 14px; padding: 0 4px; }
 .kit-frame-foot--end { justify-content: flex-end; }
@@ -209,6 +260,7 @@
 .kit-frame--small .kit-frame-foot > Label { font-size: 12px; -unity-font-style: bold; }
 .kit-frame-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 17px; --fade-color: var(--kit-frame); --fade-width: 24; }   /* 글 영역 높이까지 짙고, 그 위로 24px에서 옅어진다 */
 .kit-frame--small .kit-frame-shade { height: 14px; --fade-width: 14; }
+.kit-frame-tag { position: absolute; left: 4px; top: 4px; }
 .kit-frame-ring { position: absolute; left: -4px; top: -4px; right: -4px; bottom: -4px; border-width: 2px; border-color: var(--kit-accent); border-radius: 10px; display: none; }
 .kit-grade-1 > .kit-frame-ring, .kit-grade-2 > .kit-frame-ring, .kit-grade-3 > .kit-frame-ring, .kit-grade-4 > .kit-frame-ring, .kit-grade-5 > .kit-frame-ring { bottom: -7px; }   /* 띠 두께만큼 더 */
 .kit-frame--on > .kit-frame-ring { display: flex; }
@@ -230,11 +282,66 @@
 .kit-field:focus .unity-base-text-field__input { border-color: var(--kit-accent); }
 .kit-field .unity-base-text-field__input--placeholder { color: var(--kit-ink-dim); }
 
+/* ── 조절 슬라이더(끌어서 값을 바꾼다 — Unity의 Slider · SliderInt에 붙인다). 보이기만 하는 것은 아래 KitGauge. fill="true"면 찬 부분을 칠한다. 값의 글은 옆에 kit-slider-value ── */
+.kit-slider { width: 240px; height: 32px; margin: 0; padding: 0; }
+.kit-slider .unity-base-slider__input, .kit-slider .unity-base-slider__drag-container { height: 32px; margin: 0; padding: 0; }
+.kit-slider .unity-base-slider__tracker, .kit-slider:hover .unity-base-slider__tracker { top: 50%; height: 4px; margin-top: -2px; border-width: 0; border-radius: 2px; background-color: var(--kit-slider-track); }
+.kit-slider .unity-base-slider__fill { border-width: 0; border-radius: 2px; background-color: var(--kit-ink); }
+.kit-slider .unity-base-slider__dragger, .kit-slider .unity-base-slider__dragger:hover { top: 50%; width: 12px; height: 12px; margin-top: -6px; border-width: 0; border-radius: 6px; background-color: var(--kit-ink); transition-property: scale; transition-duration: 0.12s; }
+.kit-slider .unity-base-slider__dragger-border { display: none; }
+.kit-slider:hover .unity-base-slider__dragger, .kit-slider:focus .unity-base-slider__dragger { scale: 1.33 1.33; }
+.kit-slider:active .unity-base-slider__dragger { scale: 1.16 1.16; }
+.kit-slider:disabled .unity-base-slider__fill, .kit-slider:disabled .unity-base-slider__dragger { background-color: var(--kit-off-ink); scale: 1 1; }
+.kit-slider-value { width: 64px; margin: 0 0 0 16px; padding: 0; -unity-text-align: middle-right; color: var(--kit-ink); }
+
+/* ── 트리 그래프(KitGraph). 칸의 크기 · 사이는 코드가 이 변수로 놓는다. 포인트 색을 따로 쓰려면 프로젝트의 클래스에서 --graph-point · --graph-point-ink를 바꾼다 ── */
+.kit-graph { --graph-tile: 72; --graph-tile-big: 96; --graph-root: 112; --graph-step-x: 168; --graph-step-y: 160; --graph-glow: 1.6; --graph-point: var(--kit-accent); --graph-point-ink: var(--kit-accent-ink); --graph-line: var(--kit-control-hover); --graph-line-ready: var(--kit-ink-dim); }
+.kit-graph-content { position: absolute; left: 0; top: 0; width: 1px; height: 1px; }
+.kit-graph-content--glide { transition-property: translate; transition-duration: 0.2s; }
+.kit-graph-root { position: absolute; top: 0; border-width: 4px; border-color: var(--graph-point); border-radius: var(--kit-radius-large); background-color: var(--kit-frame); align-items: center; justify-content: center; }
+.kit-graph-root > .kit-icon-sample { width: 50%; height: 50%; color: var(--kit-frame-ink); }
+.kit-graph-tile { position: absolute; margin: 0; padding: 0; border-width: 4px; border-color: var(--graph-line); border-radius: var(--kit-radius-large); background-color: var(--kit-sunken); align-items: center; justify-content: center; transition-property: scale, background-color; transition-duration: 0.12s; }
+.kit-graph-tile:hover, .kit-graph-tile:hover:active, .kit-graph-tile:focus { background-color: var(--kit-control); scale: 1.06 1.06; }
+.kit-graph-tile:active { scale: 0.97 0.97; }
+.kit-graph-tile--open, .kit-graph-tile--open:hover, .kit-graph-tile--open:hover:active, .kit-graph-tile--open:focus { border-color: var(--graph-point); background-color: var(--graph-point); }
+.kit-graph-tile--ready { border-color: var(--graph-point); }
+.kit-graph-tile--waiting { border-color: var(--kit-ink-dim); }
+.kit-graph-art { width: 80%; height: 80%; align-items: center; justify-content: center; background-size: contain; background-position: center; background-repeat: no-repeat; }
+.kit-graph-art > .kit-icon-sample { width: 80%; height: 80%; color: var(--kit-ink); }
+.kit-graph-tile--open > .kit-graph-art > .kit-icon-sample { color: var(--graph-point-ink); }
+.kit-graph-tile--ready > .kit-graph-art > .kit-icon-sample { color: var(--graph-point); }
+.kit-graph-tile--waiting > .kit-graph-art { opacity: 0.7; }
+.kit-graph-tile--locked > .kit-graph-art { opacity: 0.35; }
+.kit-graph-lock { position: absolute; right: -8px; top: -8px; width: 20px; height: 20px; color: var(--kit-ink); }
+.kit-graph-ring { position: absolute; left: -10px; top: -10px; right: -10px; bottom: -10px; border-width: 3px; border-color: var(--kit-ink); border-radius: 16px; display: none; }
+.kit-graph-tile--on > .kit-graph-ring { display: flex; }
+.kit-graph-name { position: absolute; left: -60px; right: -60px; top: 100%; margin-top: 12px; align-items: center; display: none; }
+.kit-graph-name > Label { padding: 4px 12px; border-radius: 12px; background-color: var(--kit-frame); color: var(--kit-frame-ink); white-space: nowrap; }
+.kit-graph-tile:hover > .kit-graph-name, .kit-graph-tile:focus > .kit-graph-name, .kit-graph-tile--on > .kit-graph-name { display: flex; }
+/* 빛: 연 것은 세게, 지금 열 수 있는 것은 은은하게, 고른 칸의 고리는 글의 색으로 */
+.kit-graph-tile > KitGlow { --glow-strength: 0; }
+.kit-graph-root > KitGlow, .kit-graph-tile--open > KitGlow { --glow-color: var(--graph-point); --glow-strength: var(--graph-glow); --glow-width: 4; }
+.kit-graph-tile--ready > KitGlow { --glow-color: var(--graph-point); --glow-strength: 0.8; --glow-width: 4; }
+.kit-graph-ring > KitGlow { --glow-color: var(--kit-ink); --glow-strength: 0.8; --glow-width: 3; }
+
+/* ── 타일 지도(KitMap). 칸의 종류마다 --map-<종류> 색 하나. 종류의 이름은 프로젝트가 정하고 여기에 없는 것은 프로젝트의 클래스에 더한다 ── */
+.kit-map { --map-wall: var(--kit-frame-ink); --map-floor: var(--kit-scene); --map-water: var(--kit-info); --map-point: var(--kit-good); --map-tile: 14; --map-tile-min: 4; --map-tile-max: 40; --map-unseen: 0.72; --map-cover-low: var(--kit-inverse); --map-cover-high: var(--kit-frame); --map-cover-size: 60; }
+.kit-map-mark { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 6px; background-color: var(--kit-info); }
+.kit-map-mark--me { background-color: var(--kit-warn); }
+
+/* ── 툴팁(KitTip): 칸 · 글 위에 뜨므로 비치지 않는 면이고, 테마와 상관없이 늘 어둡다. 자리는 코드가 정한다 ── */
+.kit-tip { position: absolute; left: 0; top: 0; max-width: 320px; padding: 12px 16px; border-width: 1px; border-color: var(--kit-line); border-radius: var(--kit-radius); background-color: var(--kit-frame); }
+.kit-tip-text { margin-top: 4px; color: var(--kit-ink-dim); }
+.kit-tip-row { flex-direction: row; justify-content: space-between; margin-top: 4px; }
+.kit-tip-row > Label { margin: 0; }
+.kit-tip-row > .kit-dim { margin-right: 24px; }
+
 /* ── 나누는 선 · 그림 자리 · 아이콘 ── */
 .kit-divider { height: 1px; flex-shrink: 0; background-color: var(--kit-line); }
 .kit-divider--vertical { width: 1px; height: auto; align-self: stretch; }
 .kit-art { border-radius: var(--kit-radius); background-color: var(--kit-sunken); -unity-background-scale-mode: scale-and-crop; }
 .kit-icon { width: 24px; height: 24px; }
+.kit-icon--shadow { filter: drop-shadow(0px 2px 5px var(--kit-halo)); }   /* 판 없이 장면 · 일러 위에 놓이는 아이콘 */
 
 /* ── 슬라이더(KitGauge): 체력 · 마나 · 경험치 · 로딩 · 버프 지속은 모두 이 하나로. 굵기 = 기본 12 · --thin 6 · --thick 20, 원형 = 72 정사각 ── */
 .kit-gauge { height: 12px; min-width: 40px; --gauge-fill: var(--kit-gauge-fill); --gauge-track: var(--kit-gauge-track); --gauge-tick: var(--kit-gauge-tick); --gauge-preview: var(--kit-gauge-preview); }
@@ -242,7 +349,12 @@
 .kit-gauge--thick { height: 20px; }
 .kit-gauge--cells { height: 16px; }
 .kit-gauge--circle { width: 72px; height: 72px; min-width: 0; }
+/* 덮개: 다른 요소를 덮고 줄어든다(쿨타임) */
+.kit-gauge--cover { position: absolute; left: 0; top: 0; right: 0; bottom: 0; width: auto; height: auto; min-width: 0; margin: 0; --gauge-fill: var(--kit-cover); --gauge-track: rgba(0, 0, 0, 0); }
 .kit-gauge-text { position: absolute; left: 0; top: 0; right: 0; bottom: 0; margin: 0; padding: 0; -unity-text-align: middle-center; font-size: 12px; -unity-font-style: bold; color: var(--kit-number); }   /* 글은 KitHalo 얇은 것 */
+.kit-gauge--cover > .kit-gauge-text { font-size: 24px; }
+.kit-slot--small > .kit-gauge--cover > .kit-gauge-text { font-size: 20px; }
+.kit-slot--large > .kit-gauge--cover > .kit-gauge-text { font-size: 28px; }
 
 /* ── 패널 모양(KitPanel): 판 클래스를 그대로 붙인다 — 면은 코드가 그리므로 바탕색을 비운다 ── */
 KitPanel.kit-surface { background-color: rgba(0, 0, 0, 0); --panel-fill: var(--kit-surface); --panel-corner: 12; }
@@ -262,5 +374,19 @@ KitPanel.kit-surface--scene { --panel-fill: var(--kit-scene); }
 /* ── 블러(KitBlur): 상자 뒤에 보이는 것을 고르게(Soft) · 붓터치로(Brush) 흐린다. 어둡기 = background-color ── */
 .kit-blur { --blur-size: 10; background-color: var(--kit-veil); }
 
-/* ── 스크롤(KitScroll): 잘려 나가는 끝이 이 폭(px)만큼 투명해진다. 클래스는 요소가 스스로 붙인다 ── */
-.kit-scroll { --scroll-fade: 32; }
+/* ── 스크롤(KitScroll): 잘려 나가는 끝이 이 폭(px)만큼 투명해진다. 클래스는 요소가 스스로 붙인다.
+      막대는 켰을 때만(bar="true") — 단추 · 바탕 없이 손잡이만 ── */
+.kit-scroll { --scroll-fade: 32; --scroll-bar-size: 6px; --scroll-bar-radius: 3px; --scroll-bar-gap: 8px; --scroll-bar-color: var(--kit-control-hover); --scroll-bar-hover: var(--kit-ink-dim); }
+.kit-scroll--bar > .unity-scroller { min-width: 0; min-height: 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.kit-scroll--bar .unity-scroller--vertical { width: var(--scroll-bar-size); margin: 0 0 0 var(--scroll-bar-gap); }
+.kit-scroll--bar .unity-scroller--horizontal { height: var(--scroll-bar-size); margin: var(--scroll-bar-gap) 0 0 0; }
+.kit-scroll--bar .unity-scroller__low-button, .kit-scroll--bar .unity-scroller__high-button, .kit-scroll--bar .unity-scroller .unity-base-slider__dragger-border { display: none; }
+.kit-scroll--bar .unity-scroller__slider { min-width: 0; min-height: 0; margin: 0; padding: 0; }
+.kit-scroll--bar .unity-scroller--vertical .unity-scroller__slider { width: var(--scroll-bar-size); }
+.kit-scroll--bar .unity-scroller--horizontal .unity-scroller__slider { height: var(--scroll-bar-size); }
+.kit-scroll--bar .unity-scroller .unity-base-slider__input, .kit-scroll--bar .unity-scroller .unity-base-slider__drag-container { margin: 0; padding: 0; }
+.kit-scroll--bar .unity-scroller .unity-base-slider__tracker { left: 0; top: 0; right: 0; bottom: 0; width: auto; height: auto; margin: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.kit-scroll--bar .unity-scroller .unity-base-slider__dragger { margin: 0; border-width: 0; border-radius: var(--scroll-bar-radius); background-color: var(--scroll-bar-color); }
+.kit-scroll--bar .unity-scroller--vertical .unity-base-slider__dragger { left: 0; width: var(--scroll-bar-size); }
+.kit-scroll--bar .unity-scroller--horizontal .unity-base-slider__dragger { top: 0; height: var(--scroll-bar-size); }
+.kit-scroll--bar .unity-scroller:hover .unity-base-slider__dragger { background-color: var(--scroll-bar-hover); }

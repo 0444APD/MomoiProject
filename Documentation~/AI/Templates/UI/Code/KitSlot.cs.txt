@@ -1,0 +1,200 @@
+// GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitSlot.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitSlot도). KitRow.cs(KitParts) · KitGauge.cs · KitHalo.cs · KitIcon.cs와 함께 쓴다.
+// 자리 칸: 스킬 · 핫키 · 장비 · 인벤토리처럼 자리가 정해진 정사각형 칸이 모두 이 하나이고, 생김새의 차이는 속성의 차이다. 쓰지 않는 부분은 만들지도 않는다.
+//   그림   picture(없으면 key로 고른 샘플 아이콘) · full 칸을 꽉 채운다(기본은 둘레를 띄우고 전부 보인다)
+//   글     text 오른쪽 아래(수량 · 쌓인 횟수) · hotkey 왼쪽 위(단축키 이름)
+//   쿨타임 코드에서 매 프레임 Cool(남은 시간) — 덮개(KitGauge)가 줄고 남은 시간이 가운데에 뜬다. 끝나는 순간 반짝인다.
+//          cool-fill 걷히는 방향(Up 위에서 아래로 · CounterClockwise 시계 방향으로 …) · cool-edge 덮개 끝의 선 px(0 = 없음) · cool-text 남은 시간의 글(Auto 1초 밑은 소수 · Whole 정수 — 턴 · None) · ready-flash 반짝임
+//          UXML에서 모양만 볼 때는 cooldown="0.6"(남은 몫 0~1)
+//   남은 양 amount 0~1(내구도 · 탄약) — 아래의 얇은 게이지. 음수면 없음
+//   상태   button 누르는 칸 · on 고름 · empty 빈 칸 · poor 자원이 모자람(그림만 흐려지고 눌린다 — 까닭은 게임이 알린다) · off 잠김(칸째 흐려진다)
+//   크기   size Small · Normal · Large · round 둥근 칸. 그 밖은 USS의 width · height
+//   부분마다 클래스를 더한다: text-class · hotkey-class · cover-class · amount-class. USS에서 kit-slot-art · -hotkey · -count · -amount · -flash(덮개는 kit-gauge--cover). 안에 넣은 요소는 덮개 위에 놓인다.
+// UXML: <MomoiProject.KitSlot name="skill" key="slash" hotkey="Q" button="true" />
+// 코드: slot.picture = 그림; slot.hotkey = 키 이름; slot.poor = 마나가 모자람; · Tick에서 slot.Cool(남은 초); · 부분은 slot.Art · Count · Hotkey · Cover · Amount
+using System.Globalization;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace MomoiProject
+{
+    [UxmlElement]
+    public partial class KitSlot : Button
+    {
+        public enum Size { Normal, Small, Large }
+        public enum CoolText { Auto, Whole, None }
+
+        readonly VisualElement _content;
+        VisualElement _flash;
+        KitGauge _cover, _amountBar;
+        KitHalo _hotkey;
+        Sprite _picture;
+        string _key = "", _textClass = "", _hotkeyClass = "", _coverClass = "", _amountClass = "";
+        Size _size;
+        CoolText _coolText;
+        KitGauge.Fill _coolFill = KitGauge.Fill.Up;
+        bool _button, _on, _empty, _poor, _off, _round, _full;
+        float _amount = -1f, _left, _whole, _coolEdge = 2f;
+        int _shown = -1;   // 지금 적힌 남은 시간(정수면 ×10) — 같으면 글을 새로 만들지 않는다
+
+        public VisualElement Art { get; }
+        public KitHalo Count { get; }
+        public KitHalo Hotkey => _hotkey ??= Part(Mark("kit-slot-hotkey"));
+        public KitGauge Cover => _cover ??= MakeCover();
+        public KitGauge Amount => _amountBar ??= MakeAmount();
+
+        /// <summary>UXML에서 안에 넣은 요소는 덮개 위 · 글 아래에 놓인다.</summary>
+        public override VisualElement contentContainer => _content ?? this;
+
+        /// <summary>오른쪽 아래 글. Button의 글 대신 그 자리에 들어간다(binding-path도).</summary>
+        public override string text { get => Count?.text ?? ""; set { if (Count == null) return; Count.text = value ?? ""; KitParts.Show(Count, Count.text.Length > 0); } }
+
+        [UxmlAttribute] public Sprite picture { get => _picture; set { _picture = value; KitIcon.Fill(Art, _picture, _key); } }
+        [UxmlAttribute] public string key { get => _key; set { _key = value ?? ""; KitIcon.Fill(Art, _picture, _key); } }
+        [UxmlAttribute] public bool full { get => _full; set { _full = value; EnableInClassList("kit-slot--full", value); Count.shadow = Edge; if (_hotkey != null) _hotkey.shadow = Edge; Fit(); } }
+        [UxmlAttribute] public string textClass { get => _textClass; set => KitParts.Classes(Count, ref _textClass, value); }
+        [UxmlAttribute]
+        public string hotkey
+        {
+            get => _hotkey?.text ?? "";
+            set
+            {
+                if (_hotkey == null && string.IsNullOrEmpty(value)) return;
+                Hotkey.text = value ?? "";
+                KitParts.Show(_hotkey, _hotkey.text.Length > 0);
+            }
+        }
+        [UxmlAttribute] public string hotkeyClass { get => _hotkeyClass; set { if (_hotkeyClass != (value ?? "")) KitParts.Classes(Hotkey, ref _hotkeyClass, value); } }
+        [UxmlAttribute] public float cooldown { get => _cover?.value ?? 0f; set { if (_cover == null && value <= 0f) return; _left = -1f; Lay(value); } }
+        [UxmlAttribute] public KitGauge.Fill coolFill { get => _coolFill; set { _coolFill = value; if (_cover != null) _cover.fill = value; } }
+        [UxmlAttribute] public float coolEdge { get => _coolEdge; set { _coolEdge = value; if (_cover != null) _cover.edge = value; } }
+        [UxmlAttribute] public CoolText coolText { get => _coolText; set => _coolText = value; }
+        [UxmlAttribute] public bool readyFlash { get; set; } = true;
+        [UxmlAttribute] public string coverClass { get => _coverClass; set { if (_coverClass != (value ?? "")) KitParts.Classes(Cover, ref _coverClass, value); } }
+        [UxmlAttribute]
+        public float amount
+        {
+            get => _amount;
+            set
+            {
+                if (_amount == value) return;
+                _amount = value;
+                if (_amountBar == null && value < 0f) return;
+                KitParts.Show(Amount, value >= 0f);
+                EnableInClassList("kit-slot--amount", value >= 0f);
+                if (value >= 0f) _amountBar.value = value;
+            }
+        }
+        [UxmlAttribute] public string amountClass { get => _amountClass; set { if (_amountClass != (value ?? "")) KitParts.Classes(Amount, ref _amountClass, value); } }
+        [UxmlAttribute] public Size size { get => _size; set { _size = value; EnableInClassList("kit-slot--small", value == Size.Small); EnableInClassList("kit-slot--large", value == Size.Large); } }
+        [UxmlAttribute] public bool round { get => _round; set { _round = value; EnableInClassList("kit-slot--round", value); } }
+        [UxmlAttribute] public bool button { get => _button; set { _button = value; EnableInClassList("kit-slot--button", value); clickable = value ? clickable ?? new Clickable((System.Action)null) : null; } }
+        [UxmlAttribute] public bool on { get => _on; set { _on = value; EnableInClassList("kit-slot--on", value); } }
+        [UxmlAttribute] public bool empty { get => _empty; set { _empty = value; EnableInClassList("kit-slot--empty", value); } }
+        [UxmlAttribute] public bool poor { get => _poor; set { _poor = value; EnableInClassList("kit-slot--poor", value); } }
+        [UxmlAttribute] public bool off { get => _off; set { _off = value; EnableInClassList("kit-slot--off", value); } }
+
+        // 누르지 않는 칸은 키보드 · 패드가 건너뛴다.
+        public override bool canGrabFocus => _button && base.canGrabFocus;
+
+        public KitSlot()
+        {
+            RemoveFromClassList(ussClassName);   // Unity 버튼의 기본 모양을 받지 않는다
+            AddToClassList("kit-slot");
+            clickable = null;
+            Art = KitParts.Box("kit-slot-art");
+            Count = Mark("kit-slot-count");
+            KitParts.Show(Count, false);
+            var content = KitParts.Box("kit-fill");
+            hierarchy.Add(Art);
+            hierarchy.Add(content);
+            hierarchy.Add(Count);
+            _content = content;
+            RegisterCallback<GeometryChangedEvent>(_ => Fit());
+        }
+
+        /// <summary>남은 시간을 보인다(초 · 턴). 바뀔 때마다 부른다 — 초면 화면의 Tick에서. whole = 전체 시간(비우면 시작할 때 남은 값을 기억한다).</summary>
+        public void Cool(float left, float whole = 0f)
+        {
+            left = Mathf.Max(0f, left);
+            if (left == _left && (whole <= 0f || whole == _whole)) return;
+            var ended = left <= 0f && _left > 0f;
+            if (whole > 0f) _whole = whole;
+            else if (left > _left) _whole = left;   // 새로 돌기 시작했거나 늘어났다
+            _left = left;
+            Lay(_whole > 0f ? left / _whole : 0f);
+            var rounded = left >= 1f || _coolText == CoolText.Whole;
+            var shown = left <= 0f || _coolText == CoolText.None ? 0 : rounded ? Mathf.CeilToInt(left) * 10 : Mathf.CeilToInt(left * 10f);
+            if (shown != _shown)
+            {
+                _shown = shown;
+                _cover.text = shown == 0 ? "" : (shown / 10f).ToString(rounded ? "0" : "0.0", CultureInfo.InvariantCulture);
+            }
+            if (ended && readyFlash) Flash();
+        }
+
+        /// <summary>한 번 반짝인다(쿨타임이 끝나면 저절로). 세기 · 시간은 USS의 kit-slot-flash.</summary>
+        public void Flash()
+        {
+            if (_flash == null)
+            {
+                _flash = Part(KitParts.Box("kit-slot-flash"));
+                Fit();
+            }
+            _flash.AddToClassList("kit-slot-flash--on");
+            _flash.schedule.Execute(() => _flash.RemoveFromClassList("kit-slot-flash--on")).StartingIn(50);   // 켠 모습이 한 번 그려진 뒤 옅어진다
+        }
+
+        void Lay(float share)
+        {
+            KitParts.Show(Cover, share > 0f);
+            _cover.value = share;
+        }
+
+        // 구석 글: 그림이 꽉 찬 칸에서만 그림자를 두른다(바탕 위의 글에는 겹을 만들지 않는다).
+        KitHalo.Shadow Edge => _full ? KitHalo.Shadow.Thin : KitHalo.Shadow.None;
+
+        KitHalo Mark(string name)
+        {
+            var mark = new KitHalo { shadow = Edge };
+            mark.AddToClassList(name);
+            return mark;
+        }
+
+        T Part<T>(T part) where T : VisualElement
+        {
+            hierarchy.Add(part);
+            return part;
+        }
+
+        KitGauge MakeCover()
+        {
+            var cover = new KitGauge { value = 0f, fill = _coolFill, edge = _coolEdge, pickingMode = PickingMode.Ignore };
+            cover.AddToClassList("kit-gauge--cover");
+            hierarchy.Insert(1, cover);   // 그림 바로 위 — 넣은 요소와 글은 덮지 않는다
+            _cover = cover;
+            Fit();
+            return cover;
+        }
+
+        KitGauge MakeAmount()
+        {
+            var bar = new KitGauge { pickingMode = PickingMode.Ignore };
+            bar.AddToClassList("kit-gauge--thin");
+            bar.AddToClassList("kit-slot-amount");
+            hierarchy.Insert(hierarchy.IndexOf(Count), bar);
+            return bar;
+        }
+
+        // 꽉 채운 그림 · 덮개 · 반짝임의 모서리를 칸의 안쪽 모서리에 맞춘다(칸의 둥글기 · 테두리는 USS가 정한다).
+        void Fit()
+        {
+            var inner = Mathf.Max(0f, resolvedStyle.borderTopLeftRadius - resolvedStyle.borderTopWidth);
+            if (float.IsNaN(inner)) return;
+            if (_cover != null && _cover.radius != inner) _cover.radius = inner;
+            Round(Art, _full ? inner : 0f);
+            if (_flash != null) Round(_flash, inner);
+
+            static void Round(VisualElement part, float radius) => part.style.borderTopLeftRadius = part.style.borderTopRightRadius = part.style.borderBottomLeftRadius = part.style.borderBottomRightRadius = radius;
+        }
+    }
+}

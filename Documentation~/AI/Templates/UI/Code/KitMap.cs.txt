@@ -1,0 +1,393 @@
+// GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitMap.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitMap도).
+// 타일 지도의 미니맵: 칸 하나를 색 네모 하나로 그린다. 카메라로 찍지 않는다 — 맵 데이터만 있으면 되고, 칸의 색은 종류 이름마다 USS에 적는다.
+//   자리의 단위는 칸이다. 맵의 왼쪽 위가 (0, 0)이고 y는 아래로 커진다(칸의 가운데 = +0.5). 월드 자리를 이 자리로 바꾸는 것은 프로젝트가 한다.
+//   끌어서 옮기고 휠로 확대한다(가리키던 곳을 붙든 채). 확대는 닫았다 열어도 남는다(요소의 name마다). still = 손대지 못하고 Follow의 자리만 따른다(HUD 구석) · whole = 맵 전체가 늘 다 보인다.
+//   Cover(KitMapCover) = 가 보지 않은 곳을 텍스처로 덮고, 밝힌 둘레만 지운다(지워진 가장자리는 텍스처의 결을 따라 거칠다) · See = 지금 시야 밖의 칸을 무채색으로 어둡게.
+//   셰이더 UI/Kit/Resources/KitMap.shader를 함께 복사한다.
+//   USS: --map-<종류>(칸의 색 — --map-wall · --map-water …) · --map-tile · --map-tile-min · --map-tile-max(한 칸의 px: 처음 · 최소 · 최대) · --map-unseen(시야 밖의 밝기 배율)
+//        · --map-cover-low · --map-cover-high(덮개 텍스처의 어두운 곳 · 밝은 곳의 색) · --map-cover-size(텍스처 한 장이 덮는 칸 수) · --map-cover-texture(비면 붓 자국을 만들어 쓴다) · --map-cover-own: 1(두 색 대신 텍스처의 제 색)
+// UXML: <MomoiProject.KitMap name="map" class="kit-map kit-fill" />
+// 코드: map.Draw(가로, 세로, (x, y) => "wall") — 맵이 바뀔 때 한 번. 칸 하나만 바뀌면 map.Paint(x, y, "door"). 매 프레임(Tick) map.Follow(내 자리) · map.Mark("me", 내 자리, "kit-map-mark--me") · 자리로 돌아가기 map.Center()
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace MomoiProject
+{
+    [UxmlElement]
+    public partial class KitMap : VisualElement
+    {
+        static CustomStyleProperty<float> F(string name) => new CustomStyleProperty<float>(name);
+        static CustomStyleProperty<Color> C(string name) => new CustomStyleProperty<Color>(name);
+        static readonly CustomStyleProperty<float> TileProperty = F("--map-tile"), LeastProperty = F("--map-tile-min"), MostProperty = F("--map-tile-max"), UnseenProperty = F("--map-unseen"), CoverSizeProperty = F("--map-cover-size"), CoverOwnProperty = F("--map-cover-own");
+        static readonly CustomStyleProperty<Color> CoverLowProperty = C("--map-cover-low"), CoverHighProperty = C("--map-cover-high");
+        static readonly CustomStyleProperty<Texture2D> CoverTextureProperty = new CustomStyleProperty<Texture2D>("--map-cover-texture");
+        static readonly int MapId = Shader.PropertyToID("_Map"), SeenId = Shader.PropertyToID("_Seen"), ClearedId = Shader.PropertyToID("_Cleared"), CoverId = Shader.PropertyToID("_Cover"), SizeId = Shader.PropertyToID("_Size"),
+            ViewId = Shader.PropertyToID("_View"), LooksId = Shader.PropertyToID("_Looks"), LowId = Shader.PropertyToID("_CoverLow"), HighId = Shader.PropertyToID("_CoverHigh");
+
+        static readonly Dictionary<string, float> Zooms = new Dictionary<string, float>();   // 요소 이름 → 보던 확대
+        static RenderTexture _blank;   // 셰이더가 요소 안의 자리(0~1)를 얻으려고 거는 빈 그림
+        static Texture2D _strokes;     // 덮개 텍스처를 주지 않았을 때의 붓 자국
+        static bool _warned;
+
+        readonly VisualElement _face, _marks;
+        readonly List<string> _names = new List<string>();
+        readonly Dictionary<string, VisualElement> _known = new Dictionary<string, VisualElement>();
+        readonly Dictionary<string, Vector2> _places = new Dictionary<string, Vector2>();
+        int _width, _height;
+        byte[] _kinds;
+        Color32[] _pixels;
+        byte[] _sight;
+        Texture2D _tiles, _seen, _texture;
+        Material _material;
+        Color _low = new Color(0.12f, 0.12f, 0.14f), _high = new Color(0.17f, 0.17f, 0.2f);
+        float _least = 4f, _most = 40f, _first = 12f, _zoom, _want, _unseen = 0.7f, _coverSize = 60f, _own, _glide = 1f;
+        bool _stale, _sightStale, _dragging, _following = true, _still, _whole, _led;
+        Vector2 _center, _lead, _from, _grab, _grabbed, _pivot;
+
+        /// <summary>가 보지 않은 곳을 덮는 것. 비우면 맵이 처음부터 다 보인다. 여러 지도(HUD 구석 · 전체 지도)가 하나를 함께 써도 된다.</summary>
+        public KitMapCover Cover { get; set; }
+
+        [UxmlAttribute] public bool still { get => _still; set { _still = value; pickingMode = value || _whole ? PickingMode.Ignore : PickingMode.Position; } }
+        [UxmlAttribute] public bool whole { get => _whole; set { _whole = value; still = _still; } }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Restart() { Zooms.Clear(); _warned = false; }
+
+        public KitMap()
+        {
+            AddToClassList("kit-map");
+            style.overflow = Overflow.Hidden;
+            _face = new VisualElement { pickingMode = PickingMode.Ignore };
+            _marks = new VisualElement { pickingMode = PickingMode.Ignore };
+            foreach (var layer in new[] { _face, _marks })
+            {
+                layer.style.position = Position.Absolute;
+                layer.style.left = layer.style.top = layer.style.right = layer.style.bottom = 0;
+                Add(layer);
+            }
+            RegisterCallback<CustomStyleResolvedEvent>(e =>
+            {
+                var s = e.customStyle;
+                float Number(CustomStyleProperty<float> property, float now) => s.TryGetValue(property, out var value) ? value : now;
+                (_first, _least, _most, _unseen) = (Number(TileProperty, _first), Number(LeastProperty, _least), Number(MostProperty, _most), Number(UnseenProperty, _unseen));
+                (_coverSize, _own) = (Number(CoverSizeProperty, _coverSize), Number(CoverOwnProperty, 0f));
+                if (s.TryGetValue(CoverLowProperty, out var low)) _low = low;
+                if (s.TryGetValue(CoverHighProperty, out var high)) _high = high;
+                _texture = s.TryGetValue(CoverTextureProperty, out var texture) ? texture : null;
+                _stale = true;   // 칸의 색도 USS의 것이다
+            });
+            RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (e.button != 0 || _still || _whole) return;
+                (_dragging, _following, _glide, _grab, _grabbed) = (true, false, 1f, e.localPosition, _center);
+                this.CapturePointer(e.pointerId);
+            });
+            RegisterCallback<PointerMoveEvent>(e => { if (_dragging) _center = Within(_grabbed - ((Vector2)e.localPosition - _grab) / _zoom); });
+            RegisterCallback<PointerUpEvent>(e => { if (this.HasPointerCapture(e.pointerId)) this.ReleasePointer(e.pointerId); });
+            RegisterCallback<PointerCaptureOutEvent>(_ => _dragging = false);
+            RegisterCallback<WheelEvent>(e =>
+            {
+                if (_still || _whole) return;
+                _want = Mathf.Clamp((_want <= 0f ? _zoom : _want) * Mathf.Pow(1.25f, -Mathf.Sign(e.delta.y)), _least, _most);
+                _pivot = e.localMousePosition;
+                e.StopPropagation();
+            });
+            RegisterCallback<DetachFromPanelEvent>(_ => Release());
+            schedule.Execute(Step).Every(0);
+        }
+
+        // ── 맵 ──
+
+        /// <summary>맵 전체. tile(x, y) = 그 칸의 종류 이름(색 = USS의 --map-이름). 비면 아무것도 그리지 않는다(뒤가 비친다).</summary>
+        public void Draw(int width, int height, Func<int, int, string> tile)
+        {
+            if (_kinds == null || _width != width || _height != height)
+            {
+                (_width, _height) = (width, height);
+                _kinds = new byte[width * height];
+                if (!_led) _center = new Vector2(width, height) / 2f;
+                See(null);
+            }
+            for (var y = 0; y < height; y++)
+                for (var x = 0; x < width; x++) _kinds[y * width + x] = KindOf(tile(x, y));
+            _stale = true;
+        }
+
+        /// <summary>칸 하나만 바꾼다(문이 열림 · 상자를 찾음).</summary>
+        public void Paint(int x, int y, string kind)
+        {
+            if (_kinds == null || x < 0 || y < 0 || x >= _width || y >= _height) return;
+            _kinds[y * _width + x] = KindOf(kind);
+            _stale = true;
+        }
+
+        /// <summary>지금 보이는 칸(시야). 거짓인 칸은 무채색으로 어두워진다. 시야가 바뀔 때마다 부른다. null = 모두 보인다.</summary>
+        public void See(Func<int, int, bool> seen)
+        {
+            if (seen == null || _kinds == null) { _sight = null; return; }
+            if (_sight == null || _sight.Length != _kinds.Length) _sight = new byte[_kinds.Length];
+            for (var y = 0; y < _height; y++)
+                for (var x = 0; x < _width; x++) _sight[y * _width + x] = seen(x, y) ? (byte)255 : (byte)0;
+            _sightStale = true;
+        }
+
+        // 0 = 그리지 않음, 그다음은 이름의 차례.
+        byte KindOf(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return 0;
+            var at = _names.IndexOf(name);
+            if (at >= 0) return (byte)(at + 1);
+            _names.Add(name);
+            return (byte)_names.Count;
+        }
+
+        // ── 보는 자리 ──
+
+        /// <summary>따라갈 자리(칸 단위 — 보통 내 자리). 매 프레임 준다. 끌어 옮기면 따라가기를 멈추고, Center를 부르면 다시 따라간다.</summary>
+        public void Follow(Vector2 at) { _lead = at; _led = true; }
+
+        /// <summary>따라가던 자리로 돌아간다.</summary>
+        public void Center(bool glide = true) => (_following, _from, _glide) = (true, _center, glide ? 0f : 1f);
+
+        /// <summary>지도 위의 표시. 같은 id를 다시 부르면 옮긴다. 돌려받은 요소에 아이콘을 넣거나 돌린다(style.rotate). look = 표시의 클래스.</summary>
+        public VisualElement Mark(string id, Vector2 at, string look = null)
+        {
+            if (!_known.TryGetValue(id, out var mark))
+            {
+                mark = new VisualElement { name = id, pickingMode = PickingMode.Ignore };
+                mark.AddToClassList("kit-map-mark");
+                if (!string.IsNullOrEmpty(look)) mark.AddToClassList(look);
+                _known[id] = mark;
+                _marks.Add(mark);
+            }
+            _places[id] = at;
+            return mark;
+        }
+
+        public void Unmark(string id)
+        {
+            if (!_known.TryGetValue(id, out var mark)) return;
+            mark.RemoveFromHierarchy();
+            _known.Remove(id);
+            _places.Remove(id);
+        }
+
+        Vector2 Within(Vector2 at) => new Vector2(Mathf.Clamp(at.x, 0f, _width), Mathf.Clamp(at.y, 0f, _height));
+
+        // ── 프레임마다 ──
+
+        void Step()
+        {
+            var size = layout.size;
+            if (_kinds == null || float.IsNaN(size.x) || size.x < 1f || size.y < 1f || !Ready()) return;
+            if (_stale) Tiles();
+            if (_sight != null && (_sightStale || _seen == null))
+            {
+                _sightStale = false;
+                Upload(ref _seen, TextureFormat.R8, FilterMode.Bilinear);
+                _seen.SetPixelData(_sight, 0);
+                _seen.Apply(false, false);
+            }
+            if (_whole) (_zoom, _center) = (Mathf.Min(size.x / _width, size.y / _height), new Vector2(_width, _height) / 2f);
+            else Move(size, Time.unscaledDeltaTime);
+
+            var cover = Cover?.Picture();
+            _material.SetTexture(MapId, _tiles);
+            _material.SetTexture(SeenId, _sight != null ? _seen : Texture2D.whiteTexture);
+            _material.SetTexture(ClearedId, cover != null ? cover : Texture2D.whiteTexture);
+            _material.SetTexture(CoverId, _texture != null ? _texture : Strokes());
+            _material.SetVector(LowId, _low);   // 셰이더가 감마 값으로 섞는다
+            _material.SetVector(HighId, _high);
+            _material.SetVector(SizeId, new Vector4(_width, _height, size.x, size.y));
+            _material.SetVector(ViewId, new Vector4(_center.x, _center.y, _zoom, _coverSize));
+            _material.SetVector(LooksId, new Vector4(cover != null ? 1f : 0f, _own, _unseen, 0f));
+            foreach (var mark in _known)
+            {
+                var at = size / 2f + (_places[mark.Key] - _center) * _zoom;
+                mark.Value.style.translate = new Translate(at.x, at.y);
+            }
+        }
+
+        void Move(Vector2 size, float deltaTime)
+        {
+            if (_zoom <= 0f) _zoom = !string.IsNullOrEmpty(name) && Zooms.TryGetValue(name, out var kept) ? kept : _first;
+            if (_want > 0f && !Mathf.Approximately(_zoom, _want))
+            {
+                var held = _center + (_pivot - size / 2f) / _zoom;
+                _zoom = Mathf.Abs(_zoom - _want) < 0.02f ? _want : Mathf.Lerp(_zoom, _want, 1f - Mathf.Exp(-18f * deltaTime));
+                if (!_following) _center = Within(held - (_pivot - size / 2f) / _zoom);
+                if (!string.IsNullOrEmpty(name)) Zooms[name] = _zoom;
+            }
+            if (!_following || !_led) return;
+            _glide = Mathf.MoveTowards(_glide, 1f, deltaTime / 0.25f);
+            _center = Vector2.Lerp(_from, _lead, Mathf.SmoothStep(0f, 1f, _glide));
+        }
+
+        bool Ready()
+        {
+            if (_material != null) return true;
+            var shader = Resources.Load<Shader>("KitMap");
+            if (shader == null)
+            {
+                if (!_warned) Debug.LogWarning("[MomoiProject] KitMap: 지도 셰이더(UI/Kit/Resources/KitMap.shader)가 없어 지도가 그려지지 않습니다.");
+                _warned = true;
+                return false;
+            }
+            _material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            if (_blank == null) _blank = new RenderTexture(1, 1, 0) { name = "지도의 면", hideFlags = HideFlags.HideAndDontSave };
+            _face.style.unityMaterial = new StyleMaterialDefinition(_material);
+            _face.style.backgroundImage = Background.FromRenderTexture(_blank);
+            _stale = true;
+            return true;
+        }
+
+        void Tiles()
+        {
+            _stale = false;
+            var colors = new Color32[_names.Count + 1];
+            for (var i = 0; i < _names.Count; i++)
+            {
+                if (customStyle.TryGetValue(C("--map-" + _names[i]), out var color)) colors[i + 1] = color;
+                else Debug.LogWarning($"[MomoiProject] KitMap '{name}': USS에 --map-{_names[i]} 색이 없어 그 칸을 그리지 않습니다.");
+            }
+            if (_pixels == null || _pixels.Length != _kinds.Length) _pixels = new Color32[_kinds.Length];
+            for (var i = 0; i < _kinds.Length; i++) _pixels[i] = colors[_kinds[i]];
+            Upload(ref _tiles, TextureFormat.RGBA32, FilterMode.Point);
+            _tiles.SetPixels32(_pixels);
+            _tiles.Apply(false, false);
+        }
+
+        void Upload(ref Texture2D texture, TextureFormat format, FilterMode filter)
+        {
+            if (texture != null && texture.width == _width && texture.height == _height) return;
+            if (texture != null) UnityEngine.Object.Destroy(texture);
+            texture = new Texture2D(_width, _height, format, false, true) { name = "지도", filterMode = filter, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+        }
+
+        void Release()
+        {
+            foreach (var made in new UnityEngine.Object[] { _material, _tiles, _seen }) if (made != null) UnityEngine.Object.Destroy(made);
+            (_material, _tiles, _seen) = (null, null, null);
+        }
+
+        // 이어 붙는 붓 자국 한 장(명도만). 처음 쓸 때 한 번 만든다.
+        static Texture2D Strokes()
+        {
+            if (_strokes != null) return _strokes;
+            const int side = 256;
+            var tone = new float[side * side];
+            var random = new System.Random(7);
+            float Between(float a, float b) => a + (float)random.NextDouble() * (b - a);
+            for (var i = 0; i < tone.Length; i++) tone[i] = 0.5f;
+            for (var n = 0; n < 420; n++)
+            {
+                float x = Between(0f, side), y = Between(0f, side), turn = Between(-0.7f, 0.3f), length = Between(14f, 40f), thick = Between(3f, 8f), shade = Between(0f, 1f), cos = Mathf.Cos(turn), sin = Mathf.Sin(turn);
+                var reach = Mathf.CeilToInt(length + thick);
+                for (var dy = -reach; dy <= reach; dy++)
+                    for (var dx = -reach; dx <= reach; dx++)
+                    {
+                        float along = dx * cos + dy * sin, across = dy * cos - dx * sin, past = Mathf.Max(0f, Mathf.Abs(along) - length);
+                        var bristle = 0.75f + 0.25f * Mathf.Sin(across * 2.1f + n);   // 붓털의 결
+                        var amount = Mathf.Clamp01((thick - Mathf.Sqrt(past * past + across * across)) / 2f) * bristle;
+                        if (amount <= 0f) continue;
+                        var at = (((int)y + dy) % side + side) % side * side + (((int)x + dx) % side + side) % side;
+                        tone[at] = Mathf.Lerp(tone[at], shade, amount);
+                    }
+            }
+            _strokes = new Texture2D(side, side, TextureFormat.RGBA32, true, false) { name = "지도의 붓 자국", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+            _strokes.SetPixels32(Array.ConvertAll(tone, t => { var v = (byte)(t * 255f); return new Color32(v, v, v, 255); }));
+            _strokes.Apply(true, false);
+            return _strokes;
+        }
+    }
+
+    /// <summary>
+    /// 가 본 곳의 기억: 밟은 칸을 모아 그 둘레의 덮개를 지운다. 맵 하나에 하나 — 맵이 바뀌면 새로 만들고 앞의 것은 Dispose한다.
+    /// 매 프레임 Reveal(내 자리)을 불러도 된다(새 칸일 때만 일한다). Save의 글을 두었다가 만들 때 saved로 주면 이어진다.
+    /// </summary>
+    public sealed class KitMapCover : IDisposable
+    {
+        const int Fine = 4;         // 지우는 자리의 섬세함(한 칸을 몇으로 나누나)
+        const float Soft = 2f;      // 가장자리가 옅어지는 폭(칸)
+        readonly int _width, _height;
+        readonly float _radius;
+        readonly byte[] _walked, _cleared;
+        Texture2D _picture;
+        int _last = -1;
+        bool _stale = true;
+
+        /// <summary>radius = 밟은 칸에서 밝혀지는 거리(칸). saved = 앞서 Save가 준 글(맵의 크기가 다르면 버린다).</summary>
+        public KitMapCover(int width, int height, float radius, string saved = null)
+        {
+            (_width, _height, _radius) = (width, height, radius);
+            _walked = new byte[(width * height + 7) / 8];
+            _cleared = new byte[width * Fine * height * Fine];
+            if (string.IsNullOrEmpty(saved)) return;
+            byte[] bits;
+            try { bits = Convert.FromBase64String(saved); } catch (FormatException) { return; }
+            if (bits.Length != _walked.Length) return;
+            for (var tile = 0; tile < width * height; tile++) if ((bits[tile >> 3] & 1 << (tile & 7)) != 0) Walk(tile);
+        }
+
+        /// <summary>그 자리의 둘레를 밝힌다. 처음 밟은 칸이면 참.</summary>
+        public bool Reveal(Vector2 at)
+        {
+            int x = Mathf.FloorToInt(at.x), y = Mathf.FloorToInt(at.y), tile = y * _width + x;
+            if (x < 0 || y < 0 || x >= _width || y >= _height || tile == _last) return false;
+            _last = tile;
+            return Walk(tile);
+        }
+
+        /// <summary>덮개가 걷힌 자리인가(적 · 상자의 표시를 숨길 때).</summary>
+        public bool IsOpen(Vector2 at)
+        {
+            int x = Mathf.FloorToInt(at.x * Fine), y = Mathf.FloorToInt(at.y * Fine);
+            return x >= 0 && y >= 0 && x < _width * Fine && y < _height * Fine && _cleared[y * _width * Fine + x] > 127;
+        }
+
+        /// <summary>모두 걷는다(지도 아이템 · 시험). Save에는 남지 않는다.</summary>
+        public void Open()
+        {
+            for (var i = 0; i < _cleared.Length; i++) _cleared[i] = 255;
+            _stale = true;
+        }
+
+        public string Save() => Convert.ToBase64String(_walked);
+
+        public void Dispose()
+        {
+            if (_picture != null) UnityEngine.Object.Destroy(_picture);
+            _picture = null;
+            _stale = true;
+        }
+
+        bool Walk(int tile)
+        {
+            if ((_walked[tile >> 3] & 1 << (tile & 7)) != 0) return false;
+            _walked[tile >> 3] |= (byte)(1 << (tile & 7));
+            float cx = (tile % _width + 0.5f) * Fine, cy = (tile / _width + 0.5f) * Fine, reach = _radius * Fine;
+            int w = _width * Fine, h = _height * Fine;
+            for (var y = Mathf.Max(0, Mathf.FloorToInt(cy - reach)); y < Mathf.Min(h, Mathf.CeilToInt(cy + reach)); y++)
+                for (var x = Mathf.Max(0, Mathf.FloorToInt(cx - reach)); x < Mathf.Min(w, Mathf.CeilToInt(cx + reach)); x++)
+                {
+                    float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
+                    var clear = (byte)(255f * Mathf.Clamp01((reach - Mathf.Sqrt(dx * dx + dy * dy)) / (Soft * Fine)));
+                    if (clear > _cleared[y * w + x]) _cleared[y * w + x] = clear;
+                }
+            _stale = true;
+            return true;
+        }
+
+        internal Texture2D Picture()
+        {
+            if (_picture == null) _picture = new Texture2D(_width * Fine, _height * Fine, TextureFormat.R8, false, true) { name = "지도 — 밝혀진 곳", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            else if (!_stale) return _picture;
+            _stale = false;
+            _picture.SetPixelData(_cleared, 0);
+            _picture.Apply(false, false);
+            return _picture;
+        }
+    }
+}

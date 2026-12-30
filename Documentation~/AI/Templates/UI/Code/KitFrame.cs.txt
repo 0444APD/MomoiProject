@@ -1,0 +1,109 @@
+// GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitFrame.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitFrame도).
+// 목록 칸: 아이템 · 캐릭터 · 카드처럼 늘어서는 것. 위의 정사각형이 그림, 아래가 글이고 바탕은 테마와 상관없이 어둡다. 생김새의 차이는 속성의 차이다.
+//   그림   picture(없으면 key로 고른 샘플 아이콘) · pivot 그림을 피벗(얼굴)에 맞춤(KitPicture) · pivot-frame 그 프레임 이름
+//   글     text 아래 글 · text-end 오른쪽 맞춤(수량) · shade 글 뒤 그라데이션(Auto 그림이 있을 때만 · On · Off) · tag 위의 꼬리표
+//   상태   button 누르는 칸 · on 고름(고리) · empty 빈 칸 · off 고를 수 없음(그림만 흐려진다) · grade 등급 띠 1~5(아이템만, 0 = 없음)
+//   크기   small 한 화면에 20개가 넘을 때. 그 밖의 크기는 USS에서 kit-frame · kit-frame-art의 width · height.
+//   부분마다 클래스를 더한다: text-class · tag-class. USS에서 kit-frame-art · -foot · -shade · -tag · -ring. 안에 넣은 요소는 그림 위에 놓인다.
+// UXML: <MomoiProject.KitFrame name="item" button="true" />   코드: frame.picture = 그림; frame.key = id; frame.text = "12"; frame.clicked += …; · 부분은 frame.Art · Foot · Tag
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace MomoiProject
+{
+    [UxmlElement]
+    public partial class KitFrame : Button
+    {
+        public enum Shading { Auto, On, Off }
+
+        readonly VisualElement _content, _line;
+        readonly KitFade _fade;
+        KitPicture _face;
+        Sprite _picture;
+        string _key = "", _pivotFrame = "", _textClass = "", _tagClass = "";
+        Shading _shade;
+        bool _pivot, _textEnd, _button, _on, _empty, _off, _small;
+        int _grade;
+
+        public VisualElement Art { get; }
+        public Label Foot { get; }
+        public Label Tag { get; }
+
+        /// <summary>UXML에서 안에 넣은 요소는 그림 위 · 고름 고리 아래에 놓인다.</summary>
+        public override VisualElement contentContainer => _content ?? this;
+
+        /// <summary>아래 글. Button의 글 대신 아래 칸에 들어간다(binding-path도).</summary>
+        public override string text { get => Foot?.text ?? ""; set { if (Foot == null) return; Foot.text = value ?? ""; Draw(); } }
+
+        [UxmlAttribute] public Sprite picture { get => _picture; set { _picture = value; Draw(); } }
+        [UxmlAttribute] public string key { get => _key; set { _key = value ?? ""; Draw(); } }
+        [UxmlAttribute] public bool pivot { get => _pivot; set { _pivot = value; Draw(); } }
+        [UxmlAttribute] public string pivotFrame { get => _pivotFrame; set { _pivotFrame = value ?? ""; Draw(); } }
+        [UxmlAttribute] public bool textEnd { get => _textEnd; set { _textEnd = value; _line.EnableInClassList("kit-frame-foot--end", value); } }
+        [UxmlAttribute] public string textClass { get => _textClass; set => KitParts.Classes(Foot, ref _textClass, value); }
+        [UxmlAttribute] public Shading shade { get => _shade; set { _shade = value; Draw(); } }
+        [UxmlAttribute] public string tag { get => Tag.text; set { Tag.text = value ?? ""; KitParts.Show(Tag, Tag.text.Length > 0); } }
+        [UxmlAttribute] public string tagClass { get => _tagClass; set => KitParts.Classes(Tag, ref _tagClass, value); }
+        [UxmlAttribute] public int grade
+        {
+            get => _grade;
+            set
+            {
+                _grade = Mathf.Clamp(value, 0, 5);
+                for (var i = 1; i <= 5; i++) EnableInClassList("kit-grade-" + i, i == _grade);
+            }
+        }
+        [UxmlAttribute] public bool small { get => _small; set { _small = value; EnableInClassList("kit-frame--small", value); } }
+        [UxmlAttribute] public bool button { get => _button; set { _button = value; EnableInClassList("kit-frame--button", value); clickable = value ? clickable ?? new Clickable((System.Action)null) : null; } }
+        [UxmlAttribute] public bool on { get => _on; set { _on = value; EnableInClassList("kit-frame--on", value); } }
+        [UxmlAttribute] public bool empty { get => _empty; set { _empty = value; EnableInClassList("kit-frame--empty", value); } }
+        [UxmlAttribute] public bool off { get => _off; set { _off = value; Art.EnableInClassList("kit-frame--off", value); } }
+
+        // 누르지 않는 칸은 키보드 · 패드가 건너뛴다.
+        public override bool canGrabFocus => _button && base.canGrabFocus;
+
+        public KitFrame()
+        {
+            RemoveFromClassList(ussClassName);   // Unity 버튼의 기본 모양을 받지 않는다
+            AddToClassList("kit-frame");
+            clickable = null;
+            Art = KitParts.Box("kit-frame-art");
+            _fade = new KitFade { fade = "up", pickingMode = PickingMode.Ignore };
+            _fade.AddToClassList("kit-frame-shade");
+            _line = KitParts.Box("kit-frame-foot");
+            Foot = KitParts.Text("kit-t-small");
+            Tag = KitParts.Text("kit-tag", "kit-frame-tag");
+            _line.Add(Foot);
+            var content = KitParts.Box("kit-fill");
+            hierarchy.Add(Art);
+            hierarchy.Add(_fade);
+            hierarchy.Add(_line);
+            hierarchy.Add(content);
+            hierarchy.Add(Tag);
+            hierarchy.Add(KitParts.Box("kit-frame-ring"));
+            KitParts.Show(Tag, false);
+            _content = content;
+            Draw();
+        }
+
+        void Draw()
+        {
+            var faced = _pivot && _picture != null;
+            if (faced && _face == null)
+            {
+                _face = new KitPicture();
+                _face.AddToClassList("kit-fill");
+                Art.Insert(0, _face);
+            }
+            if (_face != null)
+            {
+                _face.frame = _pivotFrame;
+                _face.sprite = faced ? _picture : null;
+            }
+            KitIcon.Fill(Art, faced ? null : _picture, faced ? "" : _key);
+            var written = Foot.text.Length > 0;
+            KitParts.Show(_line, written);
+            KitParts.Show(_fade, written && (_shade == Shading.On || (_shade == Shading.Auto && _picture != null)));
+        }
+    }
+}

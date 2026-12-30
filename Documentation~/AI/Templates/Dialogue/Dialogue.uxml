@@ -2,7 +2,7 @@
     <!-- 대화 화면 틀(GBible 다이얼로그 — Modules/Dialogue.md 2절). 화면 전체 누름 자리 · 글 띠(화자 · 대사) · 오른쪽 위 버튼 줄(자동 · 건너뛰기 · 메뉴) · 그 아래 대화 기록 · 선택지 층.
          이름(name)은 DialogueScreen.cs가 찾는다. 모양은 Dialogue.uss(예시 값). 복사할 곳: Assets/MomoiProject/UI/Screens/Dialogue.uxml -->
     <ui:VisualElement name="advance" class="dlg-full" />
-    <MomoiProject.KitFade name="box" fade="up" class="dlg-box" picking-mode="Ignore">
+    <MomoiProject.KitFade name="box" fade="up" class="kit-dark dlg-box" picking-mode="Ignore">
         <ui:Label name="speaker" class="dlg-speaker" picking-mode="Ignore" />
         <ui:Label name="text" class="dlg-text" picking-mode="Ignore" />
     </MomoiProject.KitFade>

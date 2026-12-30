@@ -1,0 +1,121 @@
+// GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitRow.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitRow도).
+// 줄: 이름은 왼쪽, 값은 오른쪽. 목록 · 설정 · 스탯 · 저장 칸이 모두 이 하나이고, 생김새의 차이는 속성의 차이다. 비운 부분은 자리도 차지하지 않는다.
+//   왼쪽   그림 picture(없으면 key로 고른 샘플 아이콘) → 이름 text + 꼬리표 tag → 그 아래 작은 글 note
+//   오른쪽 안에 넣은 요소(슬라이더 · 고르기 · 버튼) → 값 side + 그 아래 작은 글 side-note
+//   상태   line 아래 선 · button 누르는 줄(올림 면 · 키보드로 고름) · on 고름 · 끔은 SetEnabled(false)
+//   부분마다 클래스를 더한다: main-class · tag-class · note-class · side-class · side-note-class(글 단계 · 색). 크기 · 여백은 USS에서 kit-row-art · -main · -tag · -note · -side · -side-note.
+// UXML: <MomoiProject.KitRow text="…" side="…" line="true" /> · 텍스트 키는 binding-path="@키"(이름에 들어간다) · 안에 넣은 요소는 오른쪽에 놓인다
+// 코드: row.text = 이름; row.side = 값; row.clicked += …; · 부분은 row.Main · Tag · Note · Side · SideNote · Art
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace MomoiProject
+{
+    [UxmlElement]
+    public partial class KitRow : Button
+    {
+        readonly VisualElement _content;
+        Sprite _picture;
+        string _key = "";
+        bool _button, _line, _on;
+        string _mainClass = "", _tagClass = "", _noteClass = "", _sideClass = "", _sideNoteClass = "";
+
+        public VisualElement Art { get; }
+        public Label Main { get; }
+        public Label Tag { get; }
+        public Label Note { get; }
+        public Label Side { get; }
+        public Label SideNote { get; }
+
+        /// <summary>UXML에서 안에 넣은 요소는 오른쪽 자리로 간다.</summary>
+        public override VisualElement contentContainer => _content ?? this;
+
+        /// <summary>이름. Button의 글 대신 왼쪽 칸에 들어간다(binding-path도).</summary>
+        public override string text { get => Main?.text ?? ""; set => Put(Main, value); }
+
+        [UxmlAttribute] public string tag { get => Tag.text; set => Put(Tag, value); }
+        [UxmlAttribute] public string note { get => Note.text; set => Put(Note, value); }
+        [UxmlAttribute] public string side { get => Side.text; set { Put(Side, value); End(); } }
+        [UxmlAttribute] public string sideNote { get => SideNote.text; set { Put(SideNote, value); End(); } }
+        [UxmlAttribute] public Sprite picture { get => _picture; set { _picture = value; Draw(); } }
+        [UxmlAttribute] public string key { get => _key; set { _key = value ?? ""; Draw(); } }
+        [UxmlAttribute] public bool line { get => _line; set { _line = value; EnableInClassList("kit-row--line", value); } }
+        [UxmlAttribute] public bool button { get => _button; set { _button = value; EnableInClassList("kit-row--button", value); clickable = value ? clickable ?? new Clickable((System.Action)null) : null; } }
+        [UxmlAttribute] public bool on { get => _on; set { _on = value; EnableInClassList("kit-row--on", value); } }
+        [UxmlAttribute] public string mainClass { get => _mainClass; set => KitParts.Classes(Main, ref _mainClass, value); }
+        [UxmlAttribute] public string tagClass { get => _tagClass; set => KitParts.Classes(Tag, ref _tagClass, value); }
+        [UxmlAttribute] public string noteClass { get => _noteClass; set => KitParts.Classes(Note, ref _noteClass, value); }
+        [UxmlAttribute] public string sideClass { get => _sideClass; set => KitParts.Classes(Side, ref _sideClass, value); }
+        [UxmlAttribute] public string sideNoteClass { get => _sideNoteClass; set => KitParts.Classes(SideNote, ref _sideNoteClass, value); }
+
+        // 누르지 않는 줄은 키보드 · 패드가 건너뛴다(안에 넣은 슬라이더 · 버튼은 그대로 골라진다).
+        public override bool canGrabFocus => _button && base.canGrabFocus;
+
+        public KitRow()
+        {
+            RemoveFromClassList(ussClassName);   // Unity 버튼의 기본 모양(올림 면 · 테두리)을 받지 않는다
+            AddToClassList("kit-row");
+            clickable = null;
+            Art = KitParts.Box("kit-row-art");
+            var body = KitParts.Box("kit-row-body");
+            var head = KitParts.Box("kit-row-head");
+            Main = KitParts.Text("kit-row-main");
+            Tag = KitParts.Text("kit-tag", "kit-row-tag");
+            Note = KitParts.Text("kit-row-note");
+            Side = KitParts.Text("kit-row-side");
+            SideNote = KitParts.Text("kit-row-side-note");
+            var end = KitParts.Box("kit-row-end");
+            var content = KitParts.Box("kit-row-content");
+            head.Add(Main);
+            head.Add(Tag);
+            body.Add(head);
+            body.Add(Note);
+            end.Add(Side);
+            end.Add(SideNote);
+            hierarchy.Add(Art);
+            hierarchy.Add(body);
+            hierarchy.Add(content);
+            hierarchy.Add(end);
+            foreach (var part in new VisualElement[] { Art, Tag, Note, Side, SideNote, end }) KitParts.Show(part, false);
+            _content = content;
+        }
+
+        static void Put(Label part, string value)
+        {
+            if (part == null) return;
+            part.text = value ?? "";
+            KitParts.Show(part, part.text.Length > 0);
+        }
+
+        void End() => KitParts.Show(Side.parent, Side.text.Length > 0 || SideNote.text.Length > 0);
+
+        void Draw()
+        {
+            KitIcon.Fill(Art, _picture, _key);
+            KitParts.Show(Art, _picture != null || _key.Length > 0);
+        }
+    }
+
+    // 키트 요소가 함께 쓰는 조각.
+    static class KitParts
+    {
+        public static VisualElement Box(params string[] classes) => Named(new VisualElement(), classes);
+        public static Label Text(params string[] classes) => Named(new Label(), classes);
+        public static void Show(VisualElement part, bool on) => part.style.display = on ? StyleKeyword.Null : DisplayStyle.None;
+
+        static T Named<T>(T part, string[] classes) where T : VisualElement
+        {
+            part.pickingMode = PickingMode.Ignore;
+            foreach (var c in classes) part.AddToClassList(c);
+            return part;
+        }
+
+        // 부분에 더한 클래스(빈칸으로 여럿)를 바꾼다.
+        public static void Classes(VisualElement part, ref string now, string next)
+        {
+            foreach (var c in now.Split(' ', System.StringSplitOptions.RemoveEmptyEntries)) part.RemoveFromClassList(c);
+            now = next ?? "";
+            foreach (var c in now.Split(' ', System.StringSplitOptions.RemoveEmptyEntries)) part.AddToClassList(c);
+        }
+    }
+}

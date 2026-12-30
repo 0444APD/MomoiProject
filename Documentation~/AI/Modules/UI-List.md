@@ -4,18 +4,25 @@
 
 ## 1. 목록 요소
 
-아이템 · 캐릭터 · 카드처럼 늘어서는 것은 `kit-frame`. 안에 차례로: 그림 자리 `kit-frame-art` → 아래 영역 → 고름 고리 `kit-frame-ring`. 바탕은 테마와 상관없이 어둡다. 격자 사이는 8px 이상(고리가 4px 바깥으로 나온다).
+`<MomoiProject.KitFrame name="item" button="true" />`. 아이템 · 캐릭터 · 카드처럼 늘어서는 것 전부. 바탕은 테마와 상관없이 어둡다. 격자 사이는 8px 이상(고리가 4px 바깥으로 나온다).
 
 | 속성 | 선택지 | 쓰는 것 |
 |---|---|---|
-| 크기 | 한 화면에 20개 내외 **112 × 132** · 그보다 많으면 69 × 80 | (없음) · `--small` |
-| 아래 영역 | **없음** · 글 · 그라데이션 위의 글 | `kit-frame-foot`(오른쪽 맞춤 `--end`) · 그 앞에 `<MomoiProject.KitFade fade="up" class="kit-frame-shade" />` |
-| 등급 띠(아이템만) | **없음** · 등급 색 | `kit-grade-1`~`5` |
-| 상태 | 누름 · 고름 · 빈 칸 · 잠김 | `--button` · `--on` · `--empty` · `--off` |
+| 그림 | 그림 · 없으면 ID로 고른 샘플 아이콘 · 얼굴에 맞춤(4절) | `picture` · `key` · `pivot`(`pivot-frame`) |
+| 크기 | 한 화면에 20개 내외 **112 × 132** · 그보다 많으면 69 × 80 · 그 밖은 USS | (없음) · `small` · `kit-frame`과 `kit-frame-art`의 크기 |
+| 아래 글 | **없음** · 가운데 · 오른쪽(수량) · 글 단계 | `text`(`binding-path`) · `text-end` · `text-class` |
+| 글 뒤 그라데이션 | **그림이 있을 때만** · 늘 · 없음 | `shade="Auto · On · Off"` |
+| 꼬리표 | **없음** · 왼쪽 위의 글 · 색 | `tag` · `tag-class="kit-tag--warn"` |
+| 등급 띠(아이템만) | **없음** · 등급 색 1~5 | `grade` |
+| 상태 | 누름 · 고름 · 빈 칸 · 고를 수 없음(그림만 흐려진다) | `button` · `on` · `empty` · `off` |
+| 그 밖의 요소 | 그림 위에 놓인다 | 안에 넣는다 |
+
+부분의 클래스는 `kit-frame-art` · `-foot` · `-shade` · `-tag` · `-ring`, 코드에서는 `frame.Art` · `Foot` · `Tag`.
 
 ## 2. 목록 코드
 
 - `List<T>(컨테이너, Item("칸"), () => 항목들, (칸, 항목) => …)`, 클릭은 `OnCreate`에서 한 번 잇는다. 칸 번호가 필요하면 그릴 때 `element.userData`에.
+- 칸의 모양은 `UI/Items/<칸>.uxml`에 두고 코드는 속성만 넣는다: `var frame = element.Q<KitFrame>("item"); frame.picture = 그림; frame.key = id; frame.text = 수량; frame.on = 고른 것;`
 - 목록 칸의 뿌리는 **TemplateContainer**다 — 절대 위치로 놓을 칸은 그 뿌리의 `position` · `left` · `top` · `width`를 정하고, 안쪽 요소는 `flex-grow: 1`로 채운다.
 
 ## 3. 그림 자리
@@ -54,10 +61,16 @@ UI 안의 스탠딩 일러와 거기서 나오는 아이콘(정사각형 · 가�
 [필수] 스크롤은 모두 `KitScroll`로 만든다. 끝이 사라지는 그라데이션 마스크가 저절로 함께 온다. `ui:ScrollView`를 바로 쓰면 'UI 점검'이 "끝이 뚝 잘리는 스크롤"로 알린다.
 
 ```xml
-<MomoiProject.KitScroll name="rows" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" class="…" />
+<MomoiProject.KitScroll name="rows" class="…" />
 ```
 
-- 속성과 코드는 `ScrollView`와 같다(`Q<ScrollView>("rows")` · `new KitScroll(ScrollViewMode.Vertical)`). 마스크의 폭은 USS `--scroll-fade` **32**(칸이 작은 목록은 16~24) — 기본값은 스스로 붙는 클래스 `kit-scroll`이 주고, 화면의 클래스에서 바꾼다.
+| 속성 | 선택지 | 쓰는 것 |
+|---|---|---|
+| 끝 그라데이션 | 폭 px(**32** — 칸이 작은 목록은 16~24) | `--scroll-fade` |
+| 막대 | **숨김** · 얇은 막대(넘칠 때만) | (없음) · `bar="true"` |
+| 막대의 생김새 | 굵기 · 둥글기 · 내용과의 사이 · 색 · 올렸을 때 색 | `--scroll-bar-size` · `-radius` · `-gap` · `-color` · `-hover` |
+
+- 속성과 코드는 `ScrollView`와 같다(`Q<ScrollView>("rows")` · `new KitScroll(ScrollViewMode.Vertical)`). USS 변수의 기본값은 스스로 붙는 클래스 `kit-scroll`이 주고, 화면의 클래스에서 바꾼다. 막대를 켜면 `kit-scroll--bar`가 붙는다.
 - 잘려 나가는 변만 옅어진다. 맨 위에서는 위가, 맨 아래에서는 아래가 또렷하다. 색을 덮는 것이 아니라 투명해지는 것이라 뒤가 그림이든 블러든 그대로 쓴다. 그 위에 `KitFade`를 덧대지 않는다.
 - 고름 고리처럼 칸 밖으로 나오는 것이 잘리지 않게 스크롤의 안쪽 여백을 4 이상 둔다.
-- 끌어서 옮기는 넓은 판(그래프 · 지도)은 `KitScroll`이 아니다. 옮길 때마다 변마다 가려진 길이를 재어 `KitMask.Apply`를 부른다.
+- 끌어서 옮기는 넓은 판은 `KitScroll`이 아니다. 트리 그래프와 타일 지도는 `Modules/UI-Kit-Board.md`, 그 밖의 것은 옮길 때마다 변마다 가려진 길이를 재어 `KitMask.Apply`를 부른다.

@@ -18,6 +18,43 @@ GBible을 쓰는 모든 프로젝트의 AI가 **세션을 시작할 때** 읽는
 
 ---
 
+## 0.14.0 — 2026-12-30
+
+**바뀐 것** — 다른 게임의 화면을 메뉴얼만으로 다시 만들 수 있는지 견줘, 개발자가 승인한 공백을 메웠다.
+- **조절 슬라이더 `kit-slider`**(`Modules/UI-Kit-Gauge.md` 4절). Unity의 `Slider`에 붙인다. `KitGauge`는 보이기만 하는 것이다.
+- **툴팁 `KitTip`**(`Modules/UI-Kit-Basics.md` 6절). 하나를 돌려쓰고, 요소 곁에 뜨거나 마우스를 따라간다.
+- **버튼의 면 · 내용 · 올렸을 때를 속성으로 나눴다**(`Modules/UI-Kit-Basics.md`의 버튼 표). 면 없음 · 줄 · 카드, 옆으로 · 위로 · 돌기 · 커지기 · 펼침을 섞어 쓴다. 아이콘 버튼 · 글 버튼 · 카드 버튼을 따로 만들지 않는다.
+- **트리 그래프 `KitGraph`**(`Modules/UI-Kit-Board.md` 1절). 스킬트리 · 해금.
+- **타일 지도의 미니맵 `KitMap`과 안개 덮개 `KitMapCover`**(`Modules/UI-Kit-Board.md` 2절). 맵이 타일맵일 때 칸의 종류로 그리고, 시야와 전장의 안개가 있으면 지나간 곳을 지워 나가는 덮개를 얹는다.
+- **스프라이트 시트 캐릭터**(`Modules/View-Scenes.md` 7-7). 시트를 칸으로 나눠 행동마다 넘긴다.
+- **인벤토리의 기본 조작**(`Modules/Inventory.md` 5절). 옮기는 법을 묻지 않고 이 절로 만든다. '주의할 점'은 6절로 옮겼다.
+- **문서 · 틀을 실제 구현에 맞췄다**: 발광 속성의 이름은 `glow`다(`glow-strength`는 없다). 빠져 있던 게이지 · 그림자 · 사선 · 선의 속성을 적었다. `UI-Design.md` 0절에서 설정 · 선택지 · 인벤토리 화면으로 간다. 대화 화면 틀은 역할 변수와 글 · 간격 단계를 쓴다.
+- **UI 점검이 UXML 맨 위 주석의 다섯 가지**(주제 · 주인공 · 흐름 · 툴팁 · 영역)를 모두 보고, 빠진 것의 이름을 알린다.
+- **화면 전환의 기본을 층 쌓기 · 층 바꾸기로 정했다**([필수] — `Modules/UI-Design.md` 1-2 · `Modules/UI-Screens.md` 3-1절). 배경과 뒤 화면은 살아 있고 맨 위의 층만 바뀐다. 그동안 뒤 화면을 숨기고 되살리는 일을 프로젝트마다 화면 코드에 따로 짰고, 빠뜨리면 글이 겹쳤다. 이제 라이브러리가 한다.
+  - `GameScreens.Swap(화면)`: 그 층의 맨 위만 닫고 바꿔 연다.
+  - DB › 화면에 칸 셋: **아래 화면**(가려질 때 저절로 · 그대로 둠 · 창만 숨김 · 모두 숨김), **함께 깔 배경**(여러 화면이 한 배경 화면을 나눠 쓴다 — 바꿔 열어도 다시 만들지 않는다), **가려지면 치운다**(무거운 화면을 가려진 동안 없애고, 위가 닫히면 같은 값으로 다시 연다).
+  - 뒷배경(블러 · 어둡게)은 겹쳐도 한 장만 그린다. 가려진 화면은 다시 그리지 않고, 드러날 때 밀린 것을 한 번 그린다. 고르던 요소도 돌아온다.
+  - 화면 코드에서 `IsCovered` · `OnCover(bool)`. 플레이 요청의 `screens`는 가려진 화면에 "(가려짐)"을 붙이고, 가려진 화면은 `click`하지 않는다.
+- **스크롤 막대는 옵션이다**(`Modules/UI-List.md` 5절). `KitScroll`은 끝이 사라지는 그라데이션만 보이고, `bar="true"`를 적은 스크롤에만 막대가 나온다.
+- **키트 요소를 새로 만들 때의 원칙 — 확장성이 먼저**(`Modules/UI-Kit.md` 5절). 성능 문제가 없으면 부분마다 속성을 열어 둔다. 이 원칙으로 셋을 더했다: 줄 `KitRow`(`Modules/UI-Kit-Basics.md` 7절) · 하나 고르기 `KitTabs`(같은 문서 3절) · 아이템 칸 `KitFrame`(`Modules/UI-List.md` 1 · 2절).
+- **스킬 칸의 쿨타임은 게이지로 보인다**(개발자 결정 — `Modules/UI-Kit-Basics.md` 8절). 자리 칸을 `KitSlot` 하나로 모았다: 단축키 · 수량 · 쿨타임(`Cool(남은 시간)`) · 끝났을 때 반짝임 · 자원 모자람 · 남은 양이 모두 속성이다. 덮개는 `KitGauge`이고, 게이지에 시계 반대 방향 채우기(`CounterClockwise`) · 끝 선(`edge`) · 덮개 클래스(`kit-gauge--cover`)를 더했다(`Modules/UI-Kit-Gauge.md` 1절).
+- **조절 슬라이더의 빈 쪽 선이 또렷하다**(`--kit-slider-track`). 장면 위에 놓으면 빈 쪽이 보이지 않아 어디까지가 끝인지 알 수 없었다.
+- **목록의 줄 · 칸은 코드로 조립하지 않고 UXML 항목으로 만든다**(`Modules/UI-Code.md` 4절). `GameScreen.List`가 화면의 `WaitForPresentation`을 따른다 — 꺼 둔 화면의 목록은 연출을 기다리지 않고 바로 바뀐다.
+- **데이터가 아닌 값이 바뀌면 화면 코드가 `Draw()`를 부른다**고 적었다(`Modules/UI-Code.md` 4절).
+
+**알아 둘 것**: 화면을 만들거나 전환을 짜기 전에 `Modules/UI-Screens.md` 3-1절을 읽는다. 키트 요소를 만들기 전에 `Modules/UI-Kit.md` 5절을 읽는다. 화면을 만들기 전에 `Modules/UI-Design.md` 0절의 표를 다시 본다. 툴팁이 없는 화면도 주석에 '툴팁: 없음'이라고 적는다. 아이템을 옮기는 화면이 있으면 `Modules/Inventory.md` 5절을 읽는다.
+
+**프로젝트에서 할 일**(키트를 들인 프로젝트만)
+1. `Templates/UI/Code/KitTip.cs.txt` · `KitGraph.cs.txt` · `KitMap.cs.txt`와 `Resources/KitMap.shader`를 프로젝트의 키트 폴더로 옮기고(`Modules/UI-Kit.md` 2절), `KitIcon`(글리프 `Lock`)을 갈고, `Kit.uss`에서 새로 생긴 클래스를 옮긴다. 프로젝트가 바꾼 색 변수는 그대로 둔다. 쓰지 않을 `KitGraph` · `KitMap`은 옮기지 않아도 된다.
+2. 직접 칠한 슬라이더 · 직접 만든 툴팁이 있으면 `kit-slider` · `KitTip`으로 바꾼다.
+3. 플레이로 화면을 찍어 'UI 점검'의 "맨 위 주석에 빠진 것"을 채운다.
+4. 이미 만든 인벤토리의 조작이 `Modules/Inventory.md` 5절과 다르면 바꾸지 말고, 다른 점을 알려 개발자에게 묻는다.
+5. `Templates/UI/Code/KitRow.cs.txt` · `KitTabs.cs.txt` · `KitFrame.cs.txt` · `KitSlot.cs.txt`를 키트 폴더로 옮기고 `KitScroll` · `KitGauge`를 갈고, `Kit.uss`에서 `kit-scroll` · `kit-row` · `kit-tab` · `kit-frame` · `kit-slot` · `kit-gauge` · `kit-slider` 줄과 새 색 변수 `--kit-cover` · `--kit-slider-track`을 옮긴다. 직접 만든 스킬 칸 · 쿨타임 덮개는 `KitSlot`으로 바꾼다. 막대가 보여야 하는 스크롤에만 `bar="true"`를 적는다.
+6. 뒤 화면을 직접 숨기고 되살리는 코드(맨 위가 아닌 화면에 클래스를 붙이는 것 · 창을 열 때 아래를 끄는 것)를 지운다. 여러 화면이 같은 배경을 저마다 깔고 있으면 배경만 담은 화면 하나를 만들어 DB › 화면의 '함께 깔 배경'에 적는다.
+7. 화면을 오가며 찍어, 배경이 그대로이고 닫으면 뒤 화면이 있던 그대로 돌아오는지 본다.
+
+---
+
 ## 0.13.0 — 2026-12-28
 
 **바뀐 것**

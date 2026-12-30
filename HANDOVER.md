@@ -26,10 +26,10 @@ GBible을 이어서 개발하는 사람(또는 AI 협업자)이 처음 여는 �
 
 ## 3. 지금 상태
 
-- **버전 0.13.0**(2026-12-28). 원격 `https://github.com/0444APD/MomoiProject`, 작업 브랜치 `rebuild`, 배포 브랜치 `master`(브랜치 · 푸시 규칙은 `LibraryDev.md` 2절).
+- **버전 0.14.0**(2026-12-30). 원격 `https://github.com/0444APD/MomoiProject`, 작업 브랜치 `rebuild`, 배포 브랜치 `master`(브랜치 · 푸시 규칙은 `LibraryDev.md` 2절).
 - **갖춘 것(요약)**: 엔진 독립 코어(행동 처리기 · 플레이어 데이터 저장소 · Undo · 판 저장 · 시드 난수 · 게임 시계 · Journal) · DB(원형 정의, 항목당 에셋, AI의 DB 반영 스크립트 `[DbSeed]`, 저절로 도는 검증) · 조건 · 결과 Block과 패시브 효과 · 상태 효과 · 보정 · 가중치 표 · 밸런싱 값 · 다국어(ICU 문장 틀 · 조사) · 화면(`GameView` 연출 대기열 · `GameScreens` · 데이터 연결) · 씬 흐름 · 세이브 슬롯 · 설정 · 오디오 · 테스트 씬과 테스트 상황 · 통합 모니터 · AI 요청 파일(`RunTests.request` · `Play.request`) · 멀티(매칭큐 · 사설 호스트 · 시험 모드, 가짜 구현까지) · 선택 모듈(다이얼로그 · 인벤토리 · 입력 · Steam) · UI 키트(`Documentation~/AI/Templates/UI/`) · 기본 글꼴 Pretendard. 각각의 규칙은 `AI/Modules/`.
 - **AI 문서 구조**(2026-12 리뉴얼): `Documentation~/AI/` 아래 `Index.md`(상시) · `Start/`(세션마다 읽는 공통 규칙 `Common.md` · 단계 지도 · 흡수 · 시스템 · 화면 · 명세서 칸) · `Work/`(말로 시키는 일의 지침 한 장 · 밸런싱) · `Maintain/`(요청 · 변경 · GBible 업데이트 · 라이브러리 개발) · `Modules/`(기능별) · `Templates/`(CLAUDE 칸 · 결정 기록 · 명세서 · 요소 · UI). 늘 읽는 것은 `Index.md`와 `Start/Common.md` 둘이고, 코드를 만들면 `Modules/Core.md`, 화면을 만들면 `Modules/UI-Design.md`를 더 읽는다. 나머지는 하는 일의 문서와 절만 읽게 나눠 두었다(나누는 규칙은 `Maintain/GBibleUpdate.md` 6-2). 사람이 읽는 안내서 · 스킬 · README는 없다.
-- **마지막 검증 기록**: 0.13.0을 게임 프로젝트(macOS, Unity 6000.7.0f1)에서 확인했다 — 컴파일 검사와 `GBible.Tests.Editor` · 그 게임의 규칙 테스트 통과(2026-12-28, 요청 파일 `RunTests.request`). 다이얼로그 · 인벤토리 테스트는 0.11.0 앞(2026-12-13, 아스트라에)이 마지막이다. 윈도우 · 서버 조건 컴파일 · 플레이어 조건 컴파일은 0.12.0부터 확인하지 않았다. 절차는 `LibraryDev.md` 4절.
+- **마지막 검증 기록**: 0.14.0을 게임 프로젝트(macOS, Unity 6000.7.0f1)에서 확인했다 — 컴파일 검사와 `GBible.Tests.Editor` · `GBible.Tests.PlayMode` · `GBible.Dialogue.Tests` · 그 게임의 규칙 테스트 통과(2026-12-30). 인벤토리 테스트는 0.11.0 앞(2026-12-13, 아스트라에)이 마지막이다. 윈도우 · 서버 조건 컴파일 · 플레이어 조건 컴파일은 0.12.0부터 확인하지 않았다. 절차는 `LibraryDev.md` 4절.
 - **실험실** `D:\Unity\Projects\UITemplateLab`: 이 저장소의 git 클론을 Packages에 둔 Unity 프로젝트(원격 = GitHub, 다이얼로그 기능 켜 둠). 고치면 이 저장소에 커밋하고 실험실에서 받는다. 실험실 전용 코드(`Lab/FontForge.cs` · `KitGlyph` · `Client/Lab/SlotProfileCheck` · 시드 `LabSlotShareSeeds` — 지금은 끔)는 GBible에 옮기지 않았다.
 
 ## 4. 앞으로의 안건

@@ -11,6 +11,7 @@ namespace GBible
     // 화면(UI Toolkit) 관리. 화면 하나 = DB › 화면 항목(UXML·층·뒤로 닫기 …) + [BindTo]로 이은 GameScreen 코드(없어도 된다).
     //   GameScreens.Open(GameIds.Screen.Shop);             // 열기(이미 열려 있으면 그대로)
     //   GameScreens.Close(GameIds.Screen.Shop);
+    //   GameScreens.Swap(GameIds.Screen.Shop);             // 층 바꾸기: 맨 위의 것만 치우고 연다(뒤의 층과 배경은 그대로 — GameScreens.Layers.cs)
     //   GameScreens.Back();                                // 맨 위의 닫을 수 있는 화면 닫기(Esc가 부른다)
     //   GameScreens.Toast("save.done");                    // 알림(텍스트 키 또는 글) — 그리는 것은 프로젝트(GameScreens.Notice)
     //   GameScreens.Do(() => new EndTurn());               // 화면 입력 → 행동(연출·선택 대기 중이면 무시, 플레이어용 실패는 알림)
@@ -21,7 +22,7 @@ namespace GBible
 #if UNITY_6000_7_OR_NEWER
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 #endif
-    public static class GameScreens
+    public static partial class GameScreens
     {
         public static event Action<GameScreen> Opened;
         public static event Action<GameScreen> Closed;
@@ -39,6 +40,16 @@ namespace GBible
             public IDisposable Watch;
             // 같은 화면이 닫히는 중(OnClose)에 다시 열렸다: 열림 알림(Opened)을 닫힘 알림(Closed) 뒤로 미뤄 둔다.
             public bool OpenedLater;
+            // 층(GameScreens.Layers.cs)
+            public int Turn;                        // 연 차례(치웠다 다시 연 것은 처음 차례 그대로)
+            public ScreenBackdrop Kind;
+            public VisualElement Backdrop;          // 뒷배경 요소(없으면 null)
+            public Entry SharedFrom;                // 뒷배경을 함께 쓰는 아래 화면(제 것은 비워 둔다)
+            public bool IsBackground;               // '함께 깔 배경'으로 저절로 연 것 — 쓰는 화면이 없으면 닫는다
+            public bool Dirty;                      // 가려진 동안 값이 바뀌었다
+            public Focusable Focused;               // 가려지기 전에 고르고 있던 것
+            public readonly List<VisualElement> Hidden = new List<VisualElement>();
+            public readonly List<Suspended> Resume = new List<Suspended>();   // 이 화면에 가려져 치워 둔 화면
             public readonly List<(VisualElement element, ScreenBinding binding, string template)> Bindings = new List<(VisualElement, ScreenBinding, string)>();
         }
 
@@ -69,6 +80,9 @@ namespace GBible
             _layers = null;
             _initialized = false;
             _backFrame = -1;
+            _spare = null;
+            _spareFrame = -1;
+            _hold = 0;
             _backHolds = 0;
             _backReleased = -1;
             _language = null;
@@ -102,6 +116,7 @@ namespace GBible
             if (!Data.TryGetValue(id, out var data)) throw new InvalidOperationException($"[MomoiProject] 없는 화면 '{id}'입니다(DB › 화면).");
             if (!Controllers.TryGetValue(id, out var screen) || screen == null) Controllers[id] = screen = MakeController(id);
             if (!EnsureRoot()) return null;
+            OpenBackground(data);
 
             var tree = data.layout != null ? (VisualElement)data.layout.Instantiate() : new VisualElement();
             tree.AddToClassList("momoi-screen");
@@ -111,23 +126,27 @@ namespace GBible
                 if (sheet != null) tree.styleSheets.Add(sheet);
 
             var layer = data.layer;
+            var asBackground = _openingBackground == id;
+            if (asBackground) layer = ScreenLayer.Base;
             var block = layer == ScreenLayer.Popup || (layer == ScreenLayer.Window && data.blockInput);
             var host = new VisualElement { name = id, pickingMode = PickingMode.Ignore };
             host.AddToClassList("momoi-screen-host");
             Fill(host);
             var backdropKind = data.backdrop;
+            VisualElement backdrop = null;
             if (block || backdropKind != ScreenBackdrop.Plain)
             {
                 // 뒷배경(UI-Code 6절): 일반 = 투명(장면이 그대로) · 블러 = 흐림 + 어둡게 · UI 배경 = 화면 전체 단색. 입력을 막는 화면이면 아래를 누르지 못하게 덮는다.
-                var backdrop = new VisualElement();
+                backdrop = TakeSpare(backdropKind) ?? new VisualElement();
                 backdrop.AddToClassList("momoi-backdrop");
                 backdrop.AddToClassList(backdropKind == ScreenBackdrop.Blur ? "momoi-backdrop--blur" : backdropKind == ScreenBackdrop.Ui ? "momoi-backdrop--ui" : "momoi-backdrop--plain");
-                if (!block) backdrop.pickingMode = PickingMode.Ignore;
+                backdrop.pickingMode = block ? PickingMode.Position : PickingMode.Ignore;
                 Fill(backdrop);
                 host.Add(backdrop);
             }
             host.Add(tree);
-            _layers[(int)layer].Add(host);
+            if (asBackground) _layers[(int)layer].Insert(OpenEntries.Count(e => e.IsBackground), host);   // 바탕 층의 맨 아래(먼저 깐 배경 위)
+            else _layers[(int)layer].Add(host);
             ScreenMotion.Enter(host);   // 짧게 나타나기(UI-Code 7절)
 
             var entry = new Entry
@@ -135,12 +154,14 @@ namespace GBible
                 Screen = screen, Layer = layer, Host = host,
                 CloseOnBack = data.closeOnBack,
                 PauseTime = data.pauseTime,
+                Kind = backdropKind, Backdrop = backdrop, IsBackground = asBackground, Turn = ++_turn,
             };
             screen.Id = id;
             screen.Root = tree;
             screen.Argument = argument;
             screen.Data = data;
             screen.IsOpen = true;
+            screen.IsCovered = false;
             OpenEntries.Add(entry);
             CollectBindings(entry, tree);
             if (entry.PauseTime) GameTime.Pause("화면 " + id);
@@ -156,13 +177,14 @@ namespace GBible
             // 같은 화면의 OnClose 안에서 다시 연 것이면 닫힘을 먼저 알린 뒤에 알린다(CloseEntry).
             if (Closing.Contains(screen)) entry.OpenedLater = true;
             else Opened?.Invoke(screen);
+            Arrange();
             return screen;
         }
 
         public static bool Close(string id)
         {
             var entry = EntryOf(id);
-            if (entry == null) return false;
+            if (entry == null) return Forget(id);
             CloseEntry(entry);
             return true;
         }
@@ -175,6 +197,7 @@ namespace GBible
         // 그 층(비우면 모든 층)의 화면을 나중에 연 것부터 닫는다.
         public static void CloseAll(ScreenLayer? layer = null)
         {
+            foreach (var entry in OpenEntries) entry.Resume.RemoveAll(s => layer == null || Data.TryGetValue(s.Id, out var data) && data.layer == layer);
             foreach (var entry in OpenEntries.Where(e => layer == null || e.Layer == layer).Reverse().ToList()) CloseEntry(entry);
         }
 
@@ -298,6 +321,7 @@ namespace GBible
                 if (changed)
                     foreach (var entry in OpenEntries.ToList()) DrawEntry(entry);
             }
+            CloseUnusedBackgrounds();
             if (OpenEntries.Count > 0)
             {
                 var dt = Time.unscaledDeltaTime;
@@ -380,12 +404,14 @@ namespace GBible
                 catch (Exception e) { Debug.LogException(e); }
             }
             foreach (var (button, handler) in clicks) button.clicked -= handler;
+            HandOver(entry);                  // 뒷배경을 함께 쓰던 위 화면이나 이 프레임에 이어 열 화면에 물려준다
             ScreenMotion.Leave(entry.Host);   // 짧게 사라진 뒤 떼어 낸다(UI-Code 7절)
             // 다시 열렸으면 열림 표시·시간 멈춤은 새 열림의 것이다(같은 이유 글자로 멈췄으니 여기서 풀면 새 화면이 열린 채 시간이 흐른다).
             if (!reopened)
             {
                 if (entry.PauseTime) GameTime.Resume("화면 " + screen.Id);
                 screen.IsOpen = false;
+                screen.IsCovered = false;
                 screen.Root = null;
                 screen.Argument = null;
                 screen.Data = null;
@@ -397,6 +423,8 @@ namespace GBible
                 later.OpenedLater = false;
                 Opened?.Invoke(screen);
             }
+            Bring(entry);
+            Arrange();
         }
 
         static string _language;
@@ -405,6 +433,13 @@ namespace GBible
         {
             // 화면 코드 인스턴스는 열 때마다 다시 쓰므로 IsOpen만으로는 닫힌 열림(entry)을 가리지 못한다.
             if (!entry.Screen.IsOpen || !OpenEntries.Contains(entry)) return;
+            // 가려진 동안에는 그리지 않고, 드러날 때 한 번 그린다.
+            if (entry.Screen.IsCovered)
+            {
+                entry.Dirty = true;
+                return;
+            }
+            entry.Dirty = false;
             var session = GBibleRuntime.Session;
             foreach (var (element, binding, template) in entry.Bindings)
             {

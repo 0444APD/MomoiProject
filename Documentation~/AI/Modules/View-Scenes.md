@@ -178,7 +178,7 @@ void OnDestroy() => _enemies?.Dispose();
 
 ## 5. 씬 흐름 — `GameScenes`
 
-판 데이터의 씬 필드를 화면이 따라 연다.
+판 데이터의 씬 필드를 화면이 따라 연다. 씬을 바꾸는 것은 장면이 통째로 바뀔 때(타이틀 → 전투)뿐이다. 같은 장면 위의 메뉴 · 창은 씬이 아니라 화면의 층으로 바꾼다(`Modules/UI-Screens.md` 3-1).
 
 켜기: Bootstrap 칸의 **씬 흐름**(`Modules/Setup.md` 5절). 칸은 `플레이어 데이터`(씬 이름이 든 키 — `(쓰지 않음)`이면 끔) · `필드(씬 이름이 든 글자)`(`scene` · `map.scene`, 비우면 값 전체) · `빈 값일 때 씬`(새 판 · 판 끝으로 비었을 때 열 씬, 보통 타이틀, 비우면 열지 않음). AI가 반영 스크립트의 `EditorSetSceneFlow(키, 필드, 빈 값일 때 씬)`로 넣는다. 코드로는 `GameScenes.Follow(GameIds.PlayerData.Run.Id, "scene", emptyScene: "Title")`. Bootstrap에 정해 두면 런타임이 `Started` 직전에 `Follow`를 부른다.
 
@@ -488,6 +488,74 @@ public class LoadLevel : GameAction
 
 - 자리는 판 데이터가 된 뒤 규칙의 것이다. 적이 움직이는 실시간 게임이면 처음 자리만 넘기고 그 뒤 위치는 화면 쪽이다.
 - 상자 내용(어느 가중치 표에서 뽑나) · 사건 칸도 같은 행동의 필드로 함께 보낸다. 열림 여부만이면 월드 상태로 충분하다.
+
+### 7-7. 스프라이트 시트 캐릭터
+
+걷고 때리는 2D 캐릭터는 시트 한 장을 칸으로 나누고, 행동마다 이어진 칸 몇 개를 차례로 보인다. Animator는 쓰지 않는다 — 행동이 몇 개뿐이면 상태를 규칙이 이미 알고 있다. 시트는 자르지 않고 그대로 들여(`Modules/Testing-Assets.md` 7-1) 칸 크기와 자리를 DB에 적는다.
+
+```csharp
+[Serializable] public class SpriteSheetSpec            // 캐릭터 · 몬스터 DB의 칸 하나
+{
+    public Texture2D sheet;
+    public int cellWidth = 64, cellHeight = 64;
+    [Tooltip("칸의 아래 끝에서 발바닥까지(px)")] public int foot;
+    public float pixelsPerUnit = 64f;
+    public List<SpriteAction> actions = new List<SpriteAction>();   // 첫 줄 = 가만히
+}
+[Serializable] public class SpriteAction
+{
+    [Tooltip("idle · walk · attack · hit · dead …")] public string name = "idle";
+    [Tooltip("시트의 몇째 줄(위가 0) · 몇째 칸부터 · 몇 칸")] public int row, start, count = 1;
+    public float fps = 8f;
+    [Tooltip("되풀이한다. 끄면 한 번 보이고 가만히 · 걷기로 돌아간다")] public bool loop = true;
+    [Tooltip("한 번 보인 뒤 마지막 칸에 머문다(쓰러짐)")] public bool stay;
+}
+
+public class SpriteFigure : MonoBehaviour              // 캐릭터 프리팹의 SpriteRenderer 곁
+{
+    readonly Dictionary<string, Sprite[]> _frames = new Dictionary<string, Sprite[]>();
+    SpriteSheetSpec _spec;
+    SpriteRenderer _renderer;
+    SpriteAction _now;
+    float _turns;
+    Vector3 _last;
+
+    public void Set(SpriteSheetSpec spec)
+    {
+        (_spec, _renderer, _last) = (spec, GetComponent<SpriteRenderer>(), transform.position);
+        _frames.Clear();
+        foreach (var a in spec.actions)
+            _frames[a.name] = Enumerable.Range(a.start, a.count).Select(i => Sprite.Create(spec.sheet, new Rect(i * spec.cellWidth, spec.sheet.height - (a.row + 1) * spec.cellHeight, spec.cellWidth, spec.cellHeight),
+                new Vector2(0.5f, (float)spec.foot / spec.cellHeight), spec.pixelsPerUnit, 0, SpriteMeshType.FullRect)).ToArray();
+        Play(spec.actions[0].name);
+    }
+
+    public void Play(string action)                    // 규칙의 이벤트에서: 때림 → "attack", 맞음 → "hit", 쓰러짐 → "dead"
+    {
+        var next = _spec.actions.Find(a => a.name == action);
+        if (next == null || next == _now && next.loop) return;   // 같은 행동을 다시 불러도 처음 칸으로 돌아가지 않는다
+        (_now, _turns) = (next, 0f);
+    }
+
+    void LateUpdate()
+    {
+        if (_now == null || Time.deltaTime <= 0f) return;
+        var step = transform.position - _last;
+        _last = transform.position;
+        float speed = step.magnitude / Time.deltaTime, across = Vector3.Dot(step, Camera.main.transform.right);
+        if (_now.loop || !_now.stay && _turns >= _now.count) Play(speed > 0.05f && _frames.ContainsKey("walk") ? "walk" : _spec.actions[0].name);
+        if (Mathf.Abs(across) > 1e-4f) _renderer.flipX = across < 0f;       // 오른쪽을 본 그림 하나로. 위아래로만 갈 때는 보던 쪽 그대로
+        _turns += _now.fps * (_now.name == "walk" ? Mathf.Pow(speed / 3f, 0.35f) : 1f) * Time.deltaTime;   // 3 = 그 fps로 걷는 기준 속도
+        _renderer.sprite = _frames[_now.name][_now.loop ? (int)_turns % _now.count : Mathf.Min((int)_turns, _now.count - 1)];
+    }
+}
+```
+
+- 만들기: `ViewList`의 `OnCreate`에서 `Set(원본의 시트)`. 멈춤 · 배속은 게임 시간을 따른다.
+- 때리는 순간처럼 한 칸에 맞춰야 하는 것은 화면이 정하지 않는다. 판정은 규칙의 시간이고, 그림의 fps를 그 시간에 맞춘다.
+- 걷기의 빠르기는 이동 속도에 정비례시키지 않는다(빠를수록 발이 정신없이 구른다 — `Modules/Field-3D.md` 3절).
+- 3D 필드 위에 세우면(`PixelSprite.shader`) 고르는 것은 같고 넣는 곳만 다르다: `MaterialPropertyBlock`의 `_Frame`(그 칸의 UV — 시작 xy · 크기 zw)과 `_Flip`.
+- 화면 UI(초상 · 편성)에서 움직이게 하려면 같은 칸을 `style.backgroundImage = new StyleBackground(칸)`으로 바꾼다. 도트 그림은 정수 배율로만 키운다.
 
 ## 8. 주의할 점
 

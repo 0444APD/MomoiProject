@@ -1,0 +1,247 @@
+// GBible UI 키트(AI/Templates/UI/Code) — 프로젝트의 Assets/MomoiProject/Code/Client/Kit/KitGraph.cs로 복사한다(네임스페이스는 프로젝트 것 — 바꾸면 UXML의 MomoiProject.KitGraph도).
+// 트리 그래프(스킬트리 · 해금 · 연구): 칸이 위에서 아래로 뻗는 선으로 이어진다. 세로 자리 = row, 가로 자리 = column(0.5처럼 사이에 두어도 된다). 가운데는 스스로 맞춘다.
+//   상태 넷: Open 열었음(포인트 색으로 채움) · Ready 지금 열 수 있음(포인트 색 테두리) · Waiting 조건은 찼지만 지금은 못 엶(값이 모자람) · Locked 앞 칸을 먼저 열어야 함(자물쇠). 상태는 부르는 화면이 정한다.
+//   이름은 마우스를 올렸거나 고른 칸 아래에만 뜬다. 빈 곳을 끌면 움직이고 휠은 위아래로 민다. 고른 칸이 가려져 있으면 보이는 자리로 옮긴다. 잘려 나가는 변은 옅어진다(KitMask).
+//   칸은 버튼이라 키보드 · 패드로도 고른다(이름 = 그 칸의 ID). 자리와 넓이는 이 요소에 준다 — 트리가 더 커도 된다.
+//   USS: --graph-tile · --graph-tile-big(뜻이 큰 칸) · --graph-root(맨 위 그림) · --graph-step-x · --graph-step-y(칸 사이) — px. --graph-point · --graph-point-ink(포인트 색 · 그 위의 색) · --graph-line · --graph-line-ready · --graph-glow(빛의 세기, 0 = 없음).
+// UXML: <MomoiProject.KitGraph name="tree" class="kit-graph" rooted="true" />   rooted = 맨 위에 그림(이 트리의 주인 — root)을 둔다
+// 코드: tree.Picked += id => …; tree.Show(칸 목록, 고른 ID) — 값이 바뀔 때마다 부른다(있던 칸은 그대로 두고 상태만 바꾼다)
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace MomoiProject
+{
+    public sealed class KitGraphNode
+    {
+        public string id = "", name = "";
+        public float column;
+        public int row;
+        public bool big;
+        public Sprite icon;
+        public KitGraph.State state;
+        public List<string> after = new List<string>();   // 먼저 열어야 하는 칸. 비면 맨 위 그림에서 뻗는다
+    }
+
+    [UxmlElement]
+    public partial class KitGraph : VisualElement
+    {
+        public enum State { Locked, Waiting, Ready, Open }
+
+        const float Margin = 40f, Slack = 160f, Wheel = 96f;   // 처음에 비우는 위아래 · 끝을 지나 더 끌리는 폭 · 휠 한 번
+        static CustomStyleProperty<float> F(string name) => new CustomStyleProperty<float>(name);
+        static CustomStyleProperty<Color> C(string name) => new CustomStyleProperty<Color>(name);
+        static readonly CustomStyleProperty<float> TileProperty = F("--graph-tile"), BigProperty = F("--graph-tile-big"), RootProperty = F("--graph-root"), StepXProperty = F("--graph-step-x"), StepYProperty = F("--graph-step-y"), GlowProperty = F("--graph-glow");
+        static readonly CustomStyleProperty<Color> LineProperty = C("--graph-line"), ReadyProperty = C("--graph-line-ready"), PointProperty = C("--graph-point");
+
+        sealed class Tile { public Button Button; public VisualElement Art, Lock; public Label Name; }
+
+        readonly VisualElement _content, _lines, _tiles, _root;
+        readonly KitPicture _face;
+        readonly Dictionary<string, Tile> _known = new Dictionary<string, Tile>();
+        readonly Dictionary<string, Vector2> _at = new Dictionary<string, Vector2>();
+        readonly List<(Vector2[] path, State state)> _links = new List<(Vector2[], State)>();
+        IReadOnlyList<KitGraphNode> _nodes = Array.Empty<KitGraphNode>();
+        float _tile = 72f, _big = 96f, _rootSize = 112f, _stepX = 168f, _stepY = 160f, _glow = 1.6f, _height;
+        Color _line = Color.gray, _ready = Color.gray, _point = Color.white;
+        string _picked, _shown;
+        Sprite _picture;
+        bool _rooted, _dragging;
+        Vector2 _pan, _grab, _from;
+        Vector4 _faded;
+
+        public event Action<string> Picked;
+
+        [UxmlAttribute] public bool rooted { get => _rooted; set { _rooted = value; Arrange(); } }
+        [UxmlAttribute] public Sprite root { get => _picture; set { _picture = value; _face.sprite = value; KitIcon.Fill(_root, null, value == null ? "root" : null); } }
+
+        public KitGraph()
+        {
+            AddToClassList("kit-graph");
+            style.overflow = Overflow.Hidden;
+            _content = Layer("kit-graph-content");
+            _lines = Layer("kit-graph-content");
+            _tiles = Layer("kit-graph-content");
+            _root = new VisualElement { name = "root", pickingMode = PickingMode.Ignore };
+            _root.AddToClassList("kit-graph-root");
+            _face = new KitPicture();
+            _face.AddToClassList("kit-fill");
+            _root.Add(_face);
+            _root.Add(new KitGlow());
+            KitIcon.Fill(_root, null, "root");
+            _tiles.Add(_root);
+            _content.Add(_lines);
+            _content.Add(_tiles);
+            Add(_content);
+            _lines.generateVisualContent += DrawLines;
+
+            RegisterCallback<CustomStyleResolvedEvent>(e =>
+            {
+                var s = e.customStyle;
+                float Px(CustomStyleProperty<float> property, float now) => s.TryGetValue(property, out var value) ? value : now;
+                Color Tone(CustomStyleProperty<Color> property, Color now) => s.TryGetValue(property, out var value) ? value : now;
+                (_tile, _big, _rootSize, _stepX, _stepY, _glow) = (Px(TileProperty, _tile), Px(BigProperty, _big), Px(RootProperty, _rootSize), Px(StepXProperty, _stepX), Px(StepYProperty, _stepY), Px(GlowProperty, _glow));
+                (_line, _ready, _point) = (Tone(LineProperty, _line), Tone(ReadyProperty, _ready), Tone(PointProperty, _point));
+                Arrange();
+            });
+            RegisterCallback<GeometryChangedEvent>(_ => { Pan(_pan); Reveal(_picked); });
+            RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (e.button != 0) return;
+                (_dragging, _grab, _from) = (true, e.position, _pan);
+                _content.RemoveFromClassList("kit-graph-content--glide");   // 끄는 동안은 손을 그대로 따른다
+                this.CapturePointer(e.pointerId);
+            });
+            RegisterCallback<PointerMoveEvent>(e => { if (_dragging) Pan(_from + (Vector2)e.position - _grab); });
+            RegisterCallback<PointerUpEvent>(e => { if (this.HasPointerCapture(e.pointerId)) this.ReleasePointer(e.pointerId); });
+            RegisterCallback<PointerCaptureOutEvent>(_ => _dragging = false);
+            RegisterCallback<WheelEvent>(e => { Glide(_pan - new Vector2(0f, Mathf.Sign(e.delta.y) * Wheel)); e.StopPropagation(); });
+        }
+
+        static VisualElement Layer(string name)
+        {
+            var layer = new VisualElement { pickingMode = PickingMode.Ignore };
+            layer.AddToClassList(name);
+            return layer;
+        }
+
+        /// <summary>칸을 그린다. picked = 고른 칸(고리가 둘린다). 앞서 보이던 칸이 하나도 없으면(다른 트리) 처음 자리로 돌아간다.</summary>
+        public void Show(IReadOnlyList<KitGraphNode> nodes, string picked = null)
+        {
+            var other = !nodes.Any(n => _known.ContainsKey(n.id));
+            _nodes = nodes;
+            _picked = picked;
+            foreach (var gone in _known.Keys.Where(id => nodes.All(n => n.id != id)).ToList())
+            {
+                _known[gone].Button.RemoveFromHierarchy();
+                _known.Remove(gone);
+            }
+            foreach (var node in nodes) Fill(_known.TryGetValue(node.id, out var tile) ? tile : _known[node.id] = Make(node.id), node);
+            Arrange();
+            if (other) { _shown = null; Pan(Vector2.zero); }
+            Reveal(picked);
+        }
+
+        Tile Make(string id)
+        {
+            var tile = new Tile { Button = new Button(() => Picked?.Invoke(id)) { name = id } };
+            tile.Button.AddToClassList("kit-graph-tile");
+            tile.Art = Layer("kit-graph-art");
+            tile.Lock = new KitIcon { glyph = KitIcon.Glyph.Lock };
+            tile.Lock.AddToClassList("kit-graph-lock");
+            var name = Layer("kit-graph-name");
+            name.Add(tile.Name = new Label { pickingMode = PickingMode.Ignore });
+            tile.Name.AddToClassList("kit-t-small");
+            var ring = Layer("kit-graph-ring");
+            ring.Add(new KitGlow());
+            foreach (var part in new[] { tile.Art, tile.Lock, name, new KitGlow(), ring }) tile.Button.Add(part);
+            tile.Button.RegisterCallback<FocusInEvent>(e =>   // 키보드 · 패드로 옮겨 다닐 때도 보이게. 누르는 중에 움직이면 누른 것이 빗나가므로 마우스는 뺀다
+            {
+                if (e.direction == FocusChangeDirection.none || e.direction == FocusChangeDirection.unspecified) return;
+                _shown = null;
+                Reveal(id);
+            });
+            _tiles.Add(tile.Button);
+            return tile;
+        }
+
+        void Fill(Tile tile, KitGraphNode node)
+        {
+            KitIcon.Fill(tile.Art, node.icon, node.id);
+            tile.Name.text = node.name;
+            foreach (State state in Enum.GetValues(typeof(State))) tile.Button.EnableInClassList("kit-graph-tile--" + state.ToString().ToLowerInvariant(), node.state == state);
+            tile.Button.EnableInClassList("kit-graph-tile--on", node.id == _picked);
+            tile.Lock.style.display = node.state == State.Locked ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        float SizeOf(KitGraphNode node) => node.big ? _big : _tile;
+
+        // 칸과 선의 자리. 가로 가운데가 0, 위가 0이다.
+        void Arrange()
+        {
+            _root.style.display = _rooted ? DisplayStyle.Flex : DisplayStyle.None;
+            _root.style.width = _root.style.height = _rootSize;
+            _root.style.left = -_rootSize / 2f;
+            _at.Clear();
+            _links.Clear();
+            var middle = _nodes.Count == 0 ? 0f : (_nodes.Min(n => n.column) + _nodes.Max(n => n.column)) / 2f;
+            var top = _nodes.Count == 0 ? 0 : _nodes.Min(n => n.row);
+            var first = _rooted ? _rootSize + _stepY / 2f + 24f : _big / 2f;
+            var sizes = _nodes.ToDictionary(n => n.id, SizeOf);
+            var states = _nodes.ToDictionary(n => n.id, n => n.state);
+            foreach (var node in _nodes) _at[node.id] = new Vector2((node.column - middle) * _stepX, first + (node.row - top) * _stepY);
+            _height = Mathf.Max(_rooted ? _rootSize : 0f, _nodes.Count == 0 ? 0f : _at.Values.Max(p => p.y) + _big / 2f) + 32f;   // 맨 아래 칸의 이름까지
+            foreach (var node in _nodes)
+            {
+                Vector2 at = _at[node.id];
+                float size = sizes[node.id], fork = at.y - _stepY / 2f;   // 갈라지는 높이는 줄마다 하나 — 칸 크기가 달라도 가로선이 맞는다
+                var style = _known[node.id].Button.style;
+                (style.left, style.top, style.width, style.height) = (at.x - size / 2f, at.y - size / 2f, size, size);
+                var before = node.after.Where(_at.ContainsKey).ToList();
+                void Link(Vector2 from, State state) => _links.Add((new[] { from, new Vector2(from.x, fork), new Vector2(at.x, fork), new Vector2(at.x, at.y - size / 2f) }, state));
+                if (before.Count == 0 && _rooted) Link(new Vector2(0f, _rootSize), node.state);
+                foreach (var need in before) Link(_at[need] + new Vector2(0f, sizes[need] / 2f), states[need] == State.Open ? node.state : State.Locked);
+            }
+            _links.Sort((a, b) => a.state.CompareTo(b.state));   // 밝은 선이 위로
+            _lines.MarkDirtyRepaint();
+            KitLight.Set(_lines, _point, _glow, LightLines);
+            KitLight.Touch(_lines);
+            Pan(_pan);
+        }
+
+        void DrawLines(MeshGenerationContext context)
+        {
+            var pen = context.painter2D;
+            pen.lineJoin = LineJoin.Miter;
+            foreach (var (path, state) in _links)
+            {
+                var bright = state == State.Open || state == State.Ready;
+                pen.strokeColor = state == State.Open ? _point : state == State.Ready ? _ready : _line;
+                pen.lineWidth = bright ? 4f : 3f;
+                pen.BeginPath();
+                pen.MoveTo(path[0]);
+                for (var i = 1; i < path.Length; i++) pen.LineTo(path[i]);
+                pen.Stroke();
+            }
+        }
+
+        void LightLines(KitLightPen pen) { foreach (var (path, state) in _links) if (state == State.Open) pen.Line(path, 4f); }
+
+        // ── 움직이기 ──
+
+        void Glide(Vector2 to)
+        {
+            _content.AddToClassList("kit-graph-content--glide");
+            Pan(to);
+        }
+
+        void Pan(Vector2 to)
+        {
+            if (float.IsNaN(layout.width) || layout.width <= 0f) return;
+            float half = layout.width / 2f, side = _at.Count == 0 ? 0f : _at.Values.Max(p => Mathf.Abs(p.x)) + _big / 2f, over = Mathf.Max(0f, side + Margin - half);
+            _pan = new Vector2(Mathf.Clamp(to.x, -over - Slack, over + Slack), Mathf.Clamp(to.y, Mathf.Min(0f, layout.height - Margin * 2f - _height), 0f));
+            _content.style.translate = new Translate(half + _pan.x, Margin + _pan.y);
+            float Cut(float hidden) => hidden < 1f ? 0f : Mathf.Min(Margin, hidden);
+            var now = new Vector4(Cut(-Margin - _pan.y), Cut(Margin + _pan.y + _height - layout.height), Cut(side - half - _pan.x), Cut(side - half + _pan.x));
+            if (now == _faded) return;
+            _faded = now;
+            KitMask.Apply(this, now.x, now.y, now.z, now.w);
+        }
+
+        // 가려진 칸을 보이는 자리로(고른 칸이 바뀌었을 때 한 번 — 그 뒤에 끌어 옮긴 것은 되돌리지 않는다).
+        void Reveal(string id)
+        {
+            if (id == null || id == _shown || float.IsNaN(layout.height) || layout.height <= 0f || !_at.TryGetValue(id, out var at)) return;
+            _shown = id;
+            float room = layout.height - Margin * 2f, wide = layout.width / 2f - Margin, reach = _big / 2f + 32f, x = at.x + _pan.x, y = at.y + _pan.y;
+            var to = _pan;
+            if (y + reach > room) to.y = room - reach - at.y;
+            else if (y - reach < 0f) to.y = reach - at.y;
+            if (x + reach > wide) to.x = wide - reach - at.x;
+            else if (x - reach < -wide) to.x = reach - wide - at.x;
+            if (to != _pan) Glide(to);
+        }
+    }
+}

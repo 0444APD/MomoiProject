@@ -21,6 +21,8 @@ namespace GBible
 
         public const string EnterClass = "momoi-screen--enter";
         public const string LeaveClass = "momoi-screen--leave";
+        public const string CoveredClass = "momoi-covered";        // 위의 화면에 가려짐: 투명해진 뒤 그리지 않는다
+        public const string GoneClass = "momoi-covered--gone";
         public const string PanelClass = "momoi-motion";
         public const string HiddenClass = "momoi-motion--hidden";
         public const string PreClass = "momoi-motion--pre";   // 나타나기 전(시간 0 — 오는 쪽에 둔다)
@@ -59,6 +61,28 @@ namespace GBible
             {
                 host.RemoveFromHierarchy();
                 removed?.Invoke();
+            }).StartingIn((long)(OutSeconds * 1000) + 20);
+        }
+
+        // 가려진 것을 숨기고 되살린다(GameScreens의 층). 배치와 상태는 남고 그리기만 쉰다. 인라인 스타일을 건드리지 않게 클래스로만.
+        public static void Cover(VisualElement element, bool covered)
+        {
+            if (element == null) return;
+            if (!covered)
+            {
+                element.RemoveFromClassList(GoneClass);
+                element.RemoveFromClassList(CoveredClass);
+                return;
+            }
+            element.AddToClassList(CoveredClass);
+            if (!Enabled || element.panel == null)
+            {
+                element.AddToClassList(GoneClass);
+                return;
+            }
+            element.schedule.Execute(() =>
+            {
+                if (element.ClassListContains(CoveredClass)) element.AddToClassList(GoneClass);
             }).StartingIn((long)(OutSeconds * 1000) + 20);
         }
 

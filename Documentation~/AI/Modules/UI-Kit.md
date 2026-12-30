@@ -23,8 +23,8 @@
 설치(단계 2를 시작할 때 한 번) — GBible `Documentation~/AI/Templates/UI/`에서 프로젝트로 복사해 쓴다. 라이브러리 업데이트가 프로젝트 사본을 덮지 않는다.
 
 1. `Kit.uss` → `Assets/MomoiProject/UI/Kit/Kit.uss`. 프로젝트 화면 USS 첫 줄: `@import url("../Kit/Kit.uss");`
-2. `Code/*.cs.txt` 전부 → `Assets/MomoiProject/Code/Client/Kit/<이름>.cs`: `KitPanel` · `KitLine`(`KitRule` · `KitSpark`) · `KitFade` · `KitBlur` · `KitLight` · `KitGlow` · `KitHalo` · `KitGauge` · `KitSlash` · `KitIcon` · `KitMask` · `KitScroll` · `KitPicture`. 서로 부르므로 일부만 들이지 않는다. 네임스페이스가 `MomoiProject`가 아니면 UXML의 `MomoiProject.Kit…`도 바꾼다.
-3. `Resources/KitBrush.shader`(붓터치 블러) · `Resources/KitMask.shader`(가장자리 마스크) · `Resources/KitLight.shader` · `KitLightOver.shader`(빛) → `Assets/MomoiProject/UI/Kit/Resources/`(`Resources` 폴더여야 코드가 이름으로 읽는다). `Rules/PicturePivotData.cs.txt` → `Assets/MomoiProject/Code/Rules/`의 원본 폴더(DB 종류 — `KitPicture`가 읽는다).
+2. `Code/*.cs.txt` 전부 → `Assets/MomoiProject/Code/Client/Kit/<이름>.cs`: `KitPanel` · `KitLine`(`KitRule` · `KitSpark`) · `KitFade` · `KitBlur` · `KitLight` · `KitGlow` · `KitHalo` · `KitGauge` · `KitSlash` · `KitIcon` · `KitMask` · `KitScroll` · `KitPicture` · `KitTip` · `KitRow` · `KitTabs` · `KitFrame` · `KitSlot` · `KitGraph` · `KitMap`. 서로 부르므로 일부만 들이지 않는다. 네임스페이스가 `MomoiProject`가 아니면 UXML의 `MomoiProject.Kit…`도 바꾼다.
+3. `Resources/KitBrush.shader`(붓터치 블러) · `Resources/KitMask.shader`(가장자리 마스크) · `Resources/KitLight.shader` · `KitLightOver.shader`(빛) · `Resources/KitMap.shader`(타일 지도) → `Assets/MomoiProject/UI/Kit/Resources/`(`Resources` 폴더여야 코드가 이름으로 읽는다). `Rules/PicturePivotData.cs.txt` → `Assets/MomoiProject/Code/Rules/`의 원본 폴더(DB 종류 — `KitPicture`가 읽는다).
 4. 글꼴은 화면 준비(`ScreenSetup.Ensure`)가 저절로 넣는다.
 5. 미리보기 판: `Preview.uxml` → `Assets/MomoiProject/UI/Kit/`, 반영 스크립트로 DB › 화면 항목(ID `kitSheet` · 층 `ScreenLayer.Window` · 뒷배경 UI 배경 · 뒤로로 닫기 · 더할 USS = 프로젝트 화면 USS)을 만든다.
 
@@ -56,3 +56,14 @@ GBible 틀부터 본다.
 1. 틀(`Templates/` — UI 키트 · 대화 화면 · 그 밖의 틀)에 쓸 도구가 있으면 그것으로 만든다. 무엇이 화면 UI · 2D · 3D에 닿는지는 `Modules/View-Scenes.md` 9절.
 2. 특정 모양의 디자인(별 모양 · 무늬 · 정해진 다각형 · 궤도 같은 그림)은 들인 틀 사본을 고치지 않고, 틀의 기능 위에 프로젝트 요소(프로젝트 접두어의 파일 · 클래스)로 덧붙인다.
 3. 만든 것 가운데 모양을 빼고 일반화할 만한 기법 · 로직 · 효과가 있으면 GBible 틀에 넣을지 추천을 붙여 개발자에게 묻는다. 넣기로 하면 수정 요청(`Maintain/GBibleUpdate.md` 3절).
+
+## 5. 요소를 새로 만들 때 — 확장성이 먼저
+
+- [필수] 성능에 문제가 되지 않으면 확장성이 좋은 쪽으로 만든다. 성능이 비슷하면 늘 확장성이다. 느릴 것 같다는 짐작으로 줄이지 않고, 재 보고 문제가 될 때만 줄인다.
+- [필수] 되풀이해 쓸 것(모듈)이면 **모든 부분의 속성을 연다.** 지금 한 가지로만 쓰더라도 그렇다. 키트 요소의 양식을 따른다:
+  - UXML 요소 하나(`[UxmlElement]`)로 만들고, 내용 · 켜고 끔 · 모양 · 방향 · 상태 · 시간은 `[UxmlAttribute]`, 색 · 크기 · 간격은 USS 클래스와 `--…` 변수로 연다. UXML · USS · 코드에서 모두 바꿀 수 있어야 한다.
+  - 부분(그림 · 이름 · 값 · 꼬리표 …)마다 클래스를 붙이고, 코드에서 그 부분을 꺼낼 수 있게 한다.
+  - 정해진 종류를 두지 않는다. 생김새의 차이는 속성의 차이이고 서로 섞인다. 아무것도 적지 않으면 가장 흔한 모습이 나온다.
+  - 비운 부분은 자리도 차지하지 않는다. 안에 다른 요소를 넣을 자리를 하나 둔다.
+- 있는 요소에 속성을 더하면 되는 것은 새로 만들지 않는다.
+- 속성은 그 요소 문서의 표에 선택지와 기본값으로 적는다.

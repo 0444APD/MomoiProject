@@ -75,13 +75,20 @@
 | AI가 DB 항목 만들기·고치기·지우기 | DB 반영 스크립트 | DB-Editor 5절 |
 | 필수 칸 · 스프라이트 틀 | 필드 규칙 · 스프라이트 틀 파일 | DB-Editor |
 | 스탠딩 그림 하나로 얼굴 아이콘 · 여러 크기의 칸 | DB › 그림 피벗 + `KitPicture` | UI-List 4절 |
-| 끝이 부드럽게 사라지는 스크롤 | `KitScroll` | UI-List 5절 |
+| 끝이 부드럽게 사라지는 스크롤(막대는 옵션) | `KitScroll` | UI-List 5절 |
+| 줄(설정 · 스탯 · 저장 칸) · 하나 고르기(메뉴 · 켬과 끔) · 목록 칸 | `KitRow` · `KitTabs` · `KitFrame` | UI-Kit-Basics 7 · 3절 · UI-List 1절 |
+| 스킬 · 핫키 · 장비 칸 · 쿨타임 덮개 | `KitSlot`(`Cool`) | UI-Kit-Basics 8절 |
+| 마우스를 올리면 뜨는 설명 | `KitTip` | UI-Kit-Basics 6절 |
+| 끌어서 값을 바꾸는 슬라이더(음량 · 수량) | `kit-slider` | UI-Kit-Gauge 4절 |
+| 스킬트리 · 해금 그래프 | `KitGraph` | UI-Kit-Board 1절 |
+| 타일로 된 맵의 미니맵 · 전체 지도 · 가 보지 않은 곳 덮기 | `KitMap` · `KitMapCover` | UI-Kit-Board 2절 |
 | 레벨·이벤트 표를 DB에 | 프로젝트 DB 종류 `[Database("층", Group = "레벨")]` | Core-Rules 6절 · DB-Editor 7절 |
 
 ### 1-4. 화면·연출·글·소리
 
 | 하고 싶은 일 | 쓸 것 | 문서 |
 |---|---|---|
+| 화면 위에 화면 · 화면 바꾸기 · 여러 화면이 함께 쓰는 배경 | `GameScreens.Open`(쌓기) · `Swap`(층 바꾸기) · DB › 화면 '함께 깔 배경' | UI-Screens 3-1 |
 | 화면(HUD·상점·타이틀) | UXML + DB › 화면 + `[BindTo(GameIds.Screen.X)] : GameScreen` · `ScreenSetup.Ensure` | UI-Screens |
 | 값을 보이기만 하는 칸 | UXML `binding-path`(`run:gold`·`run:gold@hud.gold`·`@hud.endTurn`) | UI-Screens |
 | 버튼 → 행동 · 데이터 목록 → 칸 목록 | `OnClick` · `GameScreens.Do` · `List<T>`·`Item` | UI-Screens |
@@ -89,6 +96,7 @@
 | 시간에 따라 바뀌는 칸 · 연출을 UI 칸 위에 | `GameScreen.Tick` · `GameView.FindElement` + `GameScreens.Overlay` | UI-Screens |
 | 화면 배치 · 레이아웃 · 디자인 · 글꼴 | 대전제 · 흐름 · 무엇을 더 읽나(0절) | UI-Design |
 | 씬 오브젝트 그리기(캐릭터·카드) | `GameView.Redraw`·`ViewList`·컴포넌트 '데이터 연결' | View-Scenes |
+| 걷고 때리는 2D 스프라이트 캐릭터(시트의 프레임 애니메이션) | `SpriteFigure`(프로젝트에 만든다) | View-Scenes 7-7 |
 | 기법이 닿는 대상(화면 UI·2D·3D) · 2D와 3D를 섞은 장면 | 대상 표 | View-Scenes 9절 |
 | 연출을 차례로 · 그동안 입력 막기 · 막지 않는 연출 | `SubscribeAfterAction` → `GameView.Present` · `GameView.Busy` · `GameView.Play` | View-Scenes |
 | 씬 바꾸기 | 판 데이터의 씬 필드 + Bootstrap '씬 흐름' · `GameScenes.Transition` | View-Scenes |
@@ -97,6 +105,7 @@
 | 대사 · 선택 · 컷신 연출 · 이야기 흐름(지도) | 선택 기능 다이얼로그 — 스토리 지도 · 장면 그래프 · 씬 모니터 | Dialogue |
 | 새 연출 노드 · 무대 층 · 선택지 방식 · 지도를 게임에 잇기 | `EffectNode` · `IStageLayer` · `IChoicePresenter` · `StoryLink` | Dialogue-Extend |
 | 겹치는 가방 | 선택 기능 인벤토리(하나하나 다른 아이템은 객체 목록 — Core-View 2절) | Inventory |
+| 아이템을 집고 옮기고 나누는 조작 · 창고 · 상자 · 상점 · 단축키 | 기본 조작 | Inventory 5절 |
 | 소리 | `GameAudio.PlayBgm`·`PlaySfx` | Audio |
 | 그림 · 소리 받기 · 정리 · 스파인 · 프리팹 | `Inbox/` · DB 칸에 잇기 · DB › 프리팹 | Testing-Assets 7절 |
 

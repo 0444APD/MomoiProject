@@ -36,7 +36,7 @@ GBible(MomoiProject)로 Unity 게임을 만든다. 기획 · 만드는 방향 ·
 
 - 뼈대: `Core`(공통 규칙) · `Core-Rules`(규칙 코드) · `Core-View`(화면 · 씬 코드) · `Core-Map`(하고 싶은 일 → 쓸 것) · `Gimmicks`(메인 룰) · `Gimmicks-List`(효과 → 부품) · `Naming`(이름) · `Setup`(설치 · 시작 설정)
 - 규칙: `Data` · `Actions-Time` · `Triggers-Outcomes` · `Progress-Balance` · `Stats-Abilities` · `Statuses-Choices` · `Custom-Features` · `Save-Settings` · `Grid-Placement`
-- 화면: `UI-Design`(대전제) · `UI-Code` · `UI-Kit` · `UI-Kit-Basics` · `-Gauge` · `-Backdrop` · `-Shape` · `UI-List` · `UI-Hud` · `UI-Check` · `UI-Screens` · `View-Scenes` · `Field-3D` · `Text` · `Dialogue`(+ 확장 `Dialogue-Extend`) · `Inventory` · `Audio`
+- 화면: `UI-Design`(대전제) · `UI-Code` · `UI-Kit` · `UI-Kit-Basics` · `-Gauge` · `-Backdrop` · `-Shape` · `-Board`(트리 그래프 · 미니맵) · `UI-List` · `UI-Hud` · `UI-Check` · `UI-Screens` · `View-Scenes` · `Field-3D` · `Text` · `Dialogue`(+ 확장 `Dialogue-Extend`) · `Inventory` · `Audio`
 - 도구 · 온라인: `Testing-Assets`(켜서 확인 · 규칙 테스트 · 리소스) · `DB-Editor` · `Hub`(통합 모니터) · `Hub-Board` · `Multiplayer` · `Steam`
 
 경로는 이 파일이 있는 폴더(`Documentation~/AI/`) 기준이다. 템플릿은 `Templates/`(명세서 · 결정 기록 양식 · 선택 요소 `Elements/` · UI 키트 `UI/` · 3D 필드 키트 `Field3D/` · 대화 화면 `Dialogue/`).

@@ -21,6 +21,15 @@ namespace GBible.Data
         [InspectorName("UI 배경(화면 전체를 덮음)")] Ui,
     }
 
+    // 이 화면이 위에 열린 동안 아래 화면의 내용을 어떻게 하나(AI/Modules/UI-Screens.md 3-1). 숨긴 화면도 닫힌 것은 아니다 — 위를 치우면 그대로 돌아온다.
+    public enum ScreenBelow
+    {
+        [InspectorName("뒷배경에 맞게(일반 = 그대로 · 블러 = 창을 숨김 · UI 배경 = 모두 숨김)")] Auto,
+        [InspectorName("그대로 둔다")] Keep,
+        [InspectorName("창 · 팝업을 숨긴다")] Windows,
+        [InspectorName("HUD까지 숨긴다")] All,
+    }
+
     // DB › 화면: UI Toolkit 화면 하나 — UXML, 뜨는 층, 아래 입력을 막나, 뒤로(Esc)로 닫히나, 어느 씬에서 저절로 열리나.
     // 코드는 [BindTo(GameIds.Screen.X)] class X : GameScreen. 값을 보이기만 하는 칸은 코드 없이 UXML의 binding-path로(ScreenBinding).
     // 여는 법: GameScreens.Open(GameIds.Screen.X) · 열 씬 · 게임이 켜지면 열기.
@@ -32,6 +41,9 @@ namespace GBible.Data
         [FieldLabel("목록 칸 UXML"), Tooltip("목록 한 칸의 UXML(Assets/MomoiProject/UI/Items/…). 코드는 Item(\"파일 이름\")으로 찾는다. 화면 UXML에 <ui:Template>로 적은 것도 찾는다")] public List<VisualTreeAsset> items = new List<VisualTreeAsset>();
         [FieldLabel("층")] public ScreenLayer layer = ScreenLayer.Window;
         [FieldLabel("뒷배경"), Tooltip("일반 배경: 뒤의 장면이 그대로 보인다. 블러: 뒤를 흐리고 아주 옅게 어둡게 한다. UI 배경: 화면 전체를 단색으로 덮는다")] public ScreenBackdrop backdrop;
+        [FieldLabel("아래 화면"), Tooltip("이 화면이 위에 열린 동안 아래 화면의 내용. 숨겨도 닫히지 않고, 이 화면을 닫으면 그대로 돌아온다. 아래 화면에서 계속 보일 것에는 클래스 momoi-stay")] public ScreenBelow below;
+        [FieldLabel("함께 깔 배경"), DataRef(typeof(ScreenData), Optional = true), Tooltip("이 화면의 뒤에 깔 배경 화면(그림 · 무늬만 있는 화면). 같은 배경을 쓰는 화면끼리 바뀌는 동안에는 배경이 그대로 남고, 쓰는 화면이 모두 닫히면 함께 닫힌다")] public string background = "";
+        [FieldLabel("가려지면 치운다"), Tooltip("위의 화면이 이 화면을 숨길 때 닫아 두었다가, 위가 치워지면 같은 값으로 다시 연다. 칸이 아주 많거나 영상 · 3D 그림이 든 무거운 화면만 켠다(스크롤 자리 같은 화면의 상태는 잃는다)")] public bool unloadCovered;
         [FieldLabel("아래 입력 막기"), Tooltip("창: 켜면 열린 동안 아래 층 화면을 누를 수 없습니다. 팝업은 늘 막고, 바탕·알림은 막지 않습니다")] public bool blockInput = true;
         [FieldLabel("뒤로(Esc)로 닫기")] public bool closeOnBack = true;
         [FieldLabel("열린 동안 게임 시간 멈춤")] public bool pauseTime;
@@ -41,6 +53,9 @@ namespace GBible.Data
         public override void ValidateData(IValidationContext context)
         {
             if (layout == null) context.Error("UXML이 없습니다.");
+            if (!string.IsNullOrEmpty(background) && background == Id) context.Error("'함께 깔 배경'이 자기 자신입니다.");
+            if (!string.IsNullOrEmpty(background) && backdrop == ScreenBackdrop.Ui) context.Warning("뒷배경이 'UI 배경'이면 '함께 깔 배경'이 가려 보이지 않습니다. 뒷배경을 일반이나 블러로 바꾸세요.");
+            if (unloadCovered && pauseTime) context.Warning("'가려지면 치운다'와 '열린 동안 게임 시간 멈춤'을 함께 켰습니다. 위에 다른 창이 열린 동안에는 시간이 흐릅니다.");
             if (openOnStart && scenes.Count > 0) context.Warning("'게임이 켜지면 열기'와 '열 씬'을 함께 켰습니다. 열 씬이 아닌 씬에 가면 닫힙니다.");
         }
     }

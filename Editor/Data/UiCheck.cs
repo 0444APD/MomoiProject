@@ -22,14 +22,16 @@ namespace GBible.EditorTools
         const string UiFolder = ProjectFolders.UI;
         const int Shown = 6;   // 한 가지에 적는 수(나머지는 '외 n')
 
+        static readonly string[] Memo = { "주제", "주인공", "흐름", "툴팁", "영역" };
         static readonly HashSet<float> Steps = new HashSet<float> { 0, 4, 8, 12, 16, 24, 32, 48, 64, 96 };
 
         // 요소 → 문서(AI/Modules). 형식 이름과 클래스 앞부분.
         static readonly (string doc, string[] types, string[] classes)[] Docs =
         {
-            ("UI-Kit-Basics.md", new[] { "KitHalo" }, new[] { "kit-t-", "kit-bt", "kit-tab", "kit-row", "kit-slot", "kit-surface", "kit-field", "kit-tag" }),
-            ("UI-List.md", new[] { "KitScroll", "KitPicture" }, new[] { "kit-frame", "kit-art" }),
-            ("UI-Kit-Gauge.md", new[] { "KitGauge", "KitSlash" }, new string[0]),
+            ("UI-Kit-Basics.md", new[] { "KitHalo", "KitTip", "KitRow", "KitTabs", "KitSlot" }, new[] { "kit-t-", "kit-bt", "kit-tab", "kit-row", "kit-slot", "kit-surface", "kit-field", "kit-tag" }),
+            ("UI-List.md", new[] { "KitScroll", "KitPicture", "KitFrame" }, new[] { "kit-frame", "kit-art" }),
+            ("UI-Kit-Gauge.md", new[] { "KitGauge", "KitSlash" }, new[] { "kit-slider" }),
+            ("UI-Kit-Board.md", new[] { "KitGraph", "KitMap" }, new string[0]),
             ("UI-Kit-Backdrop.md", new[] { "KitFade", "KitBlur" }, new string[0]),
             ("UI-Kit-Shape.md", new[] { "KitLine", "KitRule", "KitSpark", "KitGlow" }, new string[0]),
         };
@@ -61,7 +63,7 @@ namespace GBible.EditorTools
             var known = KnownClasses();
             foreach (var screen in GameScreens.All)
             {
-                if (screen.Root?.panel == null || screen.Data == null || screen.Data.layer == ScreenLayer.Toast) continue;
+                if (screen.Root?.panel == null || screen.IsCovered || screen.Data == null || screen.Data.layer == ScreenLayer.Toast) continue;
                 if (!Screens.TryGetValue(screen.Id, out var seen)) Screens[screen.Id] = seen = new Seen();
                 Tree(screen, seen, known);
                 Layout(screen.Data, seen);
@@ -126,8 +128,8 @@ namespace GBible.EditorTools
                     seen.Add("장면 위 화면을 통째로 덮어 아래를 누를 수 없음(picking-mode)", Name(e));
                 if (e is Button button)
                 {
-                    if (button.layout.height < 31.5f) seen.Add("누르는 것의 높이(32 이상)", $"{Name(e)} {button.layout.height:0}");
-                    if (overScene && button.focusable) seen.Add("장면 위 버튼인데 focusable", Name(e));
+                    if (button.layout.height < 31.5f && IsPressed(button)) seen.Add("누르는 것의 높이(32 이상)", $"{Name(e)} {button.layout.height:0}");
+                    if (overScene && button.canGrabFocus) seen.Add("장면 위 버튼인데 focusable", Name(e));
                 }
                 if (e is TextElement label && !classes.Contains("kit-halo-stamp")) Overflow(label, seen);
             });
@@ -140,6 +142,9 @@ namespace GBible.EditorTools
                 if (up.resolvedStyle.display == DisplayStyle.None || up.resolvedStyle.visibility == Visibility.Hidden || up.resolvedStyle.opacity <= 0f) return false;
             return true;
         }
+
+        // 누르지 않는 줄 · 칸(KitRow · KitFrame · KitSlot은 Button을 물려받는다)은 누르는 것이 아니다.
+        static bool IsPressed(Button button) => button.clickable != null;
 
         // 키트는 프로젝트의 코드라 형식을 이름으로 알아본다(물려받은 것도).
         static bool IsKitScroll(VisualElement e)
@@ -199,15 +204,16 @@ namespace GBible.EditorTools
             }
         }
 
-        // UXML 글: 번지는 속성(style 안의 --…) · 맨 위 주석에 주제와 주인공(memo).
+        // UXML 글: 번지는 속성(style 안의 --…) · 맨 위 주석에 쓰기 전에 정한 다섯 가지(memo).
         internal static IEnumerable<(string kind, string what)> Uxml(string text, string file, bool memo)
         {
             foreach (Match m in Regex.Matches(text, "style=\"[^\"]*?(--[\\w-]+)")) yield return ("UXML의 style에 적은 -- 속성(다른 요소에 번진다)", $"{file} {m.Groups[1].Value}");
-            foreach (Match m in Regex.Matches(Regex.Replace(text, "<!--.*?-->", "", RegexOptions.Singleline), "<[^>]*\\b(?:text|label)=\"([^\"]*[가-힣][^\"]*)\"[^>]*>"))
+            foreach (Match m in Regex.Matches(Regex.Replace(text, "<!--.*?-->", "", RegexOptions.Singleline), "<[^>]*\\b(?:text|label|tag|note|side|side-note)=\"([^\"]*[가-힣][^\"]*)\"[^>]*>"))
                 if (!m.Value.Contains("binding-path=")) yield return ("텍스트 키가 아닌 글", $"{file} \"{m.Groups[1].Value}\"");
             if (!memo) yield break;
             var comment = Regex.Match(text, "<!--(.*?)-->", RegexOptions.Singleline).Groups[1].Value;
-            if (!comment.Contains("주제") || !comment.Contains("주인공")) yield return ("맨 위 주석에 주제 · 주인공이 없음(쓰기 전 점검 — UI-Design 4-1)", file);
+            var missing = Memo.Where(word => !comment.Contains(word)).ToList();
+            if (missing.Count > 0) yield return ("맨 위 주석에 빠진 것(쓰기 전 점검 — UI-Design 4-1)", $"{file} {string.Join(" · ", missing)}");
         }
 
         // USS 글: 간격 단계 밖의 margin · padding, 변수 정의가 아닌 곳에 직접 적은 색(완전히 투명한 것은 뺀다).

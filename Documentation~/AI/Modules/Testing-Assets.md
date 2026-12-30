@@ -432,7 +432,7 @@ TestScenarios.SaveReport(report);                   // Tests/Reports/보스 직�
 
 | 종류 | 가져오기 설정 |
 |---|---|
-| 그림 | Sprite. 도트는 `FilterMode.Point` · 압축 없음, 그 밖은 `Bilinear`. 화면 그림은 밉맵 끔. 시트는 칸 크기로 자른다(`Modules/DB-Editor.md` 12절) |
+| 그림 | Sprite. 도트는 `FilterMode.Point` · 압축 없음, 그 밖은 `Bilinear`. 화면 그림은 밉맵 끔. 캐릭터의 프레임 시트는 자르지 않는다(칸 크기를 DB에 적는다 — `Modules/View-Scenes.md` 7-7) |
 | 소리 | 브금 · 긴 목소리 = `Streaming` · Vorbis, 짧은 소리 = `DecompressOnLoad`. 자리가 있는 효과음(`PlaySfxAt`)은 모노 |
 | 모델 | 1 = 1m, 앞은 +Z. 텍스처는 `Default`(요철은 `NormalMap`) |
 | 글꼴 | `FontSetup.Replace`(`Modules/UI-Screens.md` 9절) |

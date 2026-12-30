@@ -10,7 +10,7 @@ namespace MomoiProject
     [UxmlElement]
     public partial class KitIcon : VisualElement
     {
-        public enum Glyph { Close, Back, Home, Menu, Settings, Map, Bag, Pause, Play, Star, Shield, Sword, Heart, Coin, Gem, Plus, Check, Refresh, Info, Help, Card }
+        public enum Glyph { Close, Back, Home, Menu, Settings, Map, Bag, Pause, Play, Star, Shield, Sword, Heart, Coin, Gem, Plus, Check, Refresh, Info, Help, Card, Lock }
 
         [UxmlAttribute] public Glyph glyph { get => _glyph; set { _glyph = value; MarkDirtyRepaint(); } }
         Glyph _glyph = Glyph.Star;
@@ -105,6 +105,9 @@ namespace MomoiProject
                     Circle(p, .5f, .5f, .38f, false);
                     p.BeginPath(); p.Arc(P(.5f, .4f), .12f * _s, Angle.Degrees(200), Angle.Degrees(400)); p.LineTo(P(.5f, .58f)); p.Stroke();
                     Circle(p, .5f, .7f, .045f, true); break;
+                case Glyph.Lock:
+                    Poly(p, true, .22f, .46f, .78f, .46f, .78f, .88f, .22f, .88f);
+                    p.BeginPath(); p.MoveTo(P(.33f, .46f)); p.LineTo(P(.33f, .32f)); p.Arc(P(.5f, .32f), .17f * _s, Angle.Degrees(180), Angle.Degrees(360)); p.LineTo(P(.67f, .46f)); p.Stroke(); break;
                 case Glyph.Card: Poly(p, false, .26f, .14f, .74f, .14f, .74f, .86f, .26f, .86f, .26f, .14f); Rect(p, .34f, .24f, .32f, .3f); break;
             }
         }

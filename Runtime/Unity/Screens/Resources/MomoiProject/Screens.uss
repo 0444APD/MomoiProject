@@ -27,6 +27,12 @@
     background-color: var(--momoi-ui-backdrop);
 }
 
+/* 아래 화면의 같은 뒷배경을 함께 쓴다: 제 것은 비운다(블러를 두 번 하지 않고, 겹쳐 짙어지지도 않는다). 프로젝트가 화면 ID로 칠한 뒷배경도 비우도록 코드가 인라인으로 정한다 */
+/* 물려받은 뒷배경: 화면이 바뀌어도 뒤는 그대로 — 나타나는 움직임을 하지 않는다 */
+.momoi-screen--enter > .momoi-backdrop--kept {
+    opacity: 1;
+}
+
 /* ── 움직임(AI/Modules/UI-Code.md 7절 · ScreenMotion): 씬 전환을 뺀 모든 움직임은 짧게 한 모양으로(개발자 2026-10-13 — 실험실 견본에서 고름).
    화면 전체는 투명도 0↔100% — 나타남 0.189초 ease-out-sine · 사라짐 0.135초 ease-in-sine. 패널(.momoi-motion)은 나타날 때만 짧은 거리를 옆·아래에서 제자리로,
    사라질 때는 미끄러지지 않고 투명도만. 오는 쪽: 기본 아래(위로 떠오름) · --left 왼쪽에서 · --right 오른쪽에서 · --down 위에서.
@@ -38,8 +44,20 @@
 }
 
 .momoi-screen--enter > *,
-.momoi-screen--leave > * {
+.momoi-screen--leave > *,
+.momoi-screen-host .momoi-covered {
     opacity: 0;
+}
+
+/* 위의 화면에 가려진 내용(ScreenMotion.Cover): 투명해진 뒤에는 그리지 않는다. 배치 · 상태는 남는다 */
+.momoi-screen-host .momoi-covered {
+    transition-property: opacity;
+    transition-duration: 0.135s;
+    transition-timing-function: ease-in-sine;
+}
+
+.momoi-covered--gone {
+    visibility: hidden;
 }
 
 .momoi-screen--leave > * {

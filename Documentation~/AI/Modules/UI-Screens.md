@@ -69,14 +69,17 @@ AI가 화면 반영 스크립트 맨 앞에서 부른다(메뉴는 없다). 파�
 | `styles` | 더할 USS | 이 화면의 트리에만 붙는 USS |
 | `items` | 목록 칸 UXML | 목록 한 칸 UXML들(코드 `Item("파일 이름")`) |
 | `layer` | 층 | `바탕(HUD)` / `창(메뉴)`(기본) / `팝업(위에 뜨는 창)` / `알림(입력을 막지 않음)` |
-| `backdrop` | 뒷배경 | `일반 배경`(기본) / `블러(뒤를 흐리게)` / `UI 배경(화면 전체를 덮음)` — 화면에 맞게 고른다 |
+| `backdrop` | 뒷배경 | `일반 배경`(기본) / `블러(뒤를 흐리게)` / `UI 배경(화면 전체를 덮음)` — 화면에 맞게 고른다. `UI 배경`은 단색이다 — 기본 바탕의 조각 무늬는 화면 UXML 맨 앞의 `KitPanel`(`kit-bg` — `Modules/UI-Kit-Basics.md` 4절)이 그린다 |
+| `below` | 아래 화면 | 위에 열린 동안 아래 화면의 내용(3-1). `뒷배경에 맞게`(기본 — 일반은 그대로 · 블러는 창과 팝업을 숨김 · UI 배경은 모두 숨김) / `그대로 둔다` / `창 · 팝업을 숨긴다` / `HUD까지 숨긴다` |
+| `background` | 함께 깔 배경 | 이 화면 뒤에 깔 배경 화면의 ID(3-1). 비우면 없음 |
+| `unloadCovered` | 가려지면 치운다 | 기본 끔. 무거운 화면만(3-1) |
 | `blockInput` | 아래 입력 막기 | 창일 때. 기본 켬 |
 | `closeOnBack` | 뒤로(Esc)로 닫기 | 기본 켬. HUD는 끈다 |
 | `pauseTime` | 열린 동안 게임 시간 멈춤 | 기본 끔 |
 | `scenes` | 열 씬 | 씬 이름들. 그 씬이면 열고 아니면 닫는다(3절) |
 | `openOnStart` | 게임이 켜지면 열기 | 기본 끔 |
 
-- 검증: UXML이 없으면 오류. '게임이 켜지면 열기'와 '열 씬'을 함께 켜면 경고.
+- 검증: UXML이 없으면 오류. '게임이 켜지면 열기'와 '열 씬' · 'UI 배경'과 '함께 깔 배경' · '가려지면 치운다'와 시간 멈춤을 함께 켜면 경고.
 
 ### 2-3. DB › 화면 설정(항목 하나)
 
@@ -134,6 +137,28 @@ Esc(뒤로) → GameScreens.Back: 맨 위 창 · 팝업을 닫는다
 - `OnOpen` 안에서 `Close()`하면 그 자리에서 닫히고(`OnClose` · 정리 · `Closed`) 다시 그리기를 걸지 않으며 `Opened`도 쏘지 않는다.
 - `OnClose` 안에서 같은 화면을 다시 열어도 된다(확인 창을 Esc로 닫았더니 '아니오'가 다시 띄움). 정리는 닫힌 쪽의 것만 하고 새로 연 화면은 열린 채 남는다. 알림 순서는 `Closed`(닫힌 쪽) → `Opened`(새로 연 쪽).
 
+### 3-1. 계층 — 쌓기와 층 바꾸기
+
+[필수] 화면이 바뀌는 것은 **맨 위의 층만 바뀌는 것**이다. 유니티 씬을 바꾸는 것이 아니면 배경은 그대로이고, 뒤의 UI 층은 살아 있다. 화면을 설계할 때 배경 · 뒤의 화면 · 위의 화면을 층으로 나누고, 바뀌는 층만 닫고 연다.
+
+| 하고 싶은 일 | 쓰는 것 |
+|---|---|
+| 위에 하나 더(메뉴 → 설정 → 확인) | **쌓기** `GameScreens.Open(id, 값)`. 닫으면 뒤의 화면이 스크롤 · 고르던 버튼까지 그대로 돌아온다 |
+| 같은 자리의 것끼리(상점 ↔ 가방, 팝업 → 다음 팝업) | **층 바꾸기** `GameScreens.Swap(id, 값)`. 그 층의 맨 위 화면(과 그보다 위의 층)만 치우고 연다. 이미 열려 있는 화면이면 그 위의 것만 치워 돌아간다 |
+| 한 화면 안에서 일부만(탭 · 상세) | 화면을 나누지 않는다. `ScreenMotion.Show(요소, 참거짓)` |
+| 여러 화면이 같은 배경 그림을 쓴다(로비 · 타이틀) | 배경만 든 화면을 하나 만들고(바탕 층, 코드 없음), 쓰는 화면마다 DB '함께 깔 배경'에 그 ID. 그 화면끼리 바뀌는 동안 배경은 다시 만들지 않는다. 쓰는 화면이 모두 닫히면 함께 닫힌다 |
+
+- **가려진 화면**: 위의 화면이 뒷배경에 맞게 아래의 내용을 숨긴다(DB '아래 화면'). 닫힌 것이 아니라 그리기만 쉰다 — `IsOpen`은 참, `IsCovered`도 참이다. 화면 코드가 직접 숨기고 되살리지 않는다.
+- 가려진 동안 `Draw`는 미뤄지고 드러날 때 한 번 돈다. `Tick`과 목록 칸은 계속 돈다. 영상 · 3D 그림처럼 가려진 동안 쉬게 할 것은 `OnCover(bool covered)`.
+- 가려져도 계속 보일 요소(배경 그림 · 피격 표시)에는 클래스 `momoi-stay`를 붙인다.
+- **뒷배경**: 같은 종류의 뒷배경이 겹치거나 같은 프레임에 이어지면 하나를 함께 쓴다. 블러가 두 번 걸리거나 바뀔 때 깜빡이지 않는다.
+- **치우는 것이 나을 때**: 칸이 수백 개이거나 영상 · 큰 그림을 쥔 화면은 '가려지면 치운다'를 켠다. 가려질 때 닫히고, 위가 치워지면 같은 `Argument`로 다시 열린다 — 스크롤 자리처럼 화면에만 있던 상태는 잃는다. 켜기 전에 정말 무거운지 잰다. 보통 화면은 켜지 않는다.
+
+```csharp
+OnClick("settings", () => GameScreens.Open(GameIds.Screen.Settings));   // 쌓기 — 뒤의 메뉴는 살아 있다
+OnClick("bag", () => GameScreens.Swap(GameIds.Screen.Bag));             // 층 바꾸기 — 상점 자리에 가방, 배경은 그대로
+```
+
 ## 4. 값 잇기 — binding-path
 
 UXML 칸(Label · Button · ProgressBar · Toggle · Slider)의 `binding-path` 속성에 적는다. 코드가 없다(`ScreenBinding`이 읽는다).
@@ -174,15 +199,16 @@ public class ShopScreen : GameScreen
 ```
 
 - **`Draw`와 `Tick`**: `Draw`는 값이 바뀔 때(프레임 끝에 한 번), `Tick`은 열려 있는 동안 매 프레임 끝이다. 데이터는 그대로인데 시간에 따라 바뀌는 칸(쿨다운 원 · 남은 시간)은 `Tick`에서 그린다. `deltaTime`은 실제 시간(초, `Time.unscaledDeltaTime`)이라 일시정지 · 배속과 상관없다 — 게임 시간으로 남은 시간을 보이려면 `deltaTime`을 쌓지 말고 그때마다 게임 시계(`Game.Session.Clock.Time`)를 읽는다. 예외는 콘솔에 찍히고 다른 화면은 계속 돈다.
-- **덮어쓰기**: `Watch` · `WaitForPresentation` · `OnOpen` · `Draw` · `Tick` · `OnClose`는 `protected internal virtual`이다. 프로젝트 화면 코드(다른 어셈블리 `MomoiProject.Client`)에서는 **`protected override`**로 덮는다. `public override` · `protected internal override`는 CS0507이다.
+- **덮어쓰기**: `Watch` · `WaitForPresentation` · `OnOpen` · `Draw` · `Tick` · `OnCover` · `OnClose`는 `protected internal virtual`이다. 프로젝트 화면 코드(다른 어셈블리 `MomoiProject.Client`)에서는 **`protected override`**로 덮는다. `public override` · `protected internal override`는 CS0507이다.
 - 화면에 잇는 클래스는 `GameScreen`을 상속하고 매개변수 없는 생성자가 있어야 한다(아니면 게임이 켜질 때 경고하고 코드 없는 화면으로 연다). 다른 DB 항목(액티브 효과 · 결과)의 `[BindTo]`와 같은 어트리뷰트다.
 
 | 멤버 | 뜻 |
 |---|---|
 | `Id` · `Root` · `Argument` · `Data` · `IsOpen` · `Game` | ID · 이 화면의 트리 · `Open(id, 값)`의 값 · DB 항목 · 열렸나 · `GBibleRuntime.Game` |
 | `string[] Watch` | 다시 그릴 키. 기본 null = binding-path에 쓴 키들(그것도 없으면 아무 키나), 빈 배열 = 아무 키나. 정하면 binding-path 칸도 이 키가 바뀔 때만 다시 채운다. 예: `protected override string[] Watch => new[] { GameIds.PlayerData.Run.Id };` |
-| `bool WaitForPresentation` | 연출이 끝난 뒤에 그리나(기본 참 — 끄려면 `protected override bool WaitForPresentation => false;`). 화면 하나 전체에 걸린다 — 연출 뒤에 바뀔 칸(체력)과 바로 바뀔 칸(에너지)은 다른 화면 항목으로 나눈다 |
+| `bool WaitForPresentation` | 연출이 끝난 뒤에 그리나(기본 참 — 끄려면 `protected override bool WaitForPresentation => false;`). 화면 하나 전체에 걸린다(`List`로 만든 목록도) — 연출 뒤에 바뀔 칸(체력)과 바로 바뀔 칸(에너지)은 다른 화면 항목으로 나눈다 |
 | `OnOpen()` · `Draw()` · `Tick(float deltaTime)` · `OnClose()` · `Close()` | 위 · 이 화면 닫기 |
+| `bool IsCovered` · `OnCover(bool covered)` | 위의 화면에 가려졌나 · 가려지고 드러날 때(3-1) |
 | `T Q<T>(name)` · `VisualElement Q(name)` | 이름으로 찾기. 없으면 예외(화면 ID · 이름 · 형식을 알려 준다) |
 | `OnClick(name 또는 Button, Func<GameAction>)` | 버튼 → 행동(6절) |
 | `OnClick(name 또는 Button, Action)` | 버튼 → 화면 일(`Close` · `() => GameScreens.Open(GameIds.Screen.Settings)` — `Busy`여도 돈다) |
@@ -394,6 +420,7 @@ Own(Game.Session.Events.SubscribeAfterAction<DamageDealt>(e => GameView.Present(
 | 멤버 | 뜻 |
 |---|---|
 | `GameScreen Open(string id, object argument = null)` | 연다(열려 있으면 그대로). 화면 코드를 돌려준다 |
+| `GameScreen Swap(string id, object argument = null)` | 층 바꾸기(3-1). 맨 위의 것만 치우고 연다 |
 | `bool Close(string id)` · `Close(GameScreen)` · `CloseAll(ScreenLayer? layer = null)` | 닫는다(열려 있었으면 참) · 그 층(비우면 전부)을 나중에 연 것부터 |
 | `bool IsOpen(id)` · `GameScreen Get(id)` · `T Get<T>()` · `All` | 열렸나 · 열린 화면 코드 · 열린 화면들 |
 | `bool Back()` · `IDisposable HoldBack()` | 뒤로(막혀 있으면 거짓) · 뒤로를 잠시 막기(3절) |
